@@ -19,8 +19,17 @@ import { syncEngine } from '@/features/sync/sync-engine';
 import { useStandalonePwa } from '@/features/pwa/useStandalonePwa';
 import { useBackHandler } from '@/features/navigation';
 import { UnsavedChangesDialog } from '@/components/ui/UnsavedChangesDialog';
+import { LedgerSelect, ModalDialog } from '@/components/ui/overlay';
 import { sanitizeUserFacingError } from '@/lib/error-utils';
-import { findCategoryCorrection, merchantFingerprint, recordCategoryCorrection, suggestCategory } from '@/features/categorization';
+import {
+  categorizeTransactionHybrid,
+  findCategoryCorrection,
+  merchantFingerprint,
+  recordCategoryCorrection,
+  saveAndSyncMerchantRule,
+  suggestCategory,
+  syncMerchantRulesFromServer,
+} from '@/features/categorization';
 import { getMessage, localizeEvidence } from '@/lib/i18n/messages';
 import { useSpendSenseLocale } from '@/lib/i18n/locale';
 
@@ -98,10 +107,31 @@ export function QuickAddModal({
     })();
     return () => { active = false; };
   }, [description, userId]);
-  const categorySuggestion = useMemo(
-    () => suggestCategory(description, categories, type, savedMerchantCategoryId),
-    [description, categories, type, savedMerchantCategoryId],
-  );
+  const categorySuggestion = useMemo(() => {
+    const weak = suggestCategory(description, categories, type, savedMerchantCategoryId);
+    if (weak && weak.method === 'user_correction') return weak;
+    if (!description.trim() || categories.length === 0) return weak;
+    const hybrid = categorizeTransactionHybrid({
+      narration: description,
+      categories,
+      type,
+      userId,
+      paymentMethod,
+    });
+    if (hybrid.categoryId) {
+      const cat = categories.find((c) => c.id === hybrid.categoryId);
+      if (cat && (hybrid.confidence >= 0.58 || !weak)) {
+        return {
+          category: cat,
+          confidence: hybrid.confidence,
+          method: hybrid.method === 'user_correction' || hybrid.method === 'user_rule' ? ('user_correction' as const) : ('weak_supervision' as const),
+          evidence: hybrid.evidence,
+          needsConfirmation: true as const,
+        };
+      }
+    }
+    return weak;
+  }, [description, categories, type, savedMerchantCategoryId, userId, paymentMethod]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -205,7 +235,10 @@ export function QuickAddModal({
         if (!isMounted) return;
         const cats = res.categories || [];
         applyCategories(cats);
-        if (userId) void setCachedCategories(cats, userId);
+        if (userId) {
+          void setCachedCategories(cats, userId);
+          void syncMerchantRulesFromServer(userId, cats);
+        }
       })
       .catch(() => {
         if (isMounted) {
@@ -261,17 +294,6 @@ export function QuickAddModal({
     },
   });
 
-  // Handle Escape key to close modal
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen && !isSubmitting) {
-        handleAttemptClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isSubmitting, handleAttemptClose]);
-
   if (!isOpen) return null;
 
   const handleTypeChange = (newType: TransactionType) => {
@@ -310,7 +332,18 @@ export function QuickAddModal({
 
   const rememberMerchantCategory = async () => {
     if (!userId || !categoryId || !description.trim()) return;
+    const targetCat = categories.find((c) => c.id === categoryId);
     const saved = await recordCategoryCorrection(userId, merchantFingerprint(description), categoryId);
+    if (targetCat) {
+      await saveAndSyncMerchantRule(userId, {
+        pattern: merchantFingerprint(description) || description.trim(),
+        cleanName: description.trim(),
+        categoryId: targetCat.id,
+        categoryName: targetCat.name,
+        transactionType: type,
+        necessity: type === 'expense' ? necessity : null,
+      });
+    }
     setCorrectionSaved(saved);
     if (saved) setSavedMerchantCategoryId(categoryId);
   };
@@ -387,7 +420,7 @@ export function QuickAddModal({
           category_suggestion_confidence: categorySuggestion?.confidence ?? null,
           category_evidence: categorySuggestion ? [...categorySuggestion.evidence] : [],
           category_was_corrected: Boolean(categorySuggestion && categorySuggestion.category.id !== categoryId),
-          categorization_model_version: categorySuggestion?.method === 'weak_supervision' ? 'weak-label-rules-v1' : null,
+          categorization_model_version: categorySuggestion ? 'spend_hybrid_linear_v2' : null,
         };
 
         const response = await syncEngine.createTransactionLocalFirst(
@@ -444,28 +477,17 @@ export function QuickAddModal({
   const isSelectedInRemaining = remainingCategories.some((c) => c.id === categoryId);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-xs transition-opacity p-0 md:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="transaction-modal-title"
-    >
-      {/* Backdrop tap to dismiss */}
-      <div
-        className="fixed inset-0"
-        onClick={() => {
-          if (!isSubmitting) handleAttemptClose();
-        }}
-      />
-
-      {/* Modal / Bottom Sheet Card */}
-      <div
-        className="relative z-10 w-full max-h-[92vh] md:max-w-md overflow-y-auto bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-t-2xl md:rounded-xl shadow-2xl p-5 md:p-6 transition-all"
-        style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
+    <>
+      <ModalDialog
+        isOpen={isOpen}
+        onClose={handleAttemptClose}
+        variant="modal"
+        size="md"
+        ariaLabelledBy="transaction-modal-title"
+        closeDisabled={isSubmitting}
+        closeOnEscape={!showUnsavedConfirm}
+        className="p-5 md:p-6"
       >
-        {/* Mobile Drag Indicator */}
-        <div className="w-10 h-1 bg-[var(--border-subtle)] rounded-full mx-auto mb-4 md:hidden" />
-
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-[var(--border-hairline)]">
           <div className="flex items-center gap-2">
@@ -808,10 +830,21 @@ export function QuickAddModal({
 
           {!isEditMode && accounts.length > 0 && <div>
             <label htmlFor="transaction-account-input" className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Linked account <span className="text-[10px] text-[var(--text-muted)] font-normal">(optional)</span></label>
-            <select id="transaction-account-input" value={accountId} onChange={(event) => setAccountId(event.target.value)} disabled={isSubmitting} className="w-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)] focus:border-[var(--focus-ring)] rounded-lg px-3 py-2 text-xs text-[var(--text-primary)] focus:outline-hidden">
-              <option value="">No account selected</option>
-              {accounts.map((account) => <option key={account.id} value={account.id}>{account.name} · {account.account_type}</option>)}
-            </select>
+            <LedgerSelect
+              id="transaction-account-input"
+              aria-label="Linked account"
+              value={accountId}
+              onChange={setAccountId}
+              disabled={isSubmitting}
+              options={[
+                { value: '', label: 'No account selected' },
+                ...accounts.map((account) => ({
+                  value: account.id,
+                  label: `${account.name} · ${account.account_type}`,
+                })),
+              ]}
+              className="w-full bg-[var(--bg-canvas)] border-[var(--border-subtle)] px-3 py-2 text-xs text-[var(--text-primary)]"
+            />
           </div>}
 
           {/* 7. Collapsed Private Notes */}
@@ -893,7 +926,7 @@ export function QuickAddModal({
             </button>
           </div>
         </form>
-      </div>
+      </ModalDialog>
 
       <UnsavedChangesDialog
         isOpen={showUnsavedConfirm}
@@ -914,6 +947,6 @@ export function QuickAddModal({
         }}
         isSaving={isSubmitting}
       />
-    </div>
+    </>
   );
 }

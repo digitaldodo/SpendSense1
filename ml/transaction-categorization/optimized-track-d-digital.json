@@ -1,0 +1,114 @@
+{
+  "track": "D_agami_indian_business_statements_digital",
+  "note": "Evaluates SpendSense pdfjs-dist + extractTableFromPdfItems + normalizeStatementTable against ALL 200 digital synthetic Indian business current-account PDFs.",
+  "digital_type1": {
+    "folder": "Digital_Type1",
+    "statements_evaluated": 100,
+    "total_pages": 600,
+    "total_gt_transactions": 16204,
+    "total_gt_non_failed_tx": 16069,
+    "total_parsed_rows": 16069,
+    "header_recognized_statements": 100,
+    "zero_row_statements": 0,
+    "opening_balance_exact_matches": 100,
+    "closing_balance_exact_matches": 100,
+    "gt_self_reconciling_statements": 9,
+    "parser_reconciled_on_valid_gt": "9/9",
+    "parser_flagged_on_discrepant_gt": 91,
+    "row_precision_date_type_amt": 1,
+    "row_recall_date_type_amt": 1,
+    "row_f1_date_type_amt": 1,
+    "exact_narration_match_of_matched": 15788,
+    "exact_narration_match_rate": 0.9825,
+    "ms_per_statement": 66.94,
+    "ms_per_page": 11.16,
+    "failure_reasons": {},
+    "sample_mismatches": [
+      {
+        "file": "00001",
+        "reason": "partial_desc_match",
+        "gt_desc": "IMPS BRN SALARY TRF BY-PHARMACY PRODUCTS LTD",
+        "parsed_desc": "IMPS BRN SALARY TRF BY-PHARMACY PRODUCTS"
+      },
+      {
+        "file": "00001",
+        "reason": "partial_desc_match",
+        "gt_desc": "NEFT Cr-472014442250-ICIC0SF0002-DISTRIBUTION NETWORKS INDIA--",
+        "parsed_desc": "NEFT Cr-472014442250-ICIC0SF0002-DISTRIBUTION"
+      },
+      {
+        "file": "00001",
+        "reason": "partial_desc_match",
+        "gt_desc": "RTGS Dr-CNRBR219239255472-HDFC0004171-SANJAY SARKAR-/NONE",
+        "parsed_desc": "RTGS Dr-CNRBR219239255472-HDFC0004171-SANJA"
+      },
+      {
+        "file": "00002",
+        "reason": "partial_desc_match",
+        "gt_desc": "RTGS Dr-CNRBR840864357931-HDFC0004171-RAMESH MURTHY-/NONE",
+        "parsed_desc": "RTGS Dr-CNRBR840864357931-HDFC0004171-RAMES"
+      },
+      {
+        "file": "00002",
+        "reason": "partial_desc_match",
+        "gt_desc": "By Clg:DEL ACCTS-CITI BANK N.A.(CIT), DISTRIBUTION NETWORKS INDIA",
+        "parsed_desc": "By Clg:DEL ACCTS-CITI BANK N.A.(CIT),"
+      }
+    ]
+  },
+  "digital_type2": {
+    "folder": "Digital_Type2",
+    "statements_evaluated": 100,
+    "total_pages": 594,
+    "total_gt_transactions": 16145,
+    "total_gt_non_failed_tx": 16003,
+    "total_parsed_rows": 15940,
+    "header_recognized_statements": 100,
+    "zero_row_statements": 0,
+    "opening_balance_exact_matches": 100,
+    "closing_balance_exact_matches": 98,
+    "gt_self_reconciling_statements": 7,
+    "parser_reconciled_on_valid_gt": "2/7",
+    "parser_flagged_on_discrepant_gt": 93,
+    "row_precision_date_type_amt": 1,
+    "row_recall_date_type_amt": 0.9961,
+    "row_f1_date_type_amt": 0.998,
+    "exact_narration_match_of_matched": 15509,
+    "exact_narration_match_rate": 0.9691,
+    "ms_per_statement": 59.51,
+    "ms_per_page": 10.02,
+    "failure_reasons": {},
+    "sample_mismatches": [
+      {
+        "file": "00001",
+        "reason": "partial_desc_match",
+        "gt_desc": "CHQ PAID-Subramaniam Nair-MICR",
+        "parsed_desc": "37 S71668837"
+      },
+      {
+        "file": "00001",
+        "reason": "partial_desc_match",
+        "gt_desc": "ATM WDL-35072",
+        "parsed_desc": "107 S76716194"
+      },
+      {
+        "file": "00001",
+        "reason": "partial_desc_match",
+        "gt_desc": "NEFT Dr-424861610036-GST PAYMENT-GSTIN 54B9990",
+        "parsed_desc": "NEFT Dr-424861610036-GST"
+      },
+      {
+        "file": "00002",
+        "reason": "partial_desc_match",
+        "gt_desc": "NEFT-396114415308-LOAN DISBURSEMENT-NETFORGE TECHNOLOGIES",
+        "parsed_desc": "DISBURSEMENT-NETFORGE TECHNOLOGIES"
+      },
+      {
+        "file": "00002",
+        "reason": "partial_desc_match",
+        "gt_desc": "CLG-FOOD INDUSTRIES CORP",
+        "parsed_desc": "76 S74492345"
+      }
+    ]
+  }
+}

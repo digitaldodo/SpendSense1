@@ -20,10 +20,14 @@ import {
   resolveEligibleCategory,
 } from './export-category-filter';
 import { verifyCurrentPasswordAction } from '@/app/login/actions';
+import { AnchoredOverlay, LedgerSelect } from '@/components/ui/overlay';
+import { getCachedTransactions } from '@/lib/offline-db';
+import { useOptionalAuth } from '@/features/auth/AuthContext';
 
 export interface ExportPdfDialogProps {
   isOpen: boolean;
   onClose: () => void;
+  anchorRef?: React.RefObject<HTMLElement | null>;
   categories: CategoryDTO[];
   initialType?: TransactionType | 'all';
   initialCategoryId?: string; // 'all' or category ID
@@ -36,6 +40,7 @@ export interface ExportPdfDialogProps {
 export function ExportPdfDialog({
   isOpen,
   onClose,
+  anchorRef,
   categories,
   initialType = 'all',
   initialCategoryId = 'all',
@@ -44,6 +49,8 @@ export function ExportPdfDialog({
   hasPassword = false,
   onAccountPasswordVerified,
 }: ExportPdfDialogProps) {
+  const auth = useOptionalAuth();
+  const authUserId = auth?.user?.id;
   // Preset & Dates
   const [preset, setPreset] = useState<DateRangePreset>('this_month');
   const [customStartDate, setCustomStartDate] = useState<string>(() => {
@@ -147,8 +154,26 @@ export function ExportPdfDialog({
         setScopeTransactions(records);
         setIsLoadingScope(false);
       })
-      .catch((err: unknown) => {
+      .catch(async (err: unknown) => {
         if (!isMounted) return;
+        if (authUserId) {
+          try {
+            const cached = await getCachedTransactions(authUserId);
+            if (!isMounted) return;
+            const filtered = cached.filter((tx) => {
+              if (tx.deleted_locally) return false;
+              if (selectedType !== 'all' && tx.type !== selectedType) return false;
+              if (effectiveRange.startDate && tx.transaction_date < effectiveRange.startDate) return false;
+              if (effectiveRange.endDate && tx.transaction_date > effectiveRange.endDate) return false;
+              return true;
+            });
+            setScopeTransactions(filtered);
+            setIsLoadingScope(false);
+            return;
+          } catch {
+            // Fall back to standard error state below
+          }
+        }
         const msg = err instanceof Error ? err.message : 'Failed to calculate export preview';
         setPreviewError(msg);
         setIsLoadingScope(false);
@@ -158,7 +183,7 @@ export function ExportPdfDialog({
       isMounted = false;
       clearTimeout(timer);
     };
-  }, [isOpen, selectedType, effectiveRange.startDate, effectiveRange.endDate, isRangeValid]);
+  }, [isOpen, selectedType, effectiveRange.startDate, effectiveRange.endDate, isRangeValid, authUserId]);
 
   // Compute category transaction counts and eligible categories having at least one matching transaction
   const categoryCounts = useMemo(() => {
@@ -221,7 +246,6 @@ export function ExportPdfDialog({
     if (passwordOption === 'account') {
       return Boolean(accountPassword.trim().length > 0);
     }
-    // Separate password validation
     const p = separatePassword.trim();
     return (
       p.length >= 6 &&
@@ -251,16 +275,32 @@ export function ExportPdfDialog({
     return null;
   }, [protectionMode, passwordOption, separatePassword, separateConfirmPassword]);
 
-  // Handle Escape key
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen && !isExporting) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isExporting, onClose]);
+  const categoryOptions = useMemo(
+    () => [
+      {
+        value: 'all',
+        label: `All Categories${scopeTransactions.length > 0 ? ` (${scopeTransactions.length})` : ''}`,
+      },
+      ...eligibleCategories.map((c) => {
+        const count = categoryCounts.get(c.id) || 0;
+        return {
+          value: c.id,
+          label: `${c.name} (${c.type}) — ${count} ${count === 1 ? 'txn' : 'txns'}`,
+        };
+      }),
+    ],
+    [eligibleCategories, categoryCounts, scopeTransactions.length]
+  );
+
+  const necessityOptions = useMemo(
+    () => [
+      { value: 'all', label: 'All Necessities' },
+      { value: 'essential', label: 'Essential' },
+      { value: 'optional', label: 'Optional' },
+      { value: 'luxury', label: 'Luxury' },
+    ],
+    []
+  );
 
   if (!isOpen) return null;
 
@@ -393,326 +433,310 @@ export function ExportPdfDialog({
       : categories.find((c) => c.id === activeCategory)?.name || 'Filtered Category';
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs transition-opacity p-0 sm:p-4"
+    <AnchoredOverlay
+      isOpen={isOpen}
+      onClose={onClose}
+      anchorRef={anchorRef}
+      kind="panel"
+      preferredPlacement="bottom-end"
+      offset={8}
+      viewportPadding={12}
+      minMaxHeight={300}
+      allowSideFallback
+      mobilePresentation="sheet"
+      mobileBreakpointPx={768}
       role="dialog"
-      aria-modal="true"
-      aria-labelledby="export-pdf-title"
+      ariaLabelledBy="export-pdf-title"
+      closeDisabled={isExporting}
+      trapFocus
+      backHandlerId="modal-export-pdf"
+      backPriority="modal"
+      className="w-[min(780px,calc(100vw-24px))] bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl shadow-2xl overflow-hidden"
+      sheetClassName="p-0 overflow-hidden"
     >
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0"
-        onClick={() => {
-          if (!isExporting) onClose();
-        }}
-        aria-hidden="true"
-      />
-
-      {/* Modal Card */}
-      <div
-        className="relative z-10 w-full sm:max-w-xl max-h-[92vh] overflow-y-auto bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-t-2xl sm:rounded-xl shadow-2xl p-5 sm:p-6 transition-all"
-        style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
-      >
-        {/* Mobile Drag Indicator */}
-        <div className="w-10 h-1 bg-[var(--border-subtle)] rounded-full mx-auto mb-4 sm:hidden" />
-
-        {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-[var(--border-hairline)]">
-          <div className="flex items-center gap-2">
-            <span className="text-base" aria-hidden="true">📄</span>
-            <h2 id="export-pdf-title" className="text-base font-semibold text-[var(--text-primary)]">
-              Export Transaction Statement
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isExporting}
-            aria-label="Close export dialog"
-            className="text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1.5 rounded-md text-sm cursor-pointer"
-          >
-            ✕
-          </button>
+      {/* Header (Pinned) */}
+      <div className="shrink-0 flex items-center justify-between px-4 sm:px-5 py-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="text-sm" aria-hidden="true">📄</span>
+          <h2 id="export-pdf-title" className="text-sm sm:text-base font-semibold text-[var(--text-primary)] truncate">
+            Export Transaction Statement
+          </h2>
         </div>
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={isExporting}
+          aria-label="Close export dialog"
+          className="text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-subtle)] p-1.5 rounded-md text-xs cursor-pointer transition-colors"
+        >
+          ✕
+        </button>
+      </div>
 
+      {/* Scrollable Body (Only scrolls when viewport height requires it) */}
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-5 py-4 space-y-4">
         {/* Error Banners */}
         {exportError && (
-          <div className="mt-4 p-3 text-xs bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300 rounded-lg">
+          <div className="p-2.5 text-xs bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300 rounded-lg">
             <span className="font-semibold">Export Error:</span> {exportError}
           </div>
         )}
 
         {previewError && (
-          <div className="mt-4 p-3 text-xs bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300 rounded-lg">
+          <div className="p-2.5 text-xs bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300 rounded-lg">
             <span className="font-semibold">Preview Error:</span> {previewError}
           </div>
         )}
 
-        <div className="mt-4 space-y-5">
-          {/* 1. Date Range Presets */}
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="text-xs font-semibold text-[var(--text-secondary)]">
-                Date Range Preset
-              </label>
-            </div>
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+          {/* Left Column: Period, Flow & Scope Filters */}
+          <div className="md:col-span-6 space-y-3.5 min-w-0">
+            {/* 1. Date Range Presets */}
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <label className="text-xs font-semibold text-[var(--text-secondary)]">
+                  Date Range Preset
+                </label>
+                {isRangeValid && (
+                  <span className="text-[11px] font-mono text-[var(--text-muted)] truncate">
+                    {formatDateRangeLabel(effectiveRange.startDate, effectiveRange.endDate)}
+                  </span>
+                )}
+              </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs font-medium">
-              {(
-                [
-                  { id: 'this_month', label: 'This Month' },
-                  { id: 'today', label: 'Today' },
-                  { id: 'yesterday', label: 'Yesterday' },
-                  { id: 'this_week', label: 'This Week' },
-                  { id: 'last_week', label: 'Last Week' },
-                  { id: 'last_month', label: 'Last Month' },
-                  { id: 'this_year', label: 'This Year' },
-                  { id: 'custom', label: 'Custom Range' },
-                ] as const
-              ).map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => handlePresetChange(p.id)}
-                  disabled={isExporting}
-                  className={`py-2 px-2.5 rounded-lg border text-center transition-all cursor-pointer truncate ${
-                    preset === p.id
-                      ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] border-[var(--action-primary-bg)] font-semibold shadow-xs'
-                      : 'bg-[var(--bg-canvas)] text-[var(--text-secondary)] border-[var(--border-hairline)] hover:border-[var(--border-subtle)]'
-                  }`}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Custom Range Inputs (Shown when preset === 'custom') */}
-            {preset === 'custom' && (
-              <div className="mt-3 p-3 bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] rounded-lg grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label htmlFor="custom-start-date" className="block text-[11px] font-medium text-[var(--text-muted)]">
-                      Start Date
-                    </label>
-                    {customStartDate && (
-                      <span className="text-[10px] text-[var(--text-muted)] font-mono">
-                        {formatDateHuman(customStartDate)}
-                      </span>
-                    )}
-                  </div>
-                  <input
-                    id="custom-start-date"
-                    type="date"
-                    value={customStartDate}
-                    onChange={(e) => setCustomStartDate(e.target.value)}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs font-medium">
+                {(
+                  [
+                    { id: 'this_month', label: 'This Month' },
+                    { id: 'today', label: 'Today' },
+                    { id: 'yesterday', label: 'Yesterday' },
+                    { id: 'this_week', label: 'This Week' },
+                    { id: 'last_week', label: 'Last Week' },
+                    { id: 'last_month', label: 'Last Month' },
+                    { id: 'this_year', label: 'This Year' },
+                    { id: 'custom', label: 'Custom' },
+                  ] as const
+                ).map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => handlePresetChange(p.id)}
                     disabled={isExporting}
-                    className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-md px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)] focus:outline-hidden"
-                  />
-                </div>
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label htmlFor="custom-end-date" className="block text-[11px] font-medium text-[var(--text-muted)]">
-                      End Date
-                    </label>
-                    {customEndDate && (
-                      <span className="text-[10px] text-[var(--text-muted)] font-mono">
-                        {formatDateHuman(customEndDate)}
-                      </span>
-                    )}
+                    className={`py-1.5 px-2 rounded-lg border text-center transition-all cursor-pointer truncate ${
+                      preset === p.id
+                        ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] border-[var(--action-primary-bg)] font-semibold shadow-2xs'
+                        : 'bg-[var(--bg-canvas)] text-[var(--text-secondary)] border-[var(--border-hairline)] hover:border-[var(--border-subtle)]'
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Custom Range Inputs (Shown when preset === 'custom') */}
+              {preset === 'custom' && (
+                <div className="mt-2.5 p-2.5 bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] rounded-lg grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label htmlFor="custom-start-date" className="block text-[11px] font-medium text-[var(--text-muted)]">
+                        Start Date
+                      </label>
+                      {customStartDate && (
+                        <span className="text-[10px] text-[var(--text-muted)] font-mono">
+                          {formatDateHuman(customStartDate)}
+                        </span>
+                      )}
+                    </div>
+                    <input
+                      id="custom-start-date"
+                      type="date"
+                      value={customStartDate}
+                      onChange={(e) => setCustomStartDate(e.target.value)}
+                      disabled={isExporting}
+                      className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-md px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)] focus:outline-hidden"
+                    />
                   </div>
-                  <input
-                    id="custom-end-date"
-                    type="date"
-                    value={customEndDate}
-                    onChange={(e) => setCustomEndDate(e.target.value)}
-                    disabled={isExporting}
-                    className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-md px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)] focus:outline-hidden"
-                  />
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label htmlFor="custom-end-date" className="block text-[11px] font-medium text-[var(--text-muted)]">
+                        End Date
+                      </label>
+                      {customEndDate && (
+                        <span className="text-[10px] text-[var(--text-muted)] font-mono">
+                          {formatDateHuman(customEndDate)}
+                        </span>
+                      )}
+                    </div>
+                    <input
+                      id="custom-end-date"
+                      type="date"
+                      value={customEndDate}
+                      onChange={(e) => setCustomEndDate(e.target.value)}
+                      disabled={isExporting}
+                      className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-md px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)] focus:outline-hidden"
+                    />
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {/* Range Validation Warning */}
-            {!isRangeValid && (
-              <div className="mt-2 text-[11px] text-red-600 dark:text-red-400 font-medium">
-                ⚠️ Start date cannot be later than end date.
-              </div>
-            )}
-
-            {/* Display formatted date range */}
-            {isRangeValid && (
-              <div className="mt-2 text-xs text-[var(--text-secondary)] flex items-center gap-1.5">
-                <span className="font-semibold text-[var(--text-primary)]">Selected Period:</span>
-                <span className="font-mono">
-                  {formatDateRangeLabel(effectiveRange.startDate, effectiveRange.endDate)}
-                </span>
-              </div>
-            )}
-          </div>
-
-          {/* 2. Transaction Type Segment */}
-          <div>
-            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
-              Transaction Flow
-            </label>
-            <div className="grid grid-cols-3 gap-1.5 p-1 bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] rounded-lg text-xs font-medium">
-              <button
-                type="button"
-                onClick={() => setSelectedType('all')}
-                disabled={isExporting}
-                className={`py-1.5 rounded-md transition-all cursor-pointer ${
-                  selectedType === 'all'
-                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold shadow-xs'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                Both Income & Expense
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedType('expense')}
-                disabled={isExporting}
-                className={`py-1.5 rounded-md transition-all cursor-pointer ${
-                  selectedType === 'expense'
-                    ? 'bg-[var(--bg-surface)] text-[var(--expense-fg)] font-semibold shadow-xs'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                Expense Only
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedType('income')}
-                disabled={isExporting}
-                className={`py-1.5 rounded-md transition-all cursor-pointer ${
-                  selectedType === 'income'
-                    ? 'bg-[var(--bg-surface)] text-[var(--income-fg)] font-semibold shadow-xs'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                Income Only
-              </button>
-            </div>
-          </div>
-
-          {/* 3a. Category Filter */}
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label htmlFor="export-category-select" className="text-xs font-semibold text-[var(--text-secondary)]">
-                Category Scope
-              </label>
-              <span className="text-[11px] text-[var(--text-muted)]">
-                {eligibleCategories.length} active with records
-              </span>
-            </div>
-            <select
-              id="export-category-select"
-              value={activeCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              disabled={isExporting}
-              className="w-full text-xs bg-[var(--bg-canvas)] border border-[var(--border-hairline)] rounded-lg px-3 py-2 text-[var(--text-primary)] focus:outline-hidden cursor-pointer"
-            >
-              <option value="all">
-                All Categories {scopeTransactions.length > 0 ? `(${scopeTransactions.length})` : ''}
-              </option>
-              {eligibleCategories.map((c) => {
-                const count = categoryCounts.get(c.id) || 0;
-                return (
-                  <option key={c.id} value={c.id}>
-                    {c.name} ({c.type}) — {count} {count === 1 ? 'txn' : 'txns'}
-                  </option>
-                );
-              })}
-            </select>
-          </div>
-
-          {/* 3b. Necessity Filter */}
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label htmlFor="export-necessity-select" className="text-xs font-semibold text-[var(--text-secondary)]">
-                Necessity Scope
-              </label>
-              {selectedType === 'income' && (
-                <span className="text-[11px] text-[var(--text-muted)] italic">
-                  (Expenses only)
-                </span>
+              {/* Range Validation Warning */}
+              {!isRangeValid && (
+                <div className="mt-2 text-[11px] text-red-600 dark:text-red-400 font-medium">
+                  ⚠️ Start date cannot be later than end date.
+                </div>
               )}
             </div>
-            <select
-              id="export-necessity-select"
-              value={selectedNecessity}
-              onChange={(e) => setSelectedNecessity(e.target.value as NecessityClass | 'all')}
-              disabled={isExporting || selectedType === 'income'}
-              className="w-full text-xs bg-[var(--bg-canvas)] border border-[var(--border-hairline)] rounded-lg px-3 py-2 text-[var(--text-primary)] focus:outline-hidden cursor-pointer disabled:opacity-50"
-            >
-              <option value="all">All Necessities</option>
-              <option value="essential">Essential</option>
-              <option value="optional">Optional</option>
-              <option value="luxury">Luxury</option>
-            </select>
+
+            {/* 2. Transaction Type Segment */}
+            <div>
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
+                Transaction Flow
+              </label>
+              <div className="grid grid-cols-3 gap-1 p-1 bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] rounded-lg text-[11px] sm:text-xs font-medium">
+                <button
+                  type="button"
+                  onClick={() => setSelectedType('all')}
+                  disabled={isExporting}
+                  className={`py-1.5 px-1.5 rounded-md transition-all cursor-pointer truncate ${
+                    selectedType === 'all'
+                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold shadow-2xs'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  All Types
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedType('expense')}
+                  disabled={isExporting}
+                  className={`py-1.5 px-1.5 rounded-md transition-all cursor-pointer truncate ${
+                    selectedType === 'expense'
+                      ? 'bg-[var(--bg-surface)] text-[var(--expense-fg)] font-semibold shadow-2xs'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  Expense Only
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedType('income')}
+                  disabled={isExporting}
+                  className={`py-1.5 px-1.5 rounded-md transition-all cursor-pointer truncate ${
+                    selectedType === 'income'
+                      ? 'bg-[var(--bg-surface)] text-[var(--income-fg)] font-semibold shadow-2xs'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  Income Only
+                </button>
+              </div>
+            </div>
+
+            {/* 3. Category & Necessity Filters Side by Side */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="min-w-0">
+                <div className="flex items-center justify-between mb-1">
+                  <label htmlFor="export-category-select" className="text-xs font-semibold text-[var(--text-secondary)]">
+                    Category Scope
+                  </label>
+                  <span className="text-[10px] text-[var(--text-muted)]">
+                    {eligibleCategories.length} active
+                  </span>
+                </div>
+                <LedgerSelect
+                  id="export-category-select"
+                  ariaLabel="Category Scope"
+                  value={activeCategory}
+                  options={categoryOptions}
+                  onChange={setSelectedCategory}
+                  disabled={isExporting}
+                  className="w-full h-9 px-2.5 py-1.5 bg-[var(--bg-canvas)]"
+                />
+              </div>
+
+              <div className="min-w-0">
+                <div className="flex items-center justify-between mb-1">
+                  <label htmlFor="export-necessity-select" className="text-xs font-semibold text-[var(--text-secondary)]">
+                    Necessity Scope
+                  </label>
+                  {selectedType === 'income' && (
+                    <span className="text-[10px] text-[var(--text-muted)] italic">
+                      (Expenses only)
+                    </span>
+                  )}
+                </div>
+                <LedgerSelect
+                  id="export-necessity-select"
+                  ariaLabel="Necessity Scope"
+                  value={selectedNecessity}
+                  options={necessityOptions}
+                  onChange={(val) => setSelectedNecessity(val as NecessityClass | 'all')}
+                  disabled={isExporting || selectedType === 'income'}
+                  className="w-full h-9 px-2.5 py-1.5 bg-[var(--bg-canvas)]"
+                />
+              </div>
+            </div>
           </div>
 
-          {/* 3c. Statement Security & Protection (Standard vs AES-256 Encrypted) */}
-          <div className="p-4 bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] rounded-xl space-y-3.5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="text-sm">🔐</span>
-                <span className="text-xs font-semibold text-[var(--text-primary)]">
-                  Statement Protection &amp; Security
+          {/* Right Column: Security & Summary Preview */}
+          <div className="md:col-span-6 space-y-3 min-w-0">
+            {/* 4. Statement Security & Protection */}
+            <div className="p-3 bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] rounded-xl space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="text-xs" aria-hidden="true">🔐</span>
+                  <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                    Statement Protection
+                  </span>
+                </div>
+                <span className="text-[10px] text-[var(--text-muted)] font-mono shrink-0">
+                  {protectionMode === 'protected' ? 'AES-256' : 'Standard'}
                 </span>
               </div>
-              <span className="text-[10px] text-[var(--text-muted)] font-mono">
-                {protectionMode === 'protected' ? 'AES-256 Encrypted' : 'Standard Unencrypted'}
-              </span>
-            </div>
 
-            {/* Mode Selector */}
-            <div className="grid grid-cols-2 gap-1.5 p-1 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] rounded-lg text-xs font-medium">
-              <button
-                type="button"
-                onClick={() => setProtectionMode('standard')}
-                disabled={isExporting}
-                className={`py-1.5 rounded-md transition-all cursor-pointer ${
-                  protectionMode === 'standard'
-                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold shadow-xs'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                Standard PDF
-              </button>
-              <button
-                type="button"
-                onClick={() => setProtectionMode('protected')}
-                disabled={isExporting}
-                className={`py-1.5 rounded-md transition-all cursor-pointer ${
-                  protectionMode === 'protected'
-                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold shadow-xs'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                Password-Protected PDF
-              </button>
-            </div>
+              <div className="grid grid-cols-2 gap-1 p-0.5 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] rounded-lg text-[11px] font-medium">
+                <button
+                  type="button"
+                  onClick={() => setProtectionMode('standard')}
+                  disabled={isExporting}
+                  className={`py-1.5 px-2 rounded-md transition-all cursor-pointer truncate ${
+                    protectionMode === 'standard'
+                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold shadow-2xs'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  Standard PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setProtectionMode('protected')}
+                  disabled={isExporting}
+                  className={`py-1.5 px-2 rounded-md transition-all cursor-pointer truncate ${
+                    protectionMode === 'protected'
+                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold shadow-2xs'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  Password Protected
+                </button>
+              </div>
 
-            {/* Password Protection Details */}
-            {protectionMode === 'protected' && (
-              <div className="space-y-3 pt-2 border-t border-[var(--border-hairline)] animate-in fade-in duration-150">
-                {/* Method Options: Account Password vs Separate Password */}
-                <div className="space-y-2">
-                  <label className="text-[11px] font-semibold text-[var(--text-secondary)] uppercase tracking-wider block">
-                    Choose Encryption Password Method
+              {protectionMode === 'protected' && (
+                <div className="space-y-2 pt-2 border-t border-[var(--border-hairline)]">
+                  <label className="text-[10px] font-semibold text-[var(--text-secondary)] uppercase tracking-wider block">
+                    Encryption Password Method
                   </label>
 
                   {/* Option 1: Account Password */}
                   <div
                     onClick={() => setPasswordOption('account')}
-                    className={`p-3 rounded-lg border transition-all cursor-pointer ${
+                    className={`p-2.5 rounded-lg border transition-all cursor-pointer ${
                       passwordOption === 'account'
                         ? 'bg-[var(--bg-surface)] border-[var(--text-primary)] shadow-2xs'
                         : 'bg-[var(--bg-canvas)] border-[var(--border-hairline)] hover:border-[var(--border-subtle)]'
                     }`}
                   >
-                    <div className="flex items-start gap-2.5">
+                    <div className="flex items-start gap-2">
                       <input
                         type="radio"
                         id="opt-account-pw"
@@ -721,34 +745,27 @@ export function ExportPdfDialog({
                         onChange={() => setPasswordOption('account')}
                         className="mt-0.5"
                       />
-                      <div className="space-y-1 flex-1">
+                      <div className="space-y-1 flex-1 min-w-0">
                         <label
                           htmlFor="opt-account-pw"
                           className="text-xs font-semibold text-[var(--text-primary)] cursor-pointer block"
                         >
                           Use my SpendSense account password
                         </label>
-                        <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                          Re-authenticate with your account password to secure this PDF.
-                        </p>
-
-                        {/* Marker status is advisory; the server verifies the credential itself. */}
                         {!hasPassword && passwordOption === 'account' && (
-                          <div className="mt-2 p-2 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 text-amber-800 dark:text-amber-200 rounded text-[11px]">
+                          <div className="p-2 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 text-amber-800 dark:text-amber-200 rounded text-[10px] leading-snug">
                             Enter your existing SpendSense password. If you do not have one, choose a separate PDF password below.
                           </div>
                         )}
-
-                        {/* Account password input */}
                         {passwordOption === 'account' && (
-                          <div className="mt-2.5 space-y-2">
+                          <div className="mt-1.5 space-y-1.5">
                             <div className="relative">
                               <input
                                 type={showAccountPassword ? 'text' : 'password'}
                                 value={accountPassword}
                                 onChange={(e) => setAccountPassword(e.target.value)}
                                 disabled={isExporting}
-                                placeholder="Enter your current SpendSense password"
+                                placeholder="SpendSense password"
                                 autoComplete="current-password"
                                 className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-md px-2.5 py-1.5 pr-8 text-xs font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-hidden"
                               />
@@ -762,10 +779,8 @@ export function ExportPdfDialog({
                                 {showAccountPassword ? '🙈' : '👁️'}
                               </button>
                             </div>
-
-                            {/* Security Warning */}
-                            <div className="p-2 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 rounded text-[11px] text-amber-900 dark:text-amber-200 leading-normal">
-                              ⚠️ <strong>Important Security Guidance:</strong> Anyone who knows your SpendSense account password may also be able to access your SpendSense account. Share this password carefully.
+                            <div className="p-1.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 rounded text-[10px] text-amber-900 dark:text-amber-200 leading-snug">
+                              ⚠️ <strong>Important Security Guidance:</strong> Anyone who knows your SpendSense account password may also be able to access your SpendSense account.
                             </div>
                           </div>
                         )}
@@ -776,13 +791,13 @@ export function ExportPdfDialog({
                   {/* Option 2: Separate PDF Password */}
                   <div
                     onClick={() => setPasswordOption('separate')}
-                    className={`p-3 rounded-lg border transition-all cursor-pointer ${
+                    className={`p-2.5 rounded-lg border transition-all cursor-pointer ${
                       passwordOption === 'separate'
                         ? 'bg-[var(--bg-surface)] border-[var(--text-primary)] shadow-2xs'
                         : 'bg-[var(--bg-canvas)] border-[var(--border-hairline)] hover:border-[var(--border-subtle)]'
                     }`}
                   >
-                    <div className="flex items-start gap-2.5">
+                    <div className="flex items-start gap-2">
                       <input
                         type="radio"
                         id="opt-separate-pw"
@@ -791,83 +806,57 @@ export function ExportPdfDialog({
                         onChange={() => setPasswordOption('separate')}
                         className="mt-0.5"
                       />
-                      <div className="space-y-1 flex-1">
+                      <div className="space-y-1 flex-1 min-w-0">
                         <label
                           htmlFor="opt-separate-pw"
                           className="text-xs font-semibold text-[var(--text-primary)] cursor-pointer block"
                         >
-                          Use a separate PDF password (Recommended for sharing)
+                          Use a separate PDF password
                         </label>
-                        <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                          Choose a dedicated password specifically for this document. Use this option to share with accountants, banks, or third parties without revealing your SpendSense account credentials.
-                        </p>
-
-                        {/* Separate password inputs */}
                         {passwordOption === 'separate' && (
-                          <div className="mt-2.5 space-y-2.5">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                              <div>
-                                <label
-                                  htmlFor="sep-password-input"
-                                  className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1"
-                                >
-                                  Document Password
-                                </label>
-                                <div className="relative">
-                                  <input
-                                    id="sep-password-input"
-                                    type={showSeparatePassword ? 'text' : 'password'}
-                                    value={separatePassword}
-                                    onChange={(e) => setSeparatePassword(e.target.value)}
-                                    disabled={isExporting}
-                                    placeholder="Min 6 characters"
-                                    autoComplete="new-password"
-                                    className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-md px-2.5 py-1.5 pr-8 text-xs font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-hidden"
-                                  />
-                                  <button
-                                    type="button"
-                                    onClick={() => setShowSeparatePassword(!showSeparatePassword)}
-                                    aria-label={showSeparatePassword ? 'Hide password' : 'Show password'}
-                                    tabIndex={-1}
-                                    className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
-                                  >
-                                    {showSeparatePassword ? '🙈' : '👁️'}
-                                  </button>
-                                </div>
-                              </div>
-
-                              <div>
-                                <label
-                                  htmlFor="sep-confirm-password-input"
-                                  className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1"
-                                >
-                                  Confirm Password
-                                </label>
-                                <input
-                                  id="sep-confirm-password-input"
-                                  type={showSeparatePassword ? 'text' : 'password'}
-                                  value={separateConfirmPassword}
-                                  onChange={(e) => setSeparateConfirmPassword(e.target.value)}
-                                  disabled={isExporting}
-                                  placeholder="Re-enter password"
-                                  autoComplete="new-password"
-                                  className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-md px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-hidden"
-                                />
-                              </div>
+                          <div className="mt-1.5 space-y-2">
+                            <div className="relative">
+                              <input
+                                id="sep-password-input"
+                                type={showSeparatePassword ? 'text' : 'password'}
+                                value={separatePassword}
+                                onChange={(e) => setSeparatePassword(e.target.value)}
+                                disabled={isExporting}
+                                placeholder="Document password (min 6 chars)"
+                                autoComplete="new-password"
+                                className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-md px-2.5 py-1.5 pr-8 text-xs font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-hidden"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setShowSeparatePassword(!showSeparatePassword)}
+                                aria-label={showSeparatePassword ? 'Hide password' : 'Show password'}
+                                tabIndex={-1}
+                                className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                              >
+                                {showSeparatePassword ? '🙈' : '👁️'}
+                              </button>
                             </div>
-
-                            {/* Validation feedback */}
+                            <input
+                              id="sep-confirm-password-input"
+                              type={showSeparatePassword ? 'text' : 'password'}
+                              value={separateConfirmPassword}
+                              onChange={(e) => setSeparateConfirmPassword(e.target.value)}
+                              disabled={isExporting}
+                              placeholder="Confirm document password"
+                              autoComplete="new-password"
+                              className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-md px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-hidden"
+                            />
                             {separatePasswordError && (
-                              <div className="text-[11px] text-red-600 dark:text-red-400 font-medium">
+                              <div className="text-[10px] text-red-600 dark:text-red-400 font-medium">
                                 ⚠️ {separatePasswordError}
                               </div>
                             )}
                             {!separatePasswordError &&
                               separatePassword.trim().length >= 6 &&
                               separatePassword === separateConfirmPassword && (
-                                <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
+                                <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
                                   <span>✓</span>
-                                  <span>Passwords match (AES-256 standard encryption ready)</span>
+                                  <span>AES-256 encryption ready</span>
                                 </div>
                               )}
                           </div>
@@ -876,171 +865,164 @@ export function ExportPdfDialog({
                     </div>
                   </div>
                 </div>
-              </div>
-            )}
-          </div>
-
-          {/* 4. Export Configuration Summary */}
-          <div className="p-4 bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] rounded-xl space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                Statement Summary Preview
-              </span>
-              <span className="text-xs font-mono font-medium px-2 py-0.5 rounded-md bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)]">
-                {isLoadingScope ? 'Calculating…' : `${previewTransactions.length} matching txns`}
-              </span>
+              )}
             </div>
 
-            {!isLoadingScope && (
-              <>
-                <div className="grid grid-cols-3 gap-2 pt-1 border-t border-[var(--border-hairline)]">
-                  <div>
-                    <span className="text-[10px] text-[var(--text-muted)] uppercase block">Total Inflow</span>
-                    <span className="text-xs font-mono font-semibold text-[var(--income-fg)] block">
-                      +{summaryMetrics.formattedIncome}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-[var(--text-muted)] uppercase block">Total Outflow</span>
-                    <span className="text-xs font-mono font-semibold text-[var(--expense-fg)] block">
-                      -{summaryMetrics.formattedExpense}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-[var(--text-muted)] uppercase block">Net Flow</span>
-                    <span
-                      className={`text-xs font-mono font-semibold block ${
-                        summaryMetrics.isNetPositive
-                          ? 'text-emerald-600 dark:text-emerald-400'
-                          : summaryMetrics.isNetNegative
-                          ? 'text-red-600 dark:text-red-400'
-                          : 'text-[var(--text-primary)]'
-                      }`}
-                    >
-                      {summaryMetrics.isNetPositive ? '+' : ''}{summaryMetrics.formattedNet}
-                    </span>
-                    <span className="text-[9px] text-[var(--text-muted)] block">
-                      {summaryMetrics.isNetPositive
-                        ? 'Net inflow'
-                        : summaryMetrics.isNetNegative
-                        ? 'Net outflow'
-                        : 'Neutral'}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="text-[11px] text-[var(--text-muted)] pt-1 border-t border-[var(--border-hairline)] space-y-0.5">
-                  <div>
-                    <span className="font-medium text-[var(--text-secondary)]">Period:</span>{' '}
-                    {isRangeValid ? formatDateRangeLabel(effectiveRange.startDate, effectiveRange.endDate) : 'Invalid Range'}
-                  </div>
-                  <div>
-                    <span className="font-medium text-[var(--text-secondary)]">Scope:</span>{' '}
-                    {selectedType === 'all'
-                      ? 'Both Income & Expense'
-                      : selectedType === 'expense'
-                      ? 'Expense Only'
-                      : 'Income Only'}{' '}
-                    • {activeCategoryLabel}
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
-
-          {/* 5. Action Buttons (Two Clear Export Options) */}
-          <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={isExporting}
-              className="sm:w-1/4 py-2.5 text-xs font-medium border border-[var(--border-subtle)] rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-subtle)] transition-colors cursor-pointer"
-            >
-              Cancel
-            </button>
-
-            {protectionMode === 'standard' ? (
-              <div className="flex-1 flex flex-col sm:flex-row gap-2">
-                <button
-                  type="button"
-                  onClick={handleDownloadStandard}
-                  disabled={
-                    !isRangeValid ||
-                    isExporting ||
-                    isLoadingScope ||
-                    previewTransactions.length === 0
-                  }
-                  className="flex-1 min-h-[38px] py-2.5 text-xs font-semibold bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] rounded-lg hover:bg-[var(--action-primary-hover)] transition-all shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
-                >
-                  {isExporting ? (
-                    <>
-                      <span className="inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                      <span>{exportProgress || 'Preparing statement…'}</span>
-                    </>
-                  ) : previewTransactions.length === 0 && !isLoadingScope ? (
-                    <span>No Transactions to Export</span>
-                  ) : (
-                    <>
-                      <span aria-hidden="true">📥</span>
-                      <span>Download Standard PDF</span>
-                    </>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setProtectionMode('protected')}
-                  disabled={
-                    !isRangeValid ||
-                    isExporting ||
-                    isLoadingScope ||
-                    previewTransactions.length === 0
-                  }
-                  className="sm:w-auto px-3.5 min-h-[38px] py-2.5 text-xs font-semibold bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] text-[var(--text-primary)] hover:bg-[var(--bg-canvas)] rounded-lg transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5"
-                  title="Configure encryption password"
-                >
-                  <span aria-hidden="true">🔐</span>
-                  <span>Protect with Password…</span>
-                </button>
+            {/* 5. Export Configuration Summary */}
+            <div className="p-3 bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] rounded-xl space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                  Statement Summary Preview
+                </span>
+                <span className="text-[11px] font-mono font-medium px-2 py-0.5 rounded-md bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)] shrink-0">
+                  {isLoadingScope ? 'Calculating…' : `${previewTransactions.length} txns`}
+                </span>
               </div>
-            ) : (
-              <div className="flex-1 flex flex-col sm:flex-row gap-2">
-                <button
-                  type="button"
-                  onClick={() => setProtectionMode('standard')}
-                  disabled={isExporting}
-                  className="px-3 py-2.5 text-xs font-medium border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-lg cursor-pointer"
-                >
-                  ← Standard PDF
-                </button>
-                <button
-                  type="button"
-                  onClick={handleDownloadProtected}
-                  disabled={
-                    !isRangeValid ||
-                    isExporting ||
-                    isLoadingScope ||
-                    previewTransactions.length === 0 ||
-                    !isProtectedFormValid
-                  }
-                  className="flex-1 min-h-[38px] py-2.5 text-xs font-semibold bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] rounded-lg hover:bg-[var(--action-primary-hover)] transition-all shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
-                >
-                  {isExporting ? (
-                    <>
-                      <span className="inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                      <span>{exportProgress || 'Encrypting statement…'}</span>
-                    </>
-                  ) : (
-                    <>
-                      <span aria-hidden="true">🔐</span>
-                      <span>Download Password-Protected PDF</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            )}
+
+              {!isLoadingScope && (
+                <>
+                  <div className="grid grid-cols-3 gap-2 pt-1.5 border-t border-[var(--border-hairline)]">
+                    <div className="min-w-0">
+                      <span className="text-[9px] text-[var(--text-muted)] uppercase block">Inflow</span>
+                      <span className="text-[11px] font-mono font-semibold text-[var(--income-fg)] block truncate">
+                        +{summaryMetrics.formattedIncome}
+                      </span>
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-[9px] text-[var(--text-muted)] uppercase block">Outflow</span>
+                      <span className="text-[11px] font-mono font-semibold text-[var(--expense-fg)] block truncate">
+                        -{summaryMetrics.formattedExpense}
+                      </span>
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-[9px] text-[var(--text-muted)] uppercase block">Net</span>
+                      <span
+                        className={`text-[11px] font-mono font-semibold block truncate ${
+                          summaryMetrics.isNetPositive
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : summaryMetrics.isNetNegative
+                              ? 'text-red-600 dark:text-red-400'
+                              : 'text-[var(--text-primary)]'
+                        }`}
+                      >
+                        {summaryMetrics.isNetPositive ? '+' : ''}{summaryMetrics.formattedNet}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="text-[10px] text-[var(--text-muted)] pt-1.5 border-t border-[var(--border-hairline)] space-y-0.5">
+                    <div className="truncate">
+                      <span className="font-medium text-[var(--text-secondary)]">Period:</span>{' '}
+                      {isRangeValid ? formatDateRangeLabel(effectiveRange.startDate, effectiveRange.endDate) : 'Invalid Range'}
+                    </div>
+                    <div className="truncate">
+                      <span className="font-medium text-[var(--text-secondary)]">Scope:</span>{' '}
+                      {selectedType === 'all'
+                        ? 'Both Income & Expense'
+                        : selectedType === 'expense'
+                          ? 'Expense Only'
+                          : 'Income Only'}{' '}
+                      • {activeCategoryLabel}
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </div>
       </div>
-    </div>
+
+      {/* Footer Actions (Always pinned & accessible) */}
+      <div className="shrink-0 px-4 sm:px-5 py-3 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={isExporting}
+          className="px-3.5 py-2 text-xs font-medium border border-[var(--border-subtle)] rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-subtle)] transition-colors cursor-pointer"
+        >
+          Cancel
+        </button>
+
+        {protectionMode === 'standard' ? (
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:flex-1 sm:justify-end">
+            <button
+              type="button"
+              onClick={() => setProtectionMode('protected')}
+              disabled={
+                !isRangeValid ||
+                isExporting ||
+                isLoadingScope ||
+                previewTransactions.length === 0
+              }
+              className="px-3.5 min-h-[38px] py-2 text-xs font-semibold bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] text-[var(--text-primary)] hover:bg-[var(--bg-canvas)] rounded-lg transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5"
+              title="Configure encryption password"
+            >
+              <span aria-hidden="true">🔐</span>
+              <span>Protect with Password…</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadStandard}
+              disabled={
+                !isRangeValid ||
+                isExporting ||
+                isLoadingScope ||
+                previewTransactions.length === 0
+              }
+              className="min-h-[38px] px-4 py-2 text-xs font-semibold bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] rounded-lg hover:bg-[var(--action-primary-hover)] transition-all shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+            >
+              {isExporting ? (
+                <>
+                  <span className="inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                  <span>{exportProgress || 'Preparing statement…'}</span>
+                </>
+              ) : previewTransactions.length === 0 && !isLoadingScope ? (
+                <span>No Transactions to Export</span>
+              ) : (
+                <>
+                  <span aria-hidden="true">📥</span>
+                  <span>Download Standard PDF</span>
+                </>
+              )}
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:flex-1 sm:justify-end">
+            <button
+              type="button"
+              onClick={() => setProtectionMode('standard')}
+              disabled={isExporting}
+              className="px-3 py-2 text-xs font-medium border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-lg cursor-pointer"
+            >
+              ← Standard PDF
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadProtected}
+              disabled={
+                !isRangeValid ||
+                isExporting ||
+                isLoadingScope ||
+                previewTransactions.length === 0 ||
+                !isProtectedFormValid
+              }
+              className="min-h-[38px] px-4 py-2 text-xs font-semibold bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] rounded-lg hover:bg-[var(--action-primary-hover)] transition-all shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+            >
+              {isExporting ? (
+                <>
+                  <span className="inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                  <span>{exportProgress || 'Encrypting statement…'}</span>
+                </>
+              ) : (
+                <>
+                  <span aria-hidden="true">🔐</span>
+                  <span>Download Password-Protected PDF</span>
+                </>
+              )}
+            </button>
+          </div>
+        )}
+      </div>
+    </AnchoredOverlay>
   );
 }

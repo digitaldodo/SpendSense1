@@ -5,6 +5,7 @@ import { v7 as uuidv7 } from 'uuid';
 import type { PaymentMethod, AccountBalancesDTO } from '@arth/contracts';
 import { createBalanceAdjustment } from '@/lib/api-client';
 import { parseINRToPaise } from '@arth/contracts';
+import { ModalDialog } from '@/components/ui/overlay';
 
 interface AdjustBalanceModalProps {
   isOpen: boolean;
@@ -71,20 +72,15 @@ export function AdjustBalanceModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="adjust-modal-title"
+    <ModalDialog
+      isOpen={isOpen}
+      onClose={onClose}
+      variant="modal"
+      size="md"
+      ariaLabelledBy="adjust-modal-title"
+      closeDisabled={isSubmitting}
+      className="p-6"
     >
-      <div
-        className="fixed inset-0"
-        onClick={() => {
-          if (!isSubmitting) onClose();
-        }}
-      />
-
-      <div className="relative z-10 w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-xl shadow-2xl p-6 transition-all">
         <div className="flex items-center justify-between pb-3 border-b border-[var(--border-hairline)]">
           <div>
             <h2
@@ -260,7 +256,6 @@ export function AdjustBalanceModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </ModalDialog>
   );
 }

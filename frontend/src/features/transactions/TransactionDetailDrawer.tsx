@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React from 'react';
 import type { TransactionDTO } from '@arth/contracts';
 import { formatDateHuman, formatDateTimeIST } from '@/lib/format';
 import { Badge } from '@/components/ui/Badge';
+import { ModalDialog } from '@/components/ui/overlay';
 
 interface TransactionDetailDrawerProps {
   transaction: TransactionDTO | null;
@@ -20,17 +21,7 @@ export function TransactionDetailDrawer({
   onEdit,
   onDelete,
 }: TransactionDetailDrawerProps) {
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
-  if (!isOpen || !transaction) return null;
+  if (!transaction) return null;
 
   const isIncome = transaction.type === 'income';
   const hasUpdated =
@@ -39,23 +30,14 @@ export function TransactionDetailDrawer({
     Math.abs(new Date(transaction.updated_at).getTime() - new Date(transaction.created_at).getTime()) > 1000;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-stretch sm:justify-end bg-black/60 backdrop-blur-xs transition-opacity"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="txn-detail-title"
+    <ModalDialog
+      isOpen={isOpen}
+      onClose={onClose}
+      variant="drawer"
+      size="md"
+      ariaLabelledBy="txn-detail-title"
+      className="flex flex-col p-0 overflow-hidden"
     >
-      {/* Backdrop */}
-      <div className="fixed inset-0" onClick={onClose} aria-hidden="true" />
-
-      {/* Sheet / Drawer Container */}
-      <div
-        className="relative z-10 w-full sm:max-w-md bg-[var(--bg-surface)] border-t sm:border-t-0 sm:border-l border-[var(--border-hairline)] rounded-t-2xl sm:rounded-none shadow-2xl flex flex-col max-h-[92vh] sm:max-h-full transition-transform"
-        style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}
-      >
-        {/* Mobile Drag Indicator */}
-        <div className="w-10 h-1 bg-[var(--border-subtle)] rounded-full mx-auto mt-3 sm:hidden" />
-
         {/* Header */}
         <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-[var(--border-hairline)]">
           <div className="min-w-0 pr-3">
@@ -223,7 +205,6 @@ export function TransactionDetailDrawer({
             <span>Delete</span>
           </button>
         </div>
-      </div>
-    </div>
+    </ModalDialog>
   );
 }

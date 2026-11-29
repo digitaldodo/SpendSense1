@@ -268,9 +268,31 @@ export function getDefaultCategoryIcon(
   return '🏷️';
 }
 
+const SLUG_ICON_MAP: Record<string, string> = {
+  'shopping-cart': '🛒',
+  utensils: '🍽️',
+  restaurant: '🍽️',
+  car: '🚗',
+  home: '🏠',
+  zap: '⚡',
+  'heart-pulse': '🏥',
+  film: '🎬',
+  'shopping-bag': '🛍️',
+  'graduation-cap': '🎓',
+  sparkles: '✨',
+  plane: '✈️',
+  'more-horizontal': '📦',
+  briefcase: '💼',
+  laptop: '💻',
+  'trending-up': '📈',
+  coins: '🪙',
+  gift: '🎁',
+  'rotate-ccw': '↩️',
+};
+
 /**
- * Resolves the icon to display for a category, using either the user-selected icon
- * or the semantic default based on name and transaction type.
+ * Resolves the icon to display for a category, sanitizing stored legacy icon slugs
+ * such as "help-circle" or "shopping-bag" so raw identifiers never render as text.
  */
 export function resolveCategoryIcon(
   icon: string | null | undefined,
@@ -279,7 +301,18 @@ export function resolveCategoryIcon(
 ): string {
   const trimmed = (icon || '').trim();
   if (trimmed.length > 0) {
-    return trimmed;
+    const lower = trimmed.toLowerCase();
+    if (lower !== 'help-circle' && lower !== 'circle-help') {
+      if (lower in SLUG_ICON_MAP) {
+        return SLUG_ICON_MAP[lower];
+      }
+      if (!/^[a-z0-9]+(?:[-_][a-z0-9]+)+$/i.test(lower)) {
+        return trimmed;
+      }
+    }
+  }
+  if ((name || '').toLowerCase().includes('uncategor')) {
+    return '❔';
   }
   return getDefaultCategoryIcon(name, type);
 }

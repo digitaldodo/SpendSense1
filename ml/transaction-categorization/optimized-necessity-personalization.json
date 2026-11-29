@@ -1,0 +1,231 @@
+{
+  "evaluated_at": "2026-11-29T14:24:20.478Z",
+  "necessity_benchmark": {
+    "labeled_count": 51,
+    "coverage": 1,
+    "abstention_rate_on_labeled": 0,
+    "overall_accuracy": 1,
+    "selective_precision": 1,
+    "macro_f1": 1,
+    "per_class": {
+      "essential": {
+        "support": 20,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "optional": {
+        "support": 17,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "luxury": {
+        "support": 14,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      }
+    },
+    "confusion_matrix": {
+      "essential": {
+        "essential": 20
+      },
+      "optional": {
+        "optional": 17
+      },
+      "luxury": {
+        "luxury": 14
+      }
+    },
+    "abstention_probe_cases": 3,
+    "abstention_probe_unconfirmed_or_null": 3,
+    "abstention_probe_details": [
+      {
+        "id": "nec_052",
+        "narration": "UPI/DR/7788991122/RAMESH KUMAR/ramesh88@oksbi",
+        "necessity": null,
+        "conf": 0,
+        "did_abstain_or_unconfirmed": true
+      },
+      {
+        "id": "nec_053",
+        "narration": "POS 4921XXXX0088 MERCHANT TERMINAL MUMBAI",
+        "necessity": null,
+        "conf": 0,
+        "did_abstain_or_unconfirmed": true
+      },
+      {
+        "id": "nec_054",
+        "narration": "POS PAYU AGGREGATOR CHECKOUT GATEWAY",
+        "necessity": null,
+        "conf": 0,
+        "did_abstain_or_unconfirmed": true
+      }
+    ],
+    "errors": []
+  },
+  "personalization_v2": {
+    "total": 12,
+    "passed": 12,
+    "pass_rate": 1,
+    "details": [
+      {
+        "scenario": "s01_anand_food",
+        "user": "user_alpha",
+        "expected_category": "food_dining",
+        "predicted_category_id": "c-food",
+        "predicted_canonical": "food_dining",
+        "method": "user_correction",
+        "expected_necessity": "optional",
+        "predicted_necessity": "optional",
+        "cat_ok": true,
+        "nec_ok": true,
+        "pass": true
+      },
+      {
+        "scenario": "s02_anand_housing_isolation",
+        "user": "user_beta",
+        "expected_category": "housing_rent",
+        "predicted_category_id": "c-house",
+        "predicted_canonical": "housing_rent",
+        "method": "user_correction",
+        "expected_necessity": "essential",
+        "predicted_necessity": "essential",
+        "cat_ok": true,
+        "nec_ok": true,
+        "pass": true
+      },
+      {
+        "scenario": "s03_unverified_only_abstain",
+        "user": "user_gamma",
+        "expected_category": "ABSTAIN",
+        "predicted_category_id": null,
+        "predicted_canonical": "ABSTAIN",
+        "method": "none",
+        "expected_necessity": null,
+        "predicted_necessity": null,
+        "cat_ok": true,
+        "nec_ok": true,
+        "pass": true
+      },
+      {
+        "scenario": "s04_sparse_verified_tutor",
+        "user": "user_delta",
+        "expected_category": "education",
+        "predicted_category_id": "c-edu",
+        "predicted_canonical": "education",
+        "method": "user_correction",
+        "expected_necessity": "essential",
+        "predicted_necessity": "essential",
+        "cat_ok": true,
+        "nec_ok": true,
+        "pass": true
+      },
+      {
+        "scenario": "s05_preference_change",
+        "user": "user_epsilon",
+        "expected_category": "shopping",
+        "predicted_category_id": "c-shop",
+        "predicted_canonical": "shopping",
+        "method": "user_rule",
+        "expected_necessity": "optional",
+        "predicted_necessity": "optional",
+        "cat_ok": true,
+        "nec_ok": true,
+        "pass": true
+      },
+      {
+        "scenario": "s06_rule_reversibility",
+        "user": "user_zeta",
+        "expected_category": "food_dining",
+        "predicted_category_id": "c-food",
+        "predicted_canonical": "food_dining",
+        "method": "verified_merchant",
+        "expected_necessity": "optional",
+        "predicted_necessity": "optional",
+        "cat_ok": true,
+        "nec_ok": true,
+        "pass": true
+      },
+      {
+        "scenario": "s07_amazon_rule_override",
+        "user": "user_eta",
+        "expected_category": "groceries",
+        "predicted_category_id": "c-food",
+        "predicted_canonical": "food_dining",
+        "method": "user_rule",
+        "expected_necessity": "essential",
+        "predicted_necessity": "essential",
+        "cat_ok": true,
+        "nec_ok": true,
+        "pass": true
+      },
+      {
+        "scenario": "s08_p2p_learned_landlord",
+        "user": "user_theta",
+        "expected_category": "housing_rent",
+        "predicted_category_id": "c-house",
+        "predicted_canonical": "housing_rent",
+        "method": "user_correction",
+        "expected_necessity": "essential",
+        "predicted_necessity": "essential",
+        "cat_ok": true,
+        "nec_ok": true,
+        "pass": true
+      },
+      {
+        "scenario": "s09_p2p_cross_user_isolation",
+        "user": "user_iota",
+        "expected_category": "ABSTAIN",
+        "predicted_category_id": null,
+        "predicted_canonical": "ABSTAIN",
+        "method": "none",
+        "expected_necessity": null,
+        "predicted_necessity": null,
+        "cat_ok": true,
+        "nec_ok": true,
+        "pass": true
+      },
+      {
+        "scenario": "s10_conflicting_sparse_tie",
+        "user": "user_kappa",
+        "expected_category": "ABSTAIN",
+        "predicted_category_id": null,
+        "predicted_canonical": "ABSTAIN",
+        "method": "none",
+        "expected_necessity": null,
+        "predicted_necessity": null,
+        "cat_ok": true,
+        "nec_ok": true,
+        "pass": true
+      },
+      {
+        "scenario": "s11_aggregator_abstain",
+        "user": "user_lambda",
+        "expected_category": "ABSTAIN",
+        "predicted_category_id": null,
+        "predicted_canonical": "ABSTAIN",
+        "method": "none",
+        "expected_necessity": null,
+        "predicted_necessity": null,
+        "cat_ok": true,
+        "nec_ok": true,
+        "pass": true
+      },
+      {
+        "scenario": "s12_confirmed_income_freelance",
+        "user": "user_mu",
+        "expected_category": "freelance",
+        "predicted_category_id": "c-free",
+        "predicted_canonical": "freelance",
+        "method": "user_correction",
+        "expected_necessity": null,
+        "predicted_necessity": null,
+        "cat_ok": true,
+        "nec_ok": true,
+        "pass": true
+      }
+    ]
+  }
+}

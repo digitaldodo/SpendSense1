@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import dynamic from 'next/dynamic';
-import { useBackHandler } from '@/features/navigation';
+import { ModalDialog } from '@/components/ui/overlay';
 
 const LazyStatementImport = dynamic(
   () => import('./StatementImport').then((module) => module.StatementImport),
@@ -38,53 +38,16 @@ export function StatementImportModal({
   onManualEntry,
   StatementImportComponent = LazyStatementImport,
 }: StatementImportModalProps) {
-  const modalRef = useRef<HTMLDivElement>(null);
-
-  // Hardware / gesture back button dismisses modal on mobile
-  useBackHandler({
-    id: 'modal-statement-import',
-    priority: 'modal',
-    enabled: isOpen,
-    onBack: () => {
-      onClose();
-      return true;
-    },
-  });
-
-  // Handle Escape key to close
-  useEffect(() => {
-    if (!isOpen) return;
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-xs transition-opacity p-0 md:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="statement-import-modal-title"
+    <ModalDialog
+      isOpen={isOpen}
+      onClose={onClose}
+      variant="modal"
+      size="5xl"
+      ariaLabelledBy="statement-import-modal-title"
+      backHandlerId="modal-statement-import"
+      className="p-4 sm:p-6 overflow-x-hidden"
     >
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0"
-        onClick={onClose}
-        aria-hidden="true"
-      />
-
-      {/* Modal / Bottom Sheet Card */}
-      <div
-        ref={modalRef}
-        className="relative z-10 w-full max-h-[92vh] md:max-w-5xl lg:max-w-6xl overflow-y-auto overflow-x-hidden bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-t-2xl md:rounded-xl shadow-2xl p-4 sm:p-6 transition-all"
-        style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
-      >
         {/* Header with Title and Close Button */}
         <div className="flex items-center justify-between gap-3 pb-3 mb-4 border-b border-[var(--border-hairline)]">
           <div className="min-w-0">
@@ -116,7 +79,6 @@ export function StatementImportModal({
             onManualEntry();
           }}
         />
-      </div>
-    </div>
+    </ModalDialog>
   );
 }

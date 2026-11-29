@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.digitaldodo.arth.core.designsystem.*
+import com.digitaldodo.arth.core.model.CategoryIconResolver
 import com.digitaldodo.arth.core.model.TransactionType
 
 @Composable
@@ -96,9 +97,10 @@ fun CategoriesScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (!cat.icon.isNullOrBlank()) {
+                            val displayGlyph = CategoryIconResolver.resolveDisplayGlyph(cat.icon, cat.name)
+                            if (displayGlyph.isNotEmpty()) {
                                 Text(
-                                    text = cat.icon,
+                                    text = displayGlyph,
                                     fontSize = 20.sp
                                 )
                                 Spacer(Modifier.width(10.dp))

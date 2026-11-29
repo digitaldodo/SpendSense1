@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   type DashboardDateRangePreset,
   resolveDateRangePreset,
 } from '@arth/contracts';
 import { formatDateHuman } from '@/lib/format';
 import { isValidDateRange } from '@/features/transactions/date-range-utils';
+import { AnchoredOverlay } from '@/components/ui/overlay';
 
 interface DateRangeSelectorProps {
   currentPreset: DashboardDateRangePreset;
@@ -35,12 +36,17 @@ export function DateRangeSelector({
   const [customStart, setCustomStart] = useState(startDate || '');
   const [customEnd, setCustomEnd] = useState(endDate || '');
   const [validationError, setValidationError] = useState<string | null>(null);
+  const customButtonRef = useRef<HTMLButtonElement | null>(null);
 
   // Active state is reactively derived: 'custom' while dialog is open or if applied; otherwise currentPreset
   const effectiveActivePreset = isCustomOpen ? 'custom' : currentPreset;
 
   const handlePresetClick = (presetId: DashboardDateRangePreset) => {
     if (presetId === 'custom') {
+      if (isCustomOpen) {
+        handleCancelCustom();
+        return;
+      }
       setIsCustomOpen(true);
       const fallbackRange = (!startDate || !endDate)
         ? resolveDateRangePreset('this_month')
@@ -90,7 +96,10 @@ export function DateRangeSelector({
           return (
             <button
               key={p.id}
+              ref={p.id === 'custom' ? customButtonRef : undefined}
               type="button"
+              aria-expanded={p.id === 'custom' ? isCustomOpen : undefined}
+              aria-haspopup={p.id === 'custom' ? 'dialog' : undefined}
               onClick={() => handlePresetClick(p.id)}
               className={`shrink-0 px-3 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
                 isActive
@@ -116,12 +125,25 @@ export function DateRangeSelector({
         </div>
       </div>
 
-      {/* Custom Date Range Popover/Drawer */}
-      {isCustomOpen && (
-        <form
-          onSubmit={handleCustomSubmit}
-          className="p-3.5 bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-xl space-y-3 shadow-sm mt-2 transition-all"
-        >
+      {/* Custom Date Range Anchored Popover (Desktop) / Sheet (Mobile) */}
+      <AnchoredOverlay
+        isOpen={isCustomOpen}
+        onClose={handleCancelCustom}
+        anchorRef={customButtonRef}
+        kind="popover"
+        preferredPlacement="bottom-end"
+        offset={8}
+        mobilePresentation="sheet"
+        mobileBreakpointPx={640}
+        role="dialog"
+        ariaLabel="Select Custom Period"
+        trapFocus
+        backHandlerId="popover-dashboard-custom-date"
+        backPriority="modal"
+        className="w-[min(360px,calc(100vw-24px))] bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl shadow-xl p-4"
+        sheetClassName="p-4"
+      >
+        <form onSubmit={handleCustomSubmit} className="space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-[var(--text-primary)]">
               Select Custom Period
@@ -195,19 +217,19 @@ export function DateRangeSelector({
             <button
               type="button"
               onClick={handleCancelCustom}
-              className="px-3 py-1 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+              className="px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-3.5 py-1 text-xs font-semibold bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] rounded-md hover:bg-[var(--action-primary-hover)] transition-colors cursor-pointer"
+              className="px-3.5 py-1.5 text-xs font-semibold bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] rounded-md hover:bg-[var(--action-primary-hover)] transition-colors cursor-pointer"
             >
               Apply Range
             </button>
           </div>
         </form>
-      )}
+      </AnchoredOverlay>
     </div>
   );
 }

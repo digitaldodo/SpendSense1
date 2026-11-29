@@ -25,6 +25,7 @@ import { SpendingComposition } from './SpendingComposition';
 import { SpendingByNecessity } from './SpendingByNecessity';
 import { RecentActivity } from './RecentActivity';
 import { DashboardSkeleton } from './DashboardSkeleton';
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { getLatestRecentTransactions } from './recent-transactions';
 import { formatDateHuman } from '@/lib/format';
 import { formatPaiseToINR } from '@/lib/format';
@@ -228,12 +229,23 @@ export function DashboardPage({
         const expenseTotal = expenses.reduce((sum, t) => sum + t.amount_paise, 0);
         const incomeTotal = incomes.reduce((sum, t) => sum + t.amount_paise, 0);
         const composition = new Map<string, number>();
+        const compositionCounts = new Map<string, number>();
         const necessity = new Map<string, number>();
+        const necessityCounts = new Map<string, number>();
+        let unclassifiedNecPaise = 0;
+        let unclassifiedNecCount = 0;
 
         for (const t of expenses) {
           const catKey = t.category_id || 'uncategorized';
           composition.set(catKey, (composition.get(catKey) || 0) + t.amount_paise);
-          if (t.necessity) necessity.set(t.necessity, (necessity.get(t.necessity) || 0) + t.amount_paise);
+          compositionCounts.set(catKey, (compositionCounts.get(catKey) || 0) + 1);
+          if (t.necessity) {
+            necessity.set(t.necessity, (necessity.get(t.necessity) || 0) + t.amount_paise);
+            necessityCounts.set(t.necessity, (necessityCounts.get(t.necessity) || 0) + 1);
+          } else {
+            unclassifiedNecPaise += t.amount_paise;
+            unclassifiedNecCount += 1;
+          }
         }
 
         setSummary({
@@ -247,14 +259,18 @@ export function DashboardPage({
           formatted_net_cash_flow: formatPaiseToINR(incomeTotal - expenseTotal),
           spending_composition: [...composition].map(([id, amount]) => {
             const category = categories.find((item) => item.id === id);
+            const rawIcon = category?.icon || null;
+            const cleanIcon = rawIcon === 'help-circle' || rawIcon === 'circle-help' ? null : rawIcon;
             return {
               category_id: id,
               category_name: category?.name || expenses.find((t) => (t.category_id || 'uncategorized') === id)?.category_name || 'Uncategorized',
               category_color: category?.color || null,
-              category_icon: category?.icon || null,
+              category_icon: cleanIcon,
               amount_paise: amount,
               formatted_inr: formatPaiseToINR(amount),
               share_percentage: expenseTotal ? Math.round((amount / expenseTotal) * 1000) / 10 : 0,
+              transaction_count: compositionCounts.get(id) || 0,
+              status: (id === 'uncategorized' ? 'uncategorized' : 'categorized') as 'categorized' | 'uncategorized',
             };
           }).sort((a, b) => b.amount_paise - a.amount_paise),
           spending_by_necessity: (['essential', 'optional', 'luxury'] as const).map((tier) => {
@@ -265,8 +281,15 @@ export function DashboardPage({
               amount_paise: amount,
               formatted_inr: formatPaiseToINR(amount),
               share_percentage: expenseTotal ? Math.round((amount / expenseTotal) * 1000) / 10 : 0,
+              transaction_count: necessityCounts.get(tier) || 0,
             };
           }),
+          unclassified_necessity: {
+            amount_paise: unclassifiedNecPaise,
+            formatted_inr: formatPaiseToINR(unclassifiedNecPaise),
+            share_percentage: expenseTotal ? Math.round((unclassifiedNecPaise / expenseTotal) * 1000) / 10 : 0,
+            transaction_count: unclassifiedNecCount,
+          },
           recent_transactions: getLatestRecentTransactions(inRange, 10),
           has_activity_in_range: inRange.length > 0,
           // Total active count is strictly all cached active transactions across the account's lifetime
@@ -636,6 +659,7 @@ export function DashboardPage({
               <SpendingByNecessity
                 items={summary.spending_by_necessity}
                 totalExpensesPaise={summary.expenses_paise}
+                unclassified={summary.unclassified_necessity}
                 onSelectNecessity={(necessity, label, amountPaise) => onOpenFilteredLedger({
                   necessity,
                   startDate: dateRange.start_date || '',
@@ -671,7 +695,7 @@ export function DashboardPage({
               </div>
               {expandedList === 'categories' ? (
                 <div className="divide-y divide-[var(--border-hairline)]">
-                  {summary.spending_composition.slice(3).map((category) => (
+                  {summary.spending_composition.map((category) => (
                     <button
                       key={category.category_id}
                       type="button"
@@ -682,11 +706,28 @@ export function DashboardPage({
                         label: category.category_name,
                         amountPaise: category.amount_paise,
                       })}
-                      className="flex w-full min-h-11 items-center justify-between gap-3 py-2.5 text-left text-xs hover:bg-[var(--bg-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
+                      className="flex w-full min-h-11 items-center justify-between gap-3 py-2.5 text-left text-xs hover:bg-[var(--bg-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] cursor-pointer"
                     >
-                      <span className="truncate font-medium text-[var(--text-primary)]">
-                        {category.category_icon ? `${category.category_icon} ` : ''}
-                        {category.category_name} <span className="font-mono text-[var(--text-muted)]">{category.share_percentage}%</span>
+                      <span className="flex items-center gap-2 min-w-0 font-medium text-[var(--text-primary)]">
+                        <CategoryIcon
+                          icon={category.category_icon}
+                          name={category.category_name}
+                          type="expense"
+                          color={category.category_color || '#64748B'}
+                          size={14}
+                        />
+                        <span className="truncate">{category.category_name}</span>
+                        {category.category_id === 'uncategorized' && (
+                          <span className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                            Needs review
+                          </span>
+                        )}
+                        <span className="font-mono text-[var(--text-muted)]">{category.share_percentage}%</span>
+                        {typeof category.transaction_count === 'number' && (
+                          <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                            ({category.transaction_count} tx)
+                          </span>
+                        )}
                       </span>
                       <span className="shrink-0 font-mono font-semibold text-[var(--text-primary)]">
                         {category.formatted_inr}

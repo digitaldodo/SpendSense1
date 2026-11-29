@@ -7,3 +7,5 @@ export * from './people.js';
 export * from './dashboard.js';
 export * from './balances.js';
 export * from './admin.js';
+export * from './merchant-rules.js';
+export * from './categorization-model.js';

@@ -1,7 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import type { CategorySpendingDTO } from '@arth/contracts';
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { InteractiveDonutChart, type DonutSegment } from '@/components/ui/InteractiveDonutChart';
 
 interface SpendingCompositionProps {
   categories: CategorySpendingDTO[];
@@ -12,9 +14,23 @@ interface SpendingCompositionProps {
 }
 
 const FALLBACK_PALETTE = [
-  '#0284c7', '#0d9488', '#16a34a', '#d97706',
-  '#ea580c', '#e11d48', '#9333ea', '#64748b',
+  '#0D9488',
+  '#2563EB',
+  '#D97706',
+  '#7C3AED',
+  '#E11D48',
+  '#0891B2',
+  '#16A34A',
+  '#4F46E5',
 ];
+
+function isUncategorizedEntry(cat: CategorySpendingDTO): boolean {
+  return (
+    cat.status === 'uncategorized' ||
+    cat.category_id === 'uncategorized' ||
+    cat.category_name.trim().toLowerCase() === 'uncategorized'
+  );
+}
 
 export function SpendingComposition({
   categories,
@@ -23,85 +39,222 @@ export function SpendingComposition({
   onSelectCategory,
   onToggleExpanded,
 }: SpendingCompositionProps) {
+  const [selectedSliceId, setSelectedSliceId] = useState<string | null>(null);
   const visibleCategories = categories.slice(0, 3);
   const hasMore = categories.length > 3;
 
-  const toggleExpanded = () => {
-    onToggleExpanded(!expanded);
-  };
+  const donutSegments = useMemo<DonutSegment[]>(() => {
+    const top = categories.slice(0, 6);
+    const tail = categories.slice(6);
+    const segments: DonutSegment[] = top.map((cat, index) => {
+      const uncat = isUncategorizedEntry(cat);
+      return {
+        id: cat.category_id,
+        label: uncat ? 'Uncategorized' : cat.category_name,
+        value: cat.amount_paise,
+        formattedValue: cat.formatted_inr,
+        percentage: cat.share_percentage,
+        color: uncat ? '#94A3B8' : cat.category_color || FALLBACK_PALETTE[index % FALLBACK_PALETTE.length],
+        transactionCount: cat.transaction_count,
+        isUncategorized: uncat,
+      };
+    });
+    if (tail.length > 0) {
+      const tailPaise = tail.reduce((s, c) => s + c.amount_paise, 0);
+      const tailCount = tail.reduce((s, c) => s + (c.transaction_count ?? 0), 0);
+      const tailShare = totalExpensesPaise > 0 ? Math.round((tailPaise / totalExpensesPaise) * 1000) / 10 : 0;
+      const tailRupees = (tailPaise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      segments.push({
+        id: '__other_tail__',
+        label: `${tail.length} more categories`,
+        value: tailPaise,
+        formattedValue: `₹${tailRupees}`,
+        percentage: tailShare,
+        color: '#64748B',
+        transactionCount: tailCount > 0 ? tailCount : undefined,
+      });
+    }
+    return segments;
+  }, [categories, totalExpensesPaise]);
+
+  const uncategorizedItem = categories.find(isUncategorizedEntry);
+  const activeFocusSegment = donutSegments.find((s) => s.id === selectedSliceId) ?? null;
 
   return (
-    <section className="flex h-full min-w-0 flex-col rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
-      <header className="flex min-h-5 items-center justify-between gap-3">
-        <h3 className="text-sm font-bold text-[var(--text-primary)]">Spending Composition</h3>
-        <span className="shrink-0 text-[11px] font-mono text-[var(--text-muted)]">
-          {categories.length} {categories.length === 1 ? 'category' : 'categories'}
-        </span>
-      </header>
-
-      {totalExpensesPaise <= 0 || categories.length === 0 ? (
-        <div className="flex flex-1 flex-col justify-center py-6 text-center">
-          <p className="text-xs font-medium text-[var(--text-secondary)]">No expense activity in this period</p>
-          <p className="mt-1 text-[11px] text-[var(--text-muted)]">
-            When you record expenses, your category spending breakdown will appear here.
-          </p>
+    <div className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-xl p-5 flex flex-col justify-between h-full">
+      <div>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-bold text-[var(--text-primary)] tracking-tight">
+              Spending by Category
+            </h2>
+            <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+              Share of total expenses
+            </p>
+          </div>
+          <span className="text-[11px] font-mono text-[var(--text-secondary)]">
+            {categories.length} {categories.length === 1 ? 'group' : 'groups'}
+          </span>
         </div>
-      ) : (
-        <>
-          <div
-            role="progressbar"
-            aria-label="Expense distribution across categories"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={100}
-            className="mt-4 flex h-3 w-full overflow-hidden rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)]"
-          >
-            {categories.map((cat, idx) => (
-              <div
-                key={cat.category_id}
-                style={{ width: `${Math.max(cat.share_percentage, 0)}%`, backgroundColor: cat.category_color || FALLBACK_PALETTE[idx % FALLBACK_PALETTE.length] }}
-                title={`${cat.category_name}: ${cat.share_percentage}% (${cat.formatted_inr})`}
-                className="h-full transition-[width] duration-300 motion-reduce:transition-none"
-              />
-            ))}
-          </div>
 
-          <div className="mt-2 divide-y divide-[var(--border-hairline)]">
-            {visibleCategories.map((cat, idx) => {
-              const color = cat.category_color || FALLBACK_PALETTE[idx % FALLBACK_PALETTE.length];
-              return (
-                <button
-                  key={cat.category_id}
-                  type="button"
-                  onClick={() => onSelectCategory(cat)}
-                  aria-label={`View ${cat.category_name} transactions, ${cat.formatted_inr}, ${cat.share_percentage}% of expenses`}
-                  className="flex w-full min-w-0 cursor-pointer items-center justify-between gap-3 py-2.5 text-left text-xs hover:bg-[var(--bg-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] motion-reduce:transition-none"
-                >
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    <span aria-hidden="true" style={{ backgroundColor: color }} className="h-2.5 w-2.5 shrink-0 rounded-full" />
-                    <span className="truncate font-medium text-[var(--text-primary)]">
-                      {cat.category_icon ? `${cat.category_icon} ` : ''}{cat.category_name}
-                    </span>
-                    <span className="shrink-0 font-mono text-[11px] text-[var(--text-muted)]">{cat.share_percentage}%</span>
-                  </span>
-                  <span className="shrink-0 text-right font-mono font-semibold text-[var(--text-primary)]">{cat.formatted_inr}</span>
-                </button>
-              );
-            })}
+        {categories.length === 0 ? (
+          <div className="mt-8 py-8 text-center border border-dashed border-[var(--border-subtle)] rounded-lg bg-[var(--bg-canvas)]/50">
+            <p className="text-xs text-[var(--text-muted)]">No expenses categorized in this period.</p>
           </div>
-        </>
-      )}
+        ) : (
+          <div className="mt-4 space-y-4">
+            {/* Compact Interactive SVG Donut + Summary KPI Strip */}
+            <div className="flex items-center gap-4 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)]/35 p-3">
+              <InteractiveDonutChart
+                segments={donutSegments}
+                centerLabel="Expenses"
+                centerValue={totalExpensesPaise > 0 ? `₹${(totalExpensesPaise / 100).toLocaleString('en-IN', { maximumFractionDigits: 0 })}` : '₹0'}
+                centerSublabel={`${categories.length} active`}
+                selectedId={selectedSliceId}
+                onSelectSegment={(seg) => {
+                  if (seg.id === '__other_tail__') {
+                    onToggleExpanded(!expanded);
+                    return;
+                  }
+                  setSelectedSliceId((prev) => (prev === seg.id ? null : seg.id));
+                  const target = categories.find((c) => c.category_id === seg.id);
+                  if (target && selectedSliceId === seg.id) {
+                    onSelectCategory(target);
+                  }
+                }}
+                size={112}
+                strokeWidth={15}
+                ariaLabel="Spending by Category donut chart"
+              />
+
+              <div className="min-w-0 flex-1 space-y-1.5 text-xs">
+                {activeFocusSegment ? (
+                  <>
+                    <p className="font-semibold text-[var(--text-primary)] truncate">
+                      {activeFocusSegment.label}
+                    </p>
+                    <p className="font-mono text-xs font-bold text-[var(--text-primary)]">
+                      {activeFocusSegment.formattedValue}
+                    </p>
+                    <p className="text-[11px] text-[var(--text-muted)]">
+                      {activeFocusSegment.percentage}% of expenses
+                      {typeof activeFocusSegment.transactionCount === 'number' ? ` · ${activeFocusSegment.transactionCount} tx` : ''}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-[var(--text-muted)]">Top group</span>
+                      <span className="truncate font-semibold text-[var(--text-primary)]">
+                        {categories[0]?.category_name}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-[var(--text-muted)]">Categorized</span>
+                      <span className="font-mono font-semibold text-[var(--text-primary)]">
+                        {uncategorizedItem ? `${Math.max(0, Math.round((100 - uncategorizedItem.share_percentage) * 10) / 10)}%` : '100%'}
+                      </span>
+                    </div>
+                    {uncategorizedItem && (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-amber-600 dark:text-amber-400">Needs review</span>
+                        <span className="font-mono text-[11px] text-amber-600 dark:text-amber-400">
+                          {uncategorizedItem.share_percentage}%
+                        </span>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* Full-Width Readable Category Progress List */}
+            <div className="space-y-3">
+              {visibleCategories.map((cat, idx) => {
+                const uncat = isUncategorizedEntry(cat);
+                const barColor = uncat
+                  ? '#94A3B8'
+                  : cat.category_color || FALLBACK_PALETTE[idx % FALLBACK_PALETTE.length];
+                const barWidth = totalExpensesPaise > 0
+                  ? Math.max(2, Math.min(100, cat.share_percentage))
+                  : 0;
+                const isHighlighted = selectedSliceId === cat.category_id;
+
+                return (
+                  <button
+                    key={cat.category_id}
+                    type="button"
+                    onClick={() => onSelectCategory(cat)}
+                    aria-label={`View ${cat.category_name} transactions, ${cat.formatted_inr}, ${cat.share_percentage}% of expenses`}
+                    className={`group block w-full rounded-lg p-1.5 -m-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer ${
+                      isHighlighted ? 'bg-[var(--bg-surface-subtle)]' : 'hover:bg-[var(--bg-surface-subtle)]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between text-xs mb-1.5 gap-2">
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <CategoryIcon
+                          icon={cat.category_icon}
+                          name={cat.category_name}
+                          type="expense"
+                          color={barColor}
+                          size={15}
+                        />
+                        <span className="truncate font-medium text-[var(--text-primary)] group-hover:underline">
+                          {cat.category_name}
+                        </span>
+                        {uncat && (
+                          <span className="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                            Needs review
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
+                        {typeof cat.transaction_count === 'number' && (
+                          <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                            {cat.transaction_count} tx
+                          </span>
+                        )}
+                        <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                          {cat.share_percentage}%
+                        </span>
+                        <span className="font-mono font-semibold text-[var(--text-primary)]">
+                          {cat.formatted_inr}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="w-full h-1.5 bg-[var(--bg-surface-subtle)] rounded-full overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${uncat ? 'opacity-70' : ''}`}
+                        style={{
+                          width: `${barWidth}%`,
+                          backgroundColor: barColor,
+                        }}
+                      />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
 
       {hasMore && (
-        <button
-          type="button"
-          onClick={toggleExpanded}
-          aria-expanded={expanded}
-          className="mt-auto min-h-10 cursor-pointer border-t border-[var(--border-hairline)] pt-3 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-        >
-          {expanded ? 'View less' : 'View more'}
-        </button>
+        <div className="mt-4 pt-3 border-t border-[var(--border-hairline)] flex items-center justify-between gap-2">
+          <span className="text-[11px] text-[var(--text-muted)]">
+            Showing 3 of {categories.length}
+          </span>
+          <button
+            type="button"
+            onClick={() => onToggleExpanded(!expanded)}
+            aria-expanded={expanded}
+            className="min-h-10 rounded-md px-3 text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer"
+          >
+            {expanded ? 'View less' : 'View more'}
+          </button>
+        </div>
       )}
-    </section>
+    </div>
   );
 }

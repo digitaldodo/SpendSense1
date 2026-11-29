@@ -30,6 +30,7 @@ import { extractCounterpartyAndPaymentMethod, normalizeMerchantKey } from '@/fea
 import { detectRecurringPatterns, type RecurringPatternResult } from '@/features/categorization/recurring-detector';
 import { classifyNecessity } from '@/features/categorization/necessity-classifier';
 import { computeSourceFingerprint } from './historical-reconciliation';
+import { LedgerSelect, ModalDialog } from '@/components/ui/overlay';
 
 type Props = {
   userId: string;
@@ -115,17 +116,24 @@ function enrichStatementRows(
       available,
       row.type,
       userId,
-      row.cleanMerchant
+      row.cleanMerchant,
+      {
+        amountPaise: row.amountPaise,
+        paymentMethod: row.paymentMethod,
+        historicalTransactions: existingLedger,
+      }
     );
 
     const necResult = classifyNecessity({
       narration: row.description,
       cleanMerchant: row.cleanMerchant,
-      categoryName: layered.categoryName,
+      categoryName: layered.categoryId ? layered.categoryName : null,
       type: row.type,
       userId,
       recurringPattern: recPattern,
       historicalTransactions: existingLedger,
+      amountPaise: row.amountPaise,
+      paymentMethod: row.paymentMethod,
     });
 
     const fp = computeSourceFingerprint({
@@ -140,7 +148,7 @@ function enrichStatementRows(
     return {
       ...row,
       categoryId: layered.categoryId || '',
-      necessity: row.type === 'expense' ? (layered.necessity || necResult.necessity || row.necessity || null) : null,
+      necessity: row.type === 'expense' ? (necResult.necessity || layered.necessity || row.necessity || null) : null,
       recurringPattern: recPattern,
       sourceFingerprint: fp,
     };
@@ -317,18 +325,15 @@ export function StatementImport({ userId, onImported }: Props) {
   }, [result?.rows]);
 
   const attentionRows = useMemo(() => {
-    if (!result?.rows) return [];
-    return result.rows.filter(isAttentionRow);
+    return result?.rows?.filter(isAttentionRow) ?? [];
   }, [result?.rows]);
 
   const alreadyInLedgerRows = useMemo(() => {
-    if (!result?.rows) return [];
-    return result.rows.filter(isAlreadyInLedgerRow);
+    return result?.rows?.filter(isAlreadyInLedgerRow) ?? [];
   }, [result?.rows]);
 
   const toReviewRows = useMemo(() => {
-    if (!result?.rows) return [];
-    return result.rows.filter((r) => r.state !== 'imported' && !isAttentionRow(r) && !isAlreadyInLedgerRow(r));
+    return result?.rows?.filter((r) => r.state !== 'imported' && !isAttentionRow(r) && !isAlreadyInLedgerRow(r)) ?? [];
   }, [result?.rows]);
 
   const selectedRows = useMemo(() => toReviewRows.filter((row) => row.selected), [toReviewRows]);
@@ -676,7 +681,8 @@ export function StatementImport({ userId, onImported }: Props) {
         }
 
         const threshold = viewport.width * 0.025;
-        const orderedRows = [...pageRows.entries()].sort((a, b) => b[0] - a[0]).map(([, words]) => {
+        // Canvas / Tesseract bbox y-coordinates increase downward from top of page
+        const orderedRows = [...pageRows.entries()].sort((a, b) => a[0] - b[0]).map(([, words]) => {
           const cells: OcrCell[] = [];
           const sorted = words.sort((a, b) => a.left - b.left);
           let group = [sorted[0]];
@@ -1006,11 +1012,11 @@ export function StatementImport({ userId, onImported }: Props) {
             ? categorySuggestion
               ? categorySuggestion.category.id === category.id ? categorySuggestion.method : 'user_correction'
               : 'manual'
-            : 'manual',
+            : 'none',
           category_suggestion_confidence: categorySuggestion?.confidence ?? null,
           category_evidence: categorySuggestion ? [...categorySuggestion.evidence] : [],
           category_was_corrected: Boolean(category && categorySuggestion && categorySuggestion.category.id !== category.id),
-          categorization_model_version: categorySuggestion?.method === 'weak_supervision' ? 'weak-label-rules-v1' : null,
+          categorization_model_version: categorySuggestion ? 'spend_hybrid_linear_v2' : null,
         }, categories, userId);
 
         importedIds.push(response.transaction.id);
@@ -1406,26 +1412,45 @@ export function StatementImport({ userId, onImported }: Props) {
               <p className="text-xs text-[var(--text-secondary)]">
                 Identify the header row and map the respective columns. Transactions will re-extract and deduplicate against your ledger.
               </p>
-              <label className="block max-w-xl text-xs font-medium text-[var(--text-primary)]">
-                Header row
-                <select className={`${inputClass} mt-1`} value={mappingHeaderIndex} onChange={(event) => { setMappingHeaderIndex(event.target.value); setMappingColumns({}); }}>
-                  <option value="">Select header row</option>
-                  {result.sourceTable.slice(0, 20).map((row, index) => (
-                    <option value={index} key={index}>Row {index + 1}: {row.slice(0, 5).join(' · ').slice(0, 80)}</option>
-                  ))}
-                </select>
-              </label>
+              <div className="block max-w-xl text-xs font-medium text-[var(--text-primary)]">
+                <span className="block mb-1">Header row</span>
+                <LedgerSelect
+                  aria-label="Statement header row"
+                  value={mappingHeaderIndex}
+                  onChange={(val) => {
+                    setMappingHeaderIndex(val);
+                    setMappingColumns({});
+                  }}
+                  options={[
+                    { value: '', label: 'Select header row' },
+                    ...result.sourceTable.slice(0, 20).map((row, index) => ({
+                      value: String(index),
+                      label: `Row ${index + 1}: ${row.slice(0, 5).join(' · ').slice(0, 80)}`,
+                    })),
+                  ]}
+                  className="w-full px-3 py-2 text-xs text-[var(--text-primary)] border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
+                />
+              </div>
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 {MAPPING_FIELDS.map(([key, label]) => (
-                  <label key={key} className="text-[11px] text-[var(--text-muted)]">
-                    {label}
-                    <select className={`${inputClass} mt-0.5`} value={mappingColumns[key] || ''} onChange={(event) => setMappingColumns((current) => ({ ...current, [key]: event.target.value }))}>
-                      <option value="">Not mapped</option>
-                      {mappingHeaderCells.map((heading, index) => (
-                        <option value={index} key={`${index}-${heading}`}>Column {index + 1}: {heading || '(blank)'}</option>
-                      ))}
-                    </select>
-                  </label>
+                  <div key={key} className="text-[11px] text-[var(--text-muted)]">
+                    <span className="block mb-0.5">{label}</span>
+                    <LedgerSelect
+                      aria-label={`Map ${label} column`}
+                      value={mappingColumns[key] || ''}
+                      onChange={(val) =>
+                        setMappingColumns((current) => ({ ...current, [key]: val }))
+                      }
+                      options={[
+                        { value: '', label: 'Not mapped' },
+                        ...mappingHeaderCells.map((heading, index) => ({
+                          value: String(index),
+                          label: `Column ${index + 1}: ${heading || '(blank)'}`,
+                        })),
+                      ]}
+                      className="w-full px-2.5 py-2 text-xs text-[var(--text-primary)] border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
+                    />
+                  </div>
                 ))}
               </div>
               <button
@@ -1687,11 +1712,10 @@ export function StatementImport({ userId, onImported }: Props) {
                                     </span>
                                   </td>
                                   <td className="py-2.5 px-3 align-top">
-                                    <select
-                                      className="w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-1 text-xs text-[var(--text-primary)]"
+                                    <LedgerSelect
+                                      aria-label={`Category for ${row.cleanMerchant || row.description}`}
                                       value={row.categoryId || ''}
-                                      onChange={(event) => {
-                                        const nextCatId = event.target.value;
+                                      onChange={(nextCatId) => {
                                         updateRow(row.key, { categoryId: nextCatId });
                                         if (nextCatId) {
                                           const cat = categories.find((c) => c.id === nextCatId);
@@ -1707,12 +1731,14 @@ export function StatementImport({ userId, onImported }: Props) {
                                           setRememberMerchantPrompt(null);
                                         }
                                       }}
-                                    >
-                                      <option value="">Uncategorized</option>
-                                      {categories.filter((c) => c.type === row.type && !c.archived_at).map((c) => (
-                                        <option value={c.id} key={c.id}>{c.name}</option>
-                                      ))}
-                                    </select>
+                                      options={[
+                                        { value: '', label: 'Uncategorized' },
+                                        ...categories
+                                          .filter((c) => c.type === row.type && !c.archived_at)
+                                          .map((c) => ({ value: c.id, label: c.name })),
+                                      ]}
+                                      className="w-full px-2 py-1 text-xs text-[var(--text-primary)] border-[var(--border-subtle)] bg-[var(--bg-canvas)] rounded"
+                                    />
                                     {rememberMerchantPrompt?.rowKey === row.key && (
                                       <div className="mt-1 p-1.5 rounded bg-[var(--action-primary-bg)]/10 border border-[var(--action-primary-bg)]/20 text-[10px] space-y-1">
                                         <span className="block text-[var(--text-primary)]">
@@ -1787,57 +1813,71 @@ export function StatementImport({ userId, onImported }: Props) {
                                               }}
                                             />
                                           </label>
-                                          <label className="text-[10px] font-medium text-[var(--text-muted)]">
-                                            Direction
-                                            <select
-                                              className={`${inputClass} mt-0.5`}
+                                          <div className="text-[10px] font-medium text-[var(--text-muted)]">
+                                            <span className="block mb-0.5">Direction</span>
+                                            <LedgerSelect
+                                              aria-label="Row direction"
                                               value={row.type}
-                                              onChange={(event) => {
-                                                const nextType = event.target.value as 'income' | 'expense';
+                                              onChange={(val) => {
+                                                const nextType = val as 'income' | 'expense';
                                                 updateRow(row.key, {
                                                   type: nextType,
                                                   categoryId: categories.find((c) => c.type === nextType && !c.archived_at)?.id || '',
                                                   necessity: nextType === 'expense' ? (row.necessity || null) : null,
                                                 });
                                               }}
-                                            >
-                                              <option value="expense">Expense</option>
-                                              <option value="income">Income</option>
-                                            </select>
-                                          </label>
-                                          <label className="text-[10px] font-medium text-[var(--text-muted)]">
-                                            Necessity (Optional)
+                                              options={[
+                                                { value: 'expense', label: 'Expense' },
+                                                { value: 'income', label: 'Income' },
+                                              ]}
+                                              className="w-full px-2.5 py-2 text-xs text-[var(--text-primary)] border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
+                                            />
+                                          </div>
+                                          <div className="text-[10px] font-medium text-[var(--text-muted)]">
+                                            <span className="block mb-0.5">Necessity (Optional)</span>
                                             {row.type === 'expense' ? (
-                                              <select
-                                                className={`${inputClass} mt-0.5`}
+                                              <LedgerSelect
+                                                aria-label="Row necessity"
                                                 value={row.necessity || ''}
-                                                onChange={(event) => updateRow(row.key, { necessity: (event.target.value as 'essential' | 'optional' | 'luxury') || null })}
-                                              >
-                                                <option value="">Unclassified</option>
-                                                <option value="essential">Essential</option>
-                                                <option value="optional">Optional</option>
-                                                <option value="luxury">Luxury</option>
-                                              </select>
+                                                onChange={(val) =>
+                                                  updateRow(row.key, {
+                                                    necessity: (val as 'essential' | 'optional' | 'luxury') || null,
+                                                  })
+                                                }
+                                                options={[
+                                                  { value: '', label: 'Unclassified' },
+                                                  { value: 'essential', label: 'Essential' },
+                                                  { value: 'optional', label: 'Optional' },
+                                                  { value: 'luxury', label: 'Luxury' },
+                                                ]}
+                                                className="w-full px-2.5 py-2 text-xs text-[var(--text-primary)] border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
+                                              />
                                             ) : (
                                               <input
-                                                className={`${inputClass} mt-0.5 opacity-50 cursor-not-allowed`}
+                                                className={`${inputClass} opacity-50 cursor-not-allowed`}
                                                 disabled
                                                 value="—"
                                               />
                                             )}
-                                          </label>
-                                          <label className="text-[10px] font-medium text-[var(--text-muted)]">
-                                            Channel
-                                            <select
-                                              className={`${inputClass} mt-0.5`}
+                                          </div>
+                                          <div className="text-[10px] font-medium text-[var(--text-muted)]">
+                                            <span className="block mb-0.5">Channel</span>
+                                            <LedgerSelect
+                                              aria-label="Row channel"
                                               value={row.paymentMethod}
-                                              onChange={(event) => updateRow(row.key, { paymentMethod: event.target.value as 'online' | 'cash' | 'upi' })}
-                                            >
-                                              <option value="upi">UPI</option>
-                                              <option value="online">Online / Card</option>
-                                              <option value="cash">Cash</option>
-                                            </select>
-                                          </label>
+                                              onChange={(val) =>
+                                                updateRow(row.key, {
+                                                  paymentMethod: val as 'online' | 'cash' | 'upi',
+                                                })
+                                              }
+                                              options={[
+                                                { value: 'upi', label: 'UPI' },
+                                                { value: 'online', label: 'Online / Card' },
+                                                { value: 'cash', label: 'Cash' },
+                                              ]}
+                                              className="w-full px-2.5 py-2 text-xs text-[var(--text-primary)] border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
+                                            />
+                                          </div>
                                         </div>
                                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-[var(--text-muted)] pt-1 border-t border-[var(--border-hairline)]">
                                           <label className="inline-flex items-center gap-1.5">
@@ -1956,13 +1996,12 @@ export function StatementImport({ userId, onImported }: Props) {
                                       onChange={(event) => updateRow(row.key, { description: event.target.value })}
                                     />
                                   </label>
-                                  <label className="text-[10px] font-medium text-[var(--text-muted)]">
-                                    Category (Optional)
-                                    <select
-                                      className={`${inputClass} mt-0.5`}
+                                  <div className="text-[10px] font-medium text-[var(--text-muted)]">
+                                    <span className="block mb-0.5">Category (Optional)</span>
+                                    <LedgerSelect
+                                      aria-label="Mobile row category"
                                       value={row.categoryId || ''}
-                                      onChange={(event) => {
-                                        const nextCatId = event.target.value;
+                                      onChange={(nextCatId) => {
                                         updateRow(row.key, { categoryId: nextCatId });
                                         if (nextCatId) {
                                           const cat = categories.find((c) => c.id === nextCatId);
@@ -1976,25 +2015,33 @@ export function StatementImport({ userId, onImported }: Props) {
                                           }
                                         }
                                       }}
-                                    >
-                                      <option value="">Uncategorized</option>
-                                      {categories.filter((c) => c.type === row.type && !c.archived_at).map((c) => (
-                                        <option value={c.id} key={c.id}>{c.name}</option>
-                                      ))}
-                                    </select>
-                                  </label>
-                                  <label className="text-[10px] font-medium text-[var(--text-muted)]">
-                                    Channel
-                                    <select
-                                      className={`${inputClass} mt-0.5`}
+                                      options={[
+                                        { value: '', label: 'Uncategorized' },
+                                        ...categories
+                                          .filter((c) => c.type === row.type && !c.archived_at)
+                                          .map((c) => ({ value: c.id, label: c.name })),
+                                      ]}
+                                      className="w-full px-2.5 py-2 text-xs text-[var(--text-primary)] border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
+                                    />
+                                  </div>
+                                  <div className="text-[10px] font-medium text-[var(--text-muted)]">
+                                    <span className="block mb-0.5">Channel</span>
+                                    <LedgerSelect
+                                      aria-label="Mobile row channel"
                                       value={row.paymentMethod}
-                                      onChange={(event) => updateRow(row.key, { paymentMethod: event.target.value as 'online' | 'cash' | 'upi' })}
-                                    >
-                                      <option value="upi">UPI</option>
-                                      <option value="online">Online</option>
-                                      <option value="cash">Cash</option>
-                                    </select>
-                                  </label>
+                                      onChange={(val) =>
+                                        updateRow(row.key, {
+                                          paymentMethod: val as 'online' | 'cash' | 'upi',
+                                        })
+                                      }
+                                      options={[
+                                        { value: 'upi', label: 'UPI' },
+                                        { value: 'online', label: 'Online' },
+                                        { value: 'cash', label: 'Cash' },
+                                      ]}
+                                      className="w-full px-2.5 py-2 text-xs text-[var(--text-primary)] border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
+                                    />
+                                  </div>
                                 </div>
                                 {rememberMerchantPrompt?.rowKey === row.key && (
                                   <div className="p-2 rounded bg-[var(--action-primary-bg)]/10 border border-[var(--action-primary-bg)]/20 text-[11px] flex items-center justify-between">
@@ -2596,11 +2643,18 @@ export function StatementImport({ userId, onImported }: Props) {
 
       {/* Batch Inspection Modal */}
       {inspectedBatch && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="w-full max-w-2xl rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-xl p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+        <ModalDialog
+          isOpen={true}
+          onClose={() => setInspectedBatch(null)}
+          variant="modal"
+          size="2xl"
+          ariaLabelledBy="batch-inspection-modal-title"
+          backHandlerId="modal-batch-inspection"
+          className="p-5 sm:p-6 space-y-4"
+        >
             <div className="flex items-center justify-between pb-3 border-b border-[var(--border-hairline)]">
               <div>
-                <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                <h3 id="batch-inspection-modal-title" className="text-base font-semibold text-[var(--text-primary)]">
                   Statement Batch Breakdown: {inspectedBatch.source}
                 </h3>
                 <p className="text-xs text-[var(--text-muted)] mt-0.5">
@@ -2696,8 +2750,7 @@ export function StatementImport({ userId, onImported }: Props) {
                 Close
               </button>
             </div>
-          </div>
-        </div>
+        </ModalDialog>
       )}
 
       {/* 4. BANK & FORMAT COMPATIBILITY MATRIX */}

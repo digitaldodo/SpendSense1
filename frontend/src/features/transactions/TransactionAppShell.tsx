@@ -23,6 +23,7 @@ import type { PasswordStatus } from '@/lib/auth/password-status';
 import { AuthProvider, useAuth } from '@/features/auth/AuthContext';
 import { FeatureComingSoon } from '@/features/scaffold/FeatureComingSoon';
 import { HeaderSyncIndicator } from '@/features/sync/HeaderSyncIndicator';
+import { AnchoredOverlay, useMediaQueryMatch } from '@/components/ui/overlay';
 
 interface TransactionAppShellProps {
   user: {
@@ -148,57 +149,14 @@ function TransactionAppShellContent({ user }: TransactionAppShellProps) {
   const [shellBalances, setShellBalances] = useState<AccountBalancesDTO | null>(null);
   const [openedCategoriesFromMore, setOpenedCategoriesFromMore] = useState<boolean>(false);
   const [isPlanningMenuOpen, setIsPlanningMenuOpen] = useState<boolean>(false);
-  const planningMenuRef = useRef<HTMLDivElement | null>(null);
-  const accountMenuRef = useRef<HTMLDivElement | null>(null);
+  const desktopPlanningBtnRef = useRef<HTMLButtonElement | null>(null);
+  const mobilePlanningBtnRef = useRef<HTMLButtonElement | null>(null);
   const accountTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
+  const isDesktopPlanningViewport = useMediaQueryMatch('(min-width: 1024px)');
 
   const isPlanningViewActive = ['safe-to-spend', 'emi-planner', 'goal-planner', 'fire-planning', 'insights'].includes(activeView);
   const activePlanningLabel = PLANNING_VIEWS.find((v) => v.id === activeView)?.label;
-
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (planningMenuRef.current && !planningMenuRef.current.contains(event.target as Node)) {
-        setIsPlanningMenuOpen(false);
-      }
-    }
-    if (isPlanningMenuOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-      return () => document.removeEventListener('mousedown', handleClickOutside);
-    }
-  }, [isPlanningMenuOpen]);
-
-  useEffect(() => {
-    if (!isAccountMenuOpen) return;
-    const handlePointerDown = (event: PointerEvent) => {
-      if (accountMenuRef.current && !accountMenuRef.current.contains(event.target as Node)) {
-        setIsAccountMenuOpen(false);
-      }
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsAccountMenuOpen(false);
-        accountTriggerRef.current?.focus();
-      }
-    };
-    document.addEventListener('pointerdown', handlePointerDown);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isAccountMenuOpen]);
-
-  // Dismiss Planning popover on Android hardware/gesture back
-  useBackHandler({
-    id: 'popover-planning-menu',
-    priority: 'modal',
-    enabled: isPlanningMenuOpen,
-    onBack: () => {
-      setIsPlanningMenuOpen(false);
-      return true;
-    },
-  });
 
   // Priority 3: Main navigation tab back handler returns to Dashboard
   useBackHandler({
@@ -478,8 +436,9 @@ function TransactionAppShellContent({ user }: TransactionAppShellProps) {
                 </button>
 
                 {/* Desktop Planning Dropdown */}
-                <div className="relative" ref={planningMenuRef}>
+                <div className="relative">
                   <button
+                    ref={desktopPlanningBtnRef}
                     type="button"
                     aria-expanded={isPlanningMenuOpen}
                     aria-haspopup="menu"
@@ -493,31 +452,6 @@ function TransactionAppShellContent({ user }: TransactionAppShellProps) {
                     <span>Planning</span>
                     <span className={`text-[10px] opacity-70 transition-transform ${isPlanningMenuOpen ? 'rotate-180' : ''}`} aria-hidden="true">▾</span>
                   </button>
-
-                  {isPlanningMenuOpen && (
-                    <div
-                      role="menu"
-                      aria-label="Planning tools"
-                      className="hidden lg:block absolute top-full left-0 mt-1.5 w-60 py-1.5 bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] rounded-xl shadow-lg z-50"
-                    >
-                      {PLANNING_VIEWS.map((item) => (
-                        <button
-                          key={item.id}
-                          role="menuitem"
-                          type="button"
-                          onClick={() => navigateToView(item.id)}
-                          className={`w-full px-3.5 py-2 text-left text-xs flex flex-col gap-0.5 hover:bg-[var(--bg-surface-subtle)] cursor-pointer transition-colors ${
-                            activeView === item.id ? 'bg-[var(--bg-surface-subtle)] text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'
-                          }`}
-                        >
-                          <span className={activeView === item.id ? 'font-semibold text-[var(--text-primary)]' : 'font-medium text-[var(--text-primary)]'}>
-                            {item.label}
-                          </span>
-                          <span className="text-[10px] text-[var(--text-muted)]">{item.shortDesc}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
                 </div>
 
                 <button
@@ -551,7 +485,7 @@ function TransactionAppShellContent({ user }: TransactionAppShellProps) {
               <HeaderSyncIndicator onOpenSyncSettings={() => navigateToView('data-sync')} />
             )}
             {user ? (
-              <div className="relative" ref={accountMenuRef}>
+              <div className="relative">
                 <button
                   ref={accountTriggerRef}
                   type="button"
@@ -569,22 +503,34 @@ function TransactionAppShellContent({ user }: TransactionAppShellProps) {
                   </span>
                   <span aria-hidden="true" className={`text-[10px] text-[var(--text-muted)] transition-transform ${isAccountMenuOpen ? 'rotate-180' : ''}`}>▾</span>
                 </button>
-                {isAccountMenuOpen && (
-                  <div id="account-menu" role="dialog" aria-label="Account" className="absolute right-0 top-full z-50 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-2 shadow-lg">
-                    <div className="border-b border-[var(--border-hairline)] px-3 py-2">
-                      <p className="truncate text-sm font-semibold text-[var(--text-primary)]">{user.displayName || (currentUsername ? `@${currentUsername}` : 'SpendSense Account')}</p>
-                      {user.email && <p className="mt-0.5 truncate text-xs text-[var(--text-muted)]">{user.email}</p>}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => { setIsAccountMenuOpen(false); navigateToView('more'); }}
-                      className="mt-1 flex min-h-10 w-full items-center rounded-md px-3 text-left text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer"
-                    >Account settings</button>
-                    <form action="/auth/logout" method="POST" onSubmit={handleSignOut}>
-                      <button type="submit" className="flex min-h-10 w-full items-center rounded-md px-3 text-left text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer">Sign Out</button>
-                    </form>
+                <AnchoredOverlay
+                  isOpen={isAccountMenuOpen}
+                  onClose={() => setIsAccountMenuOpen(false)}
+                  anchorRef={accountTriggerRef}
+                  id="account-menu"
+                  role="dialog"
+                  aria-label="Account"
+                  kind="popover"
+                  preferredPlacement="bottom-end"
+                  offset={8}
+                  mobilePresentation="sheet"
+                  mobileBreakpointPx={480}
+                  className="w-64 p-2"
+                  sheetClassName="p-4"
+                >
+                  <div className="border-b border-[var(--border-hairline)] px-3 py-2">
+                    <p className="truncate text-sm font-semibold text-[var(--text-primary)]">{user.displayName || (currentUsername ? `@${currentUsername}` : 'SpendSense Account')}</p>
+                    {user.email && <p className="mt-0.5 truncate text-xs text-[var(--text-muted)]">{user.email}</p>}
                   </div>
-                )}
+                  <button
+                    type="button"
+                    onClick={() => { setIsAccountMenuOpen(false); navigateToView('more'); }}
+                    className="mt-1 flex min-h-10 w-full items-center rounded-md px-3 text-left text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer"
+                  >Account settings</button>
+                  <form action="/auth/logout" method="POST" onSubmit={handleSignOut}>
+                    <button type="submit" className="flex min-h-10 w-full items-center rounded-md px-3 text-left text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer">Sign Out</button>
+                  </form>
+                </AnchoredOverlay>
               </div>
             ) : (
               <Link
@@ -631,6 +577,7 @@ function TransactionAppShellContent({ user }: TransactionAppShellProps) {
               </button>
 
               <button
+                ref={mobilePlanningBtnRef}
                 type="button"
                 aria-expanded={isPlanningMenuOpen}
                 aria-haspopup="menu"
@@ -651,67 +598,68 @@ function TransactionAppShellContent({ user }: TransactionAppShellProps) {
               </button>
             </div>
 
-            {/* Mobile & Tablet Planning Menu Popover (outside overflow-x-auto so never clipped) */}
-            {isPlanningMenuOpen && (
-              <>
-                <div
-                  className="fixed inset-0 z-40 bg-black/25"
+            {/* Unified Viewport-Aware Planning Menu Popover / Bottom Sheet */}
+            <AnchoredOverlay
+              isOpen={isPlanningMenuOpen}
+              onClose={() => setIsPlanningMenuOpen(false)}
+              anchorRef={isDesktopPlanningViewport ? desktopPlanningBtnRef : mobilePlanningBtnRef}
+              kind="popover"
+              role="menu"
+              aria-label="Planning tools"
+              preferredPlacement={isDesktopPlanningViewport ? 'bottom-start' : 'bottom-end'}
+              offset={8}
+              mobilePresentation="sheet"
+              mobileBreakpointPx={640}
+              backHandlerId="popover-planning-menu"
+              className="w-68 py-1.5 divide-y divide-[var(--border-hairline)]"
+              sheetClassName="py-2 divide-y divide-[var(--border-hairline)]"
+            >
+              <div className="px-3.5 py-2 flex items-center justify-between">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] font-semibold">
+                  Planning &amp; Intelligence
+                </span>
+                <button
+                  type="button"
                   onClick={() => setIsPlanningMenuOpen(false)}
-                  aria-hidden="true"
-                />
-                <div
-                  role="menu"
-                  aria-label="Planning tools"
-                  className="absolute left-4 right-4 sm:left-6 sm:right-auto sm:w-72 top-full mt-1.5 z-50 bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] rounded-xl shadow-xl py-1.5 divide-y divide-[var(--border-hairline)]"
+                  aria-label="Close planning menu"
+                  className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] px-1.5 py-0.5 cursor-pointer"
                 >
-                  <div className="px-3.5 py-2 flex items-center justify-between">
-                    <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] font-semibold">
-                      Planning &amp; Intelligence
-                    </span>
+                  ✕
+                </button>
+              </div>
+              <div className="py-1">
+                {PLANNING_VIEWS.map((item) => {
+                  const isCurrent = activeView === item.id;
+                  return (
                     <button
+                      key={item.id}
+                      role="menuitem"
                       type="button"
-                      onClick={() => setIsPlanningMenuOpen(false)}
-                      aria-label="Close planning menu"
-                      className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] px-1.5 py-0.5 cursor-pointer"
+                      onClick={() => navigateToView(item.id)}
+                      className={`w-full min-h-[42px] px-3.5 py-2 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
+                        isCurrent
+                          ? 'bg-[var(--bg-surface-subtle)] text-[var(--text-primary)]'
+                          : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] active:bg-[var(--bg-surface-subtle)]'
+                      }`}
                     >
-                      ✕
+                      <span className="min-w-0">
+                        <span className={`block text-xs ${isCurrent ? 'font-bold text-[var(--text-primary)]' : 'font-semibold text-[var(--text-primary)]'}`}>
+                          {item.label}
+                        </span>
+                        <span className="block text-[11px] text-[var(--text-muted)]">
+                          {item.shortDesc}
+                        </span>
+                      </span>
+                      {isCurrent && (
+                        <span className="text-[10px] font-mono uppercase text-[var(--text-primary)] shrink-0">
+                          Active
+                        </span>
+                      )}
                     </button>
-                  </div>
-                  <div className="py-1">
-                    {PLANNING_VIEWS.map((item) => {
-                      const isCurrent = activeView === item.id;
-                      return (
-                        <button
-                          key={item.id}
-                          role="menuitem"
-                          type="button"
-                          onClick={() => navigateToView(item.id)}
-                          className={`w-full min-h-[44px] px-3.5 py-2 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
-                            isCurrent
-                              ? 'bg-[var(--bg-surface-subtle)] text-[var(--text-primary)]'
-                              : 'text-[var(--text-secondary)] active:bg-[var(--bg-surface-subtle)]'
-                          }`}
-                        >
-                          <span className="min-w-0">
-                            <span className={`block text-xs ${isCurrent ? 'font-bold text-[var(--text-primary)]' : 'font-semibold text-[var(--text-primary)]'}`}>
-                              {item.label}
-                            </span>
-                            <span className="block text-[11px] text-[var(--text-muted)]">
-                              {item.shortDesc}
-                            </span>
-                          </span>
-                          {isCurrent && (
-                            <span className="text-[10px] font-mono uppercase text-[var(--text-primary)] shrink-0">
-                              Active
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </>
-            )}
+                  );
+                })}
+              </div>
+            </AnchoredOverlay>
           </div>
         )}
       </header>

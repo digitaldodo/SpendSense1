@@ -1,0 +1,24 @@
+{
+  "track_a_internal": {
+    "exact_norm_duplicates": 0,
+    "train_test_exact_overlap": 0,
+    "train_test_merchant_group_overlap": []
+  },
+  "track_b_indian_synthetic": {
+    "exact_duplicates": 112,
+    "unique_exact": 858,
+    "internal_exact_norm_overlap": 0,
+    "internal_template_overlap": 0,
+    "group_split_merchant_overlap": 0,
+    "holdout_dedup_included": 350,
+    "adapt_dedup_included": 216
+  },
+  "track_c_moneydata_uk": {
+    "duplicate_description_rows": 5667,
+    "unique_normalized_descriptions": 900,
+    "swapped_excel_serial_dates_repaired": 2621,
+    "monotonicity_violations_after_repair": 0,
+    "balance_continuity_matches": "6566/6566",
+    "recent_20pct_unseen_merchants": 159
+  }
+}

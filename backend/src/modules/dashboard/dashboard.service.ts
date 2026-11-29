@@ -85,15 +85,22 @@ export class SupabaseDashboardService implements IDashboardService {
     const netCashFlowPaise = Number(rpcData.net_cash_flow_paise || 0);
 
     const spendingComposition: CategorySpendingDTO[] = (rpcData.spending_composition || []).map(
-      (c: Record<string, unknown>) => ({
-        category_id: String(c.category_id),
-        category_name: String(c.category_name || 'Uncategorized'),
-        category_color: (c.category_color as string) || null,
-        category_icon: (c.category_icon as string) || null,
-        amount_paise: Number(c.amount_paise || 0),
-        formatted_inr: formatPaiseToINR(Number(c.amount_paise || 0)),
-        share_percentage: Number(c.share_percentage || 0),
-      })
+      (c: Record<string, unknown>) => {
+        const rawIcon = (c.category_icon as string) || null;
+        const cleanIcon = rawIcon === 'help-circle' || rawIcon === 'circle-help' ? null : rawIcon;
+        const rawCatId = c.category_id ? String(c.category_id) : 'uncategorized';
+        return {
+          category_id: rawCatId,
+          category_name: String(c.category_name || 'Uncategorized'),
+          category_color: (c.category_color as string) || null,
+          category_icon: cleanIcon,
+          amount_paise: Number(c.amount_paise || 0),
+          formatted_inr: formatPaiseToINR(Number(c.amount_paise || 0)),
+          share_percentage: Number(c.share_percentage || 0),
+          transaction_count: typeof c.transaction_count === 'number' ? Number(c.transaction_count) : undefined,
+          status: c.category_id === null || rawCatId === 'uncategorized' ? 'uncategorized' : 'categorized',
+        };
+      }
     );
 
     const recentTransactions: TransactionDTO[] = (rpcData.recent_transactions || []).map(
@@ -137,6 +144,7 @@ export class SupabaseDashboardService implements IDashboardService {
             expensesPaise > 0
               ? Math.round((amount / expensesPaise) * 1000) / 10
               : 0,
+          transaction_count: typeof item.transaction_count === 'number' ? Number(item.transaction_count) : undefined,
         };
       });
     }
@@ -148,6 +156,7 @@ export class SupabaseDashboardService implements IDashboardService {
 
     // Fallback & Authoritative Reconciliation:
     // If the database RPC function did not return spending_by_necessity, or returned 0s while expenses exist
+    let unclassifiedCountFallback: number | undefined;
     if (expensesPaise > 0 && totalNecessityPaise === 0) {
       let necQuery = client
         .from('transactions')
@@ -169,18 +178,28 @@ export class SupabaseDashboardService implements IDashboardService {
         let essentialPaise = 0;
         let optionalPaise = 0;
         let luxuryPaise = 0;
+        let essentialCount = 0;
+        let optionalCount = 0;
+        let luxuryCount = 0;
+        let unclassCount = 0;
 
         for (const row of necRows) {
           const amt = Number(row.amount_paise || 0);
           const nec = String(row.necessity || '').toLowerCase().trim();
           if (nec === 'essential') {
             essentialPaise += amt;
+            essentialCount += 1;
           } else if (nec === 'optional') {
             optionalPaise += amt;
+            optionalCount += 1;
           } else if (nec === 'luxury') {
             luxuryPaise += amt;
+            luxuryCount += 1;
+          } else {
+            unclassCount += 1;
           }
         }
+        unclassifiedCountFallback = unclassCount;
 
         spendingByNecessity = [
           {
@@ -192,6 +211,7 @@ export class SupabaseDashboardService implements IDashboardService {
               expensesPaise > 0
                 ? Math.round((essentialPaise / expensesPaise) * 1000) / 10
                 : 0,
+            transaction_count: essentialCount,
           },
           {
             necessity: 'optional',
@@ -202,6 +222,7 @@ export class SupabaseDashboardService implements IDashboardService {
               expensesPaise > 0
                 ? Math.round((optionalPaise / expensesPaise) * 1000) / 10
                 : 0,
+            transaction_count: optionalCount,
           },
           {
             necessity: 'luxury',
@@ -212,6 +233,7 @@ export class SupabaseDashboardService implements IDashboardService {
               expensesPaise > 0
                 ? Math.round((luxuryPaise / expensesPaise) * 1000) / 10
                 : 0,
+            transaction_count: luxuryCount,
           },
         ];
       }
@@ -220,11 +242,17 @@ export class SupabaseDashboardService implements IDashboardService {
     // If still empty (e.g. no expenses recorded at all in this range), provide deterministic 3 zero tiers
     if (spendingByNecessity.length === 0) {
       spendingByNecessity = [
-        { necessity: 'essential', label: 'Essential', amount_paise: 0, formatted_inr: formatPaiseToINR(0), share_percentage: 0 },
-        { necessity: 'optional', label: 'Optional', amount_paise: 0, formatted_inr: formatPaiseToINR(0), share_percentage: 0 },
-        { necessity: 'luxury', label: 'Luxury', amount_paise: 0, formatted_inr: formatPaiseToINR(0), share_percentage: 0 },
+        { necessity: 'essential', label: 'Essential', amount_paise: 0, formatted_inr: formatPaiseToINR(0), share_percentage: 0, transaction_count: 0 },
+        { necessity: 'optional', label: 'Optional', amount_paise: 0, formatted_inr: formatPaiseToINR(0), share_percentage: 0, transaction_count: 0 },
+        { necessity: 'luxury', label: 'Luxury', amount_paise: 0, formatted_inr: formatPaiseToINR(0), share_percentage: 0, transaction_count: 0 },
       ];
     }
+
+    const classifiedTotalPaise = spendingByNecessity.reduce((s, item) => s + (item.amount_paise || 0), 0);
+    const rpcUnclass = rpcData.unclassified_necessity as Record<string, unknown> | undefined;
+    const unclassPaise = rpcUnclass
+      ? Number(rpcUnclass.amount_paise || 0)
+      : Math.max(0, expensesPaise - classifiedTotalPaise);
 
     return {
       start_date: query.start_date ?? null,
@@ -237,6 +265,14 @@ export class SupabaseDashboardService implements IDashboardService {
       formatted_net_cash_flow: formatPaiseToINR(netCashFlowPaise),
       spending_composition: spendingComposition,
       spending_by_necessity: spendingByNecessity,
+      unclassified_necessity: {
+        amount_paise: unclassPaise,
+        formatted_inr: formatPaiseToINR(unclassPaise),
+        share_percentage: expensesPaise > 0 ? Math.round((unclassPaise / expensesPaise) * 1000) / 10 : 0,
+        transaction_count: rpcUnclass && typeof rpcUnclass.transaction_count === 'number'
+          ? Number(rpcUnclass.transaction_count)
+          : unclassifiedCountFallback,
+      },
       recent_transactions: recentTransactions,
       has_activity_in_range: Boolean(rpcData.has_activity_in_range),
       total_active_transaction_count: Number(rpcData.total_active_transaction_count || 0),
@@ -285,6 +321,11 @@ export class InMemoryDashboardService implements IDashboardService {
     let essentialPaise = 0n;
     let optionalPaise = 0n;
     let luxuryPaise = 0n;
+    let unclassifiedNecPaise = 0n;
+    let essentialCount = 0;
+    let optionalCount = 0;
+    let luxuryCount = 0;
+    let unclassifiedNecCount = 0;
     const categoryTotalsMap = new Map<
       string,
       {
@@ -292,6 +333,7 @@ export class InMemoryDashboardService implements IDashboardService {
         color: string | null;
         icon: string | null;
         amountPaise: bigint;
+        count: number;
       }
     >();
 
@@ -304,20 +346,30 @@ export class InMemoryDashboardService implements IDashboardService {
         const nec = String(t.necessity || '').toLowerCase().trim();
         if (nec === 'essential') {
           essentialPaise += amount;
+          essentialCount += 1;
         } else if (nec === 'optional') {
           optionalPaise += amount;
+          optionalCount += 1;
         } else if (nec === 'luxury') {
           luxuryPaise += amount;
+          luxuryCount += 1;
+        } else {
+          unclassifiedNecPaise += amount;
+          unclassifiedNecCount += 1;
         }
         const catKey = t.category_id || 'uncategorized';
         const cat = t.category_id ? allCategories.find((c) => c.id === t.category_id) : undefined;
+        const rawIcon = cat?.icon || null;
+        const cleanIcon = rawIcon === 'help-circle' || rawIcon === 'circle-help' ? null : rawIcon;
         const existing = categoryTotalsMap.get(catKey) || {
           name: cat?.name || t.category_name || 'Uncategorized',
           color: cat?.color || null,
-          icon: cat?.icon || null,
+          icon: cleanIcon,
           amountPaise: 0n,
+          count: 0,
         };
         existing.amountPaise += amount;
+        existing.count += 1;
         categoryTotalsMap.set(catKey, existing);
       }
     }
@@ -342,6 +394,8 @@ export class InMemoryDashboardService implements IDashboardService {
           amount_paise: catPaise,
           formatted_inr: formatPaiseToINR(catPaise),
           share_percentage: share,
+          transaction_count: val.count,
+          status: (catId === 'uncategorized' ? 'uncategorized' : 'categorized') as 'categorized' | 'uncategorized',
         };
       })
       .sort((a, b) => b.amount_paise - a.amount_paise);
@@ -394,6 +448,7 @@ export class InMemoryDashboardService implements IDashboardService {
           totalExpenses > 0
             ? Math.round((Number(essentialPaise) / totalExpenses) * 1000) / 10
             : 0,
+        transaction_count: essentialCount,
       },
       {
         necessity: 'optional',
@@ -404,6 +459,7 @@ export class InMemoryDashboardService implements IDashboardService {
           totalExpenses > 0
             ? Math.round((Number(optionalPaise) / totalExpenses) * 1000) / 10
             : 0,
+        transaction_count: optionalCount,
       },
       {
         necessity: 'luxury',
@@ -414,8 +470,11 @@ export class InMemoryDashboardService implements IDashboardService {
           totalExpenses > 0
             ? Math.round((Number(luxuryPaise) / totalExpenses) * 1000) / 10
             : 0,
+        transaction_count: luxuryCount,
       },
     ];
+
+    const unclassPaiseNum = Number(unclassifiedNecPaise);
 
     return {
       start_date: query.start_date ?? null,
@@ -428,6 +487,12 @@ export class InMemoryDashboardService implements IDashboardService {
       formatted_net_cash_flow: formatPaiseToINR(netCashFlow),
       spending_composition: spendingComposition,
       spending_by_necessity: spendingByNecessity,
+      unclassified_necessity: {
+        amount_paise: unclassPaiseNum,
+        formatted_inr: formatPaiseToINR(unclassPaiseNum),
+        share_percentage: totalExpenses > 0 ? Math.round((unclassPaiseNum / totalExpenses) * 1000) / 10 : 0,
+        transaction_count: unclassifiedNecCount,
+      },
       recent_transactions: recentTransactions,
       has_activity_in_range: recentTransactions.length > 0,
       total_active_transaction_count: totalActiveCount,

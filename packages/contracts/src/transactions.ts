@@ -3,7 +3,15 @@ import type { TransactionType } from './categories.js';
 export type PaymentMethod = 'online' | 'cash' | 'upi';
 export type NecessityClass = 'essential' | 'optional' | 'luxury';
 export type TransactionIngestionSource = 'manual' | 'bank_statement' | 'sms' | 'notification' | 'message_share' | 'message' | 'account_aggregator';
-export type CategorizationMethod = 'weak_supervision' | 'anchored_fasttext' | 'user_correction' | 'manual' | 'none';
+export type CategorizationMethod =
+  | 'weak_supervision'
+  | 'anchored_fasttext'
+  | 'hybrid_ml'
+  | 'verified_merchant'
+  | 'user_rule'
+  | 'user_correction'
+  | 'manual'
+  | 'none';
 export interface CategorizationEvidenceDTO { source: string; detail: string; }
 
 export interface CreateTransactionRequest {
@@ -74,6 +82,12 @@ export interface UpdateTransactionRequest {
   necessity?: NecessityClass | null; // Required if type is 'expense'; strictly null/absent if 'income'
   description?: string | null;
   notes?: string | null;
+  categorization_model_version?: string | null;
+  category_verified?: boolean;
+  categorization_method?: CategorizationMethod;
+  category_suggestion_confidence?: number | null;
+  category_evidence?: CategorizationEvidenceDTO[];
+  category_was_corrected?: boolean;
   recorded_at?: string; // Client local recording timestamp (ISO 8601) preserved across offline sync
   created_at?: string; // Client recording timestamp (ISO 8601) preserved across offline sync
 }

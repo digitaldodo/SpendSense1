@@ -136,6 +136,35 @@ export function parseIndianAmount(value: unknown): { amount: string; amountPaise
   return { amount: `${negative ? '-' : ''}${normalizedAmount}`, amountPaise: paise };
 }
 
+/** Parse a statement balance value while preserving negative overdraft signs. */
+function parseSignedBalancePaise(value: unknown): bigint {
+  const parsed = parseIndianAmount(value);
+  const mag = BigInt(parsed.amountPaise);
+  return String(parsed.amount).startsWith('-') ? -mag : mag;
+}
+
+/** Extract signed opening or closing balance paise from statement metadata cells. */
+function extractMetadataBalancePaise(values: unknown[]): string | null {
+  for (const cell of values) {
+    try {
+      return parseSignedBalancePaise(cell).toString();
+    } catch {}
+  }
+  const joined = values.filter(Boolean).map((v) => String(v).trim()).join(' ');
+  const m = /(?:opening\s*bal(?:ance)?|closing\s*bal(?:ance)?|brought\s*forward|carried\s*forward|balance\s*[bc]\/?f)[:\s-]*(?:Rs\.?|INR|₹)?\s*([-+]?(?:\d{1,3}(?:,\d{2,3})+|\d+)(?:\.\d{1,2})?)/i.exec(joined);
+  if (m) {
+    try {
+      return parseSignedBalancePaise(m[1]).toString();
+    } catch {}
+  }
+  return null;
+}
+
+const isTimeOrMeridiemToken = (text: string): boolean => {
+  const clean = text.trim();
+  return /^\d{1,2}:\d{2}(?::\d{2})?(?:\s*(?:AM|PM))?$/i.test(clean) || /^(?:AM|PM)$/i.test(clean);
+};
+
 const MONTH_MAP: Record<string, number> = {
   jan: 1, january: 1,
   feb: 2, february: 2,
@@ -416,12 +445,14 @@ export function isBankFooterOrDisclaimer(text: unknown): boolean {
   if (text == null) return false;
   const clean = String(text).trim();
   if (!clean) return false;
-  return /(?:closing\s*bal(?:ance)?\s*includes|funds?\s*(?:on\s*hold|held)|unclear(?:ed)?\s*funds?|lien\b|gstin\b|registered\s*office|corporate\s*office|branch\s*(?:address|phone|email|code)|https?:\/\/|www\.|contents\s*of\s*this\s*statement|computer\s*generated|important\s*(?:notice|information)|disclaimer\b|nomination\s*registered|end\s*of\s*(?:this\s*)?statement|statement\s*summary|total\s*(?:withdrawal|deposit|debit|credit)s?)/i.test(clean);
+  const isBankTxnNarration = /^(?:neft|rtgs|imps|upi|nach|ach|ecs|chq|pos|atm|bil)\b/i.test(clean) && !/\b(?:registered\s*office|corporate\s*office|computer\s*generated|unless\s+the\s+constituent|beware\s+of\s+phishing|end\s*of\s*(?:this\s*)?statement)\b/i.test(clean);
+  if (isBankTxnNarration) return false;
+  return /(?:closing\s*bal(?:ance)?\s*includes|funds?\s*(?:on\s*hold|held)|unclear(?:ed)?\s*funds?|lien\b|(?:^|bank\s+|our\s+)gstin\b|gstin\s*:|registered\s*office|corporate\s*office|branch\s*(?:address|phone|email|code)|https?:\/\/|www\.|contents\s*of\s*this\s*statement|computer\s*generated|unless\s+the\s+constituent\s+brings|beware\s+of\s+phishing|important\s*(?:notice|information)|disclaimer\b|nomination\s*registered|end\s*of\s*(?:this\s*)?statement|statement\s*summary|total\s*(?:withdrawal|deposit|debit|credit)s?)/i.test(clean);
 }
 
 export function stripDisclaimerText(text: string): string {
   if (!text) return '';
-  const idx = text.search(/\b(?:closing\s*bal(?:ance)?\s*includes|funds?\s*(?:on\s*hold|held)|unclear(?:ed)?\s*funds?|gstin\b|registered\s*office|corporate\s*office|www\.|https?:\/\/|computer\s*generated|end\s*of\s*statement|statement\s*summary)/i);
+  const idx = text.search(/(?:closing\s*bal(?:ance)?\s*includes|funds?\s*(?:on\s*hold|held)|unclear(?:ed)?\s*funds?|registered\s*office|corporate\s*office|www\.|https?:\/\/|computer\s*generated|unless\s+the\s+constituent\s+brings|beware\s+of\s+phishing|end\s*of\s*statement|statement\s*summary)/i);
   if (idx >= 0) {
     return text.slice(0, idx).trim();
   }
@@ -445,6 +476,38 @@ export interface PdfTextItem {
   x: number;
   y: number;
   width?: number;
+}
+
+const MERGEABLE_HEADER_MODIFIERS = new Set([
+  'txn', 'trans', 'transaction', 'value', 'val', 'post', 'posted', 'posting',
+  'cheque', 'chq', 'branch', 'available', 'avail', 'closing', 'opening',
+  'running', 'withdrawal', 'deposit', 'debit', 'credit', 'ref', 'reference',
+  'account', 'net', 'card', 'serial', 'sr',
+]);
+
+const KNOWN_COMPOUND_HEADERS = new Set([
+  'txn date', 'transaction date', 'value date', 'val date', 'txn posted date',
+  'posted date', 'posting date', 'post date', 'cheque no', 'cheque no.',
+  'chq no', 'chq no.', 'chq ref no', 'branch code', 'transaction id', 'txn id',
+  'transaction amount', 'txn amount', 'available balance', 'avail balance',
+  'closing balance', 'opening balance', 'running balance', 'withdrawal amt',
+  'withdrawal amt.', 'withdrawal amount', 'deposit amt', 'deposit amt.',
+  'deposit amount', 'debit amount', 'credit amount', 'ref no', 'ref no.',
+  'reference no', 'reference number', 'sr no', 'serial no', 'sl no',
+]);
+
+function shouldMergeHeaderTokens(prevText: string, nextText: string, gapPx: number): boolean {
+  if (gapPx > 10) return false;
+  const prevClean = prevText.toLowerCase().replace(/[^a-z0-9/.\s]+/g, ' ').trim();
+  const nextClean = nextText.toLowerCase().replace(/[^a-z0-9/.\s]+/g, ' ').trim();
+  const combined = `${prevClean} ${nextClean}`.replace(/\./g, '').trim();
+  if (KNOWN_COMPOUND_HEADERS.has(combined) || KNOWN_COMPOUND_HEADERS.has(`${prevClean} ${nextClean}`)) {
+    return true;
+  }
+  const prevWords = prevClean.split(/\s+/);
+  // Only glue when the previous token is a single dangling modifier (e.g. "Branch" + "Code")
+  // and NOT already a complete header column like "Value Date" or "Cr/Dr".
+  return prevWords.length === 1 && MERGEABLE_HEADER_MODIFIERS.has(prevWords[0]) && gapPx <= 8;
 }
 
 /**
@@ -474,6 +537,13 @@ export function extractTableFromPdfItems(pages: PdfTextItem[][]): string[][] {
 
     // Sort lines top to bottom (descending Y coordinate)
     const sortedY = [...lineMap.keys()].sort((a, b) => b - a);
+    interface PageRowBuffer {
+      y: number;
+      cells: string[];
+      isFixedRow: boolean;
+      populatedCols: number;
+    }
+    const pageRows: PageRowBuffer[] = [];
 
     for (const y of sortedY) {
       const items = lineMap.get(y)!.sort((a, b) => a.x - b.x);
@@ -481,19 +551,19 @@ export function extractTableFromPdfItems(pages: PdfTextItem[][]): string[][] {
       if (!lineText) continue;
 
       const lower = lineText.toLowerCase();
-      const hasDateHeader = /(?:txn\s*date|trans(?:action)?\s*date|\bdate\b)/i.test(lower);
+      const hasDateHeader = /(?:txn\s*date|trans(?:action)?\s*date|txn\s*posted\s*date|\bdate\b)/i.test(lower);
       const hasDescHeader = /(?:narration|description|particulars|details)/i.test(lower);
       const hasAmountOrBalHeader = /(?:withdrawal|deposit|debit|credit|balance|amount)/i.test(lower);
 
       if (hasDateHeader && hasDescHeader && hasAmountOrBalHeader && items.length >= 3) {
-        // Merge items that belong to the same header label (e.g. "Withdrawal" + "Amt.")
+        // Merge only genuine compound column labels (never distinct adjacent headers like Cr/Dr + Amount)
         const mergedHeaderItems: Array<{ x: number; endX: number; text: string }> = [];
         for (const it of items) {
           const itText = String(it.text ?? '').trim();
           const width = it.width || (itText.length * 6);
           const endX = it.x + width;
           const prev = mergedHeaderItems.at(-1);
-          if (prev && it.x - prev.endX <= 8) {
+          if (prev && shouldMergeHeaderTokens(prev.text, itText, it.x - prev.endX)) {
             prev.text = `${prev.text} ${itText}`;
             prev.endX = Math.max(prev.endX, endX);
           } else {
@@ -509,14 +579,19 @@ export function extractTableFromPdfItems(pages: PdfTextItem[][]): string[][] {
           columnBoundaries.push((current.endX + next.x) / 2);
         }
 
-        table.push(mergedHeaderItems.map((h) => String(h.text ?? '').trim()));
+        pageRows.push({
+          y,
+          cells: mergedHeaderItems.map((h) => String(h.text ?? '').trim()),
+          isFixedRow: true,
+          populatedCols: numColumns,
+        });
         continue;
       }
 
       // Map line items into established column boundaries
       if (columnBoundaries.length > 0 && numColumns > 0) {
         if (isStatementMetadataOrSummary(lineText) && items.length <= 2) {
-          table.push([lineText]);
+          pageRows.push({ y, cells: [lineText], isFixedRow: true, populatedCols: 1 });
           continue;
         }
 
@@ -532,10 +607,68 @@ export function extractTableFromPdfItems(pages: PdfTextItem[][]): string[][] {
             rowCells[colIdx] = rowCells[colIdx] ? `${rowCells[colIdx]} ${itText}` : itText;
           }
         }
-        table.push(rowCells.map((c) => String(c ?? '').trim()));
+        const trimmed = rowCells.map((c) => String(c ?? '').trim());
+        const populatedCols = trimmed.filter(Boolean).length;
+        pageRows.push({ y, cells: trimmed, isFixedRow: false, populatedCols });
       } else {
-        table.push(lineText.split(/\s{2,}/).map((v) => String(v ?? '').trim()));
+        const splitCells = lineText.split(/\s{2,}/).map((v) => String(v ?? '').trim());
+        pageRows.push({ y, cells: splitCells, isFixedRow: true, populatedCols: splitCells.length });
       }
+    }
+
+    // Reattach vertically-offset single-column fragments (e.g. centered multi-line PDF cells)
+    // to their nearest multi-column transaction anchor row within +/- 7.5pt.
+    const anchorIndices = pageRows
+      .map((r, idx) => ({ r, idx }))
+      .filter(({ r }) => !r.isFixedRow && r.populatedCols >= 3 && r.cells.length === numColumns);
+    const attachedCellParts = new Map<number, Map<number, Array<{ y: number; text: string }>>>();
+    const skippedFragments = new Set<number>();
+
+    for (let idx = 0; idx < pageRows.length; idx++) {
+      const row = pageRows[idx];
+      if (row.isFixedRow || row.populatedCols !== 1 || row.cells.length !== numColumns) continue;
+      const nonEmptyCol = row.cells.findIndex(Boolean);
+      if (nonEmptyCol < 0) continue;
+
+      let bestAnchorIdx = -1;
+      let bestDist = Infinity;
+      let secondDist = Infinity;
+      for (const a of anchorIndices) {
+        const dist = Math.abs(row.y - a.r.y);
+        if (dist < bestDist) {
+          secondDist = bestDist;
+          bestDist = dist;
+          bestAnchorIdx = a.idx;
+        } else if (dist < secondDist) {
+          secondDist = dist;
+        }
+      }
+
+      if (bestAnchorIdx >= 0 && bestDist <= 7.5 && secondDist >= bestDist * 1.4) {
+        const colMap = attachedCellParts.get(bestAnchorIdx) ?? new Map<number, Array<{ y: number; text: string }>>();
+        const parts = colMap.get(nonEmptyCol) ?? [];
+        parts.push({ y: row.y, text: row.cells[nonEmptyCol] });
+        colMap.set(nonEmptyCol, parts);
+        attachedCellParts.set(bestAnchorIdx, colMap);
+        skippedFragments.add(idx);
+      }
+    }
+
+    for (let idx = 0; idx < pageRows.length; idx++) {
+      if (skippedFragments.has(idx)) continue;
+      const row = pageRows[idx];
+      const colMap = attachedCellParts.get(idx);
+      if (!colMap) {
+        table.push(row.cells);
+        continue;
+      }
+      const merged = [...row.cells];
+      for (const [colIdx, parts] of colMap.entries()) {
+        if (merged[colIdx]) parts.push({ y: row.y, text: merged[colIdx] });
+        parts.sort((a, b) => b.y - a.y);
+        merged[colIdx] = parts.map((p) => p.text).join(' ').replace(/\s+/g, ' ').trim();
+      }
+      table.push(merged);
     }
   }
 
@@ -608,6 +741,21 @@ export function normalizeStatementTable(
   let explicitOpeningBalancePaise: string | null = null;
   let explicitClosingBalancePaise: string | null = null;
 
+  // Scan pre-header summary block for explicit opening/closing statement balances
+  for (let index = 0; index < headerIndex; index++) {
+    const preValues = safeTable[index];
+    if (!preValues || !Array.isArray(preValues) || !preValues.some(Boolean)) continue;
+    const preText = preValues.filter(Boolean).map((v) => String(v).trim()).join(' ');
+    if (/opening\s*bal|brought\s*forward|balance\s*b\/?f/i.test(preText)) {
+      const bal = extractMetadataBalancePaise(preValues);
+      if (bal !== null) explicitOpeningBalancePaise = bal;
+    }
+    if (/closing\s*bal|carried\s*forward|balance\s*c\/?f/i.test(preText)) {
+      const bal = extractMetadataBalancePaise(preValues);
+      if (bal !== null) explicitClosingBalancePaise = bal;
+    }
+  }
+
   for (let index = headerIndex + 1; index < safeTable.length; index++) {
     const values = safeTable[index];
     if (!values || !Array.isArray(values) || !values.some(Boolean)) continue;
@@ -622,48 +770,47 @@ export function normalizeStatementTable(
     };
 
     const fullRowText = values.filter(Boolean).map((v) => String(v).trim()).filter(Boolean).join(' ');
+    const rawDate = cellStr(dateCol);
+    const rawValueDate = cellStr(valueDateCol);
     const rawDescription = stripDisclaimerText(cellStr(descCol));
-    const isMetadata = isStatementMetadataOrSummary(fullRowText) || (rawDescription ? isStatementMetadataOrSummary(rawDescription) : false);
+    const hasNumericCell = (debitCol >= 0 && /\d/.test(cellStr(debitCol))) ||
+      (creditCol >= 0 && /\d/.test(cellStr(creditCol))) ||
+      (amountCol >= 0 && /\d/.test(cellStr(amountCol)));
+    const hasRealDateOrTimeToken = Boolean(rawDate && !isTimeOrMeridiemToken(rawDate));
+    const isExplicitSummary = STATEMENT_METADATA_REGEX.test(fullRowText) ||
+      (rawDescription ? STATEMENT_METADATA_REGEX.test(rawDescription) : false) ||
+      /^(?:page\s*\d+|statement\s*period|generated\s*on|downloaded\s*on)/i.test(fullRowText);
+    const isMetadata = isExplicitSummary ||
+      (!hasRealDateOrTimeToken && !hasNumericCell && (isBankFooterOrDisclaimer(fullRowText) || (rawDescription ? isBankFooterOrDisclaimer(rawDescription) : false)));
 
     // If row contains opening or closing balance metadata, extract statement-level balances and never import as transaction
     if (isMetadata) {
       prior = null;
       if (/opening\s*bal|brought\s*forward|balance\s*b\/?f/i.test(fullRowText)) {
-        for (const cell of values) {
-          try {
-            const parsed = parseIndianAmount(cell);
-            if (parsed.amountPaise > 0) {
-              explicitOpeningBalancePaise = parsed.amountPaise.toString();
-              break;
-            }
-          } catch {}
-        }
+        const bal = extractMetadataBalancePaise(values);
+        if (bal !== null) explicitOpeningBalancePaise = bal;
       }
       if (/closing\s*bal|carried\s*forward|balance\s*c\/?f/i.test(fullRowText)) {
-        for (const cell of values) {
-          try {
-            const parsed = parseIndianAmount(cell);
-            if (parsed.amountPaise > 0) {
-              explicitClosingBalancePaise = parsed.amountPaise.toString();
-              break;
-            }
-          } catch {}
-        }
+        const bal = extractMetadataBalancePaise(values);
+        if (bal !== null) explicitClosingBalancePaise = bal;
       }
       // Never treat summary / metadata / balance rows as transactions or continuation lines
       continue;
     }
 
-    const rawDate = cellStr(dateCol);
-    const rawValueDate = cellStr(valueDateCol);
-
-    // Multi-line continuation: row has no date AND no amounts, but follows an active transaction
-    if (!rawDate && !rawValueDate && prior) {
+    // Multi-line continuation: row has no date (or only wrapped timestamp/AM/PM) AND no amounts, following an active transaction
+    const dateIsEmptyOrTime = !rawDate || isTimeOrMeridiemToken(rawDate);
+    const valueDateIsEmptyOrTime = !rawValueDate || isTimeOrMeridiemToken(rawValueDate);
+    if (dateIsEmptyOrTime && valueDateIsEmptyOrTime && prior) {
       const hasDebit = debitCol >= 0 && Boolean(cellStr(debitCol));
       const hasCredit = creditCol >= 0 && Boolean(cellStr(creditCol));
       const hasAmt = amountCol >= 0 && Boolean(cellStr(amountCol));
       if (!hasDebit && !hasCredit && !hasAmt) {
-        const continuationText = values.filter(Boolean).map((v) => String(v).trim()).filter(Boolean).join(' ');
+        const descOnlyText = rawDescription;
+        const continuationText = descOnlyText || values
+          .map((v, colIdx) => (colIdx === dateCol || colIdx === valueDateCol) && isTimeOrMeridiemToken(String(v ?? '')) ? '' : String(v ?? '').trim())
+          .filter(Boolean)
+          .join(' ');
         if (!continuationText || isStatementMetadataOrSummary(continuationText) || isBankFooterOrDisclaimer(continuationText)) {
           prior = null;
           continue;
@@ -812,23 +959,25 @@ export function normalizeStatementTable(
           type = 'expense';
         }
       } else if (amountCol >= 0 && amountCol !== balanceCol) {
-        // Single signed amount column (never closing balance)
-        const candidate = cellStr(amountCol);
+        // Single signed or CR/DR-annotated amount column (never closing balance)
+        const rawCandidate = cellStr(amountCol);
+        const crDrInCell = /\b(CR|DR)\b/i.exec(rawCandidate)?.[1]?.toUpperCase() ?? null;
+        const candidate = rawCandidate.replace(/\b(?:CR|DR)\b/gi, '').trim();
         if (candidate && !/^[-—]$/.test(candidate)) {
           const parsed = parseIndianAmount(candidate);
           if (parsed.amountPaise > 0) {
             rawAmount = parsed.amount;
             parsedAmountPaise = parsed.amountPaise;
             const isNegative = String(rawAmount || '').trim().startsWith('-');
-            const typeVal = cellStr(typeCol);
-            if (typeCol >= 0 && /credit|deposit|income|cr/i.test(typeVal)) {
+            const typeVal = cellStr(typeCol) || (crDrInCell ?? '');
+            if ((typeCol >= 0 || crDrInCell) && /\b(?:credit|deposit|income|cr)\b/i.test(typeVal)) {
               if (isNegative) {
                 type = 'expense';
                 isReversalEntry = true;
               } else {
                 type = 'income';
               }
-            } else if (typeCol >= 0 && /debit|withdrawal|expense|dr/i.test(typeVal)) {
+            } else if ((typeCol >= 0 || crDrInCell) && /\b(?:debit|withdrawal|expense|dr)\b/i.test(typeVal)) {
               if (isNegative) {
                 type = 'income';
                 isReversalEntry = true;
@@ -846,6 +995,7 @@ export function normalizeStatementTable(
 
       // If both debit and credit are empty/zero (or no transaction amount), this is NOT a transaction! Skip it!
       if (!rawAmount || parsedAmountPaise === 0) {
+        prior = null;
         continue;
       }
 
@@ -970,11 +1120,11 @@ export function normalizeStatementTable(
     const current = rows[index];
     if (!previous.balance || !current.balance) continue;
     try {
-      const previousBalance = parseIndianAmount(previous.balance).amountPaise;
-      const currentBalance = parseIndianAmount(current.balance).amountPaise;
+      const previousBalance = parseSignedBalancePaise(previous.balance);
+      const currentBalance = parseSignedBalancePaise(current.balance);
       const delta = (row: ParsedStatementRow) => isCreditCard
-        ? (row.type === 'expense' ? row.amountPaise : -row.amountPaise)
-        : (row.type === 'income' ? row.amountPaise : -row.amountPaise);
+        ? BigInt(row.type === 'expense' ? row.amountPaise : -row.amountPaise)
+        : BigInt(row.type === 'income' ? row.amountPaise : -row.amountPaise);
       const matchesAscending = currentBalance - previousBalance === delta(current);
       const matchesDescending = previousBalance - currentBalance === delta(previous);
       if (!matchesAscending && !matchesDescending) {
@@ -1004,12 +1154,12 @@ export function normalizeStatementTable(
       const newest = balanceRows.at(-1)!.row;
       if (!openingBalancePaise) {
         const balanceBeforeFirstRow = isCreditCard
-          ? BigInt(parseIndianAmount(oldest.balance).amountPaise) - (oldest.type === 'expense' ? BigInt(oldest.amountPaise) : -BigInt(oldest.amountPaise))
-          : BigInt(parseIndianAmount(oldest.balance).amountPaise) - (oldest.type === 'income' ? BigInt(oldest.amountPaise) : -BigInt(oldest.amountPaise));
+          ? parseSignedBalancePaise(oldest.balance) - (oldest.type === 'expense' ? BigInt(oldest.amountPaise) : -BigInt(oldest.amountPaise))
+          : parseSignedBalancePaise(oldest.balance) - (oldest.type === 'income' ? BigInt(oldest.amountPaise) : -BigInt(oldest.amountPaise));
         openingBalancePaise = balanceBeforeFirstRow.toString();
       }
       if (!closingBalancePaise) {
-        closingBalancePaise = BigInt(parseIndianAmount(newest.balance).amountPaise).toString();
+        closingBalancePaise = parseSignedBalancePaise(newest.balance).toString();
       }
     } catch {
       warnings.push('Statement opening/closing balances could not be derived from the running balance column.');

@@ -1,0 +1,51 @@
+{
+  "seeded_taxonomy_note": "Measured against exact production fn_seed_default_categories (11 expense + 4 income defaults)",
+  "all_known_rows": {
+    "rows": 154,
+    "category_coverage": 0.5064935064935064,
+    "uncategorized_rate": 0.49350649350649356,
+    "category_overall_accuracy": 0.45454545454545453,
+    "category_selective_precision": 0.8974358974358975,
+    "necessity_coverage": 0.8661417322834646,
+    "necessity_selective_precision": 0.9181818181818182,
+    "necessity_overall_accuracy": 0.7952755905511811,
+    "mean_latency_ms": 0.04772792207792391,
+    "by_cohort": {
+      "standard": {
+        "total": 142,
+        "answered": 70,
+        "correct": 62
+      },
+      "unseen_test": {
+        "total": 12,
+        "answered": 8,
+        "correct": 8
+      }
+    }
+  },
+  "holdout_test_known": {
+    "rows": 34,
+    "category_coverage": 0.5294117647058824,
+    "uncategorized_rate": 0.47058823529411764,
+    "category_overall_accuracy": 0.5,
+    "category_selective_precision": 0.9444444444444444,
+    "necessity_coverage": 0.8928571428571429,
+    "necessity_selective_precision": 0.96,
+    "necessity_overall_accuracy": 0.8571428571428571,
+    "mean_latency_ms": 0.02036176470588035,
+    "by_cohort": {
+      "standard": {
+        "total": 22,
+        "answered": 10,
+        "correct": 9
+      },
+      "unseen_test": {
+        "total": 12,
+        "answered": 8,
+        "correct": 8
+      }
+    }
+  },
+  "ambiguous_abstention_rate": 1,
+  "holdout_ambiguous_count": 8
+}

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Badge } from '@/components/ui/Badge';
+import { ConfirmDialog } from '@/components/ui/overlay';
 
 interface SheetConnectionData {
   id: string;
@@ -21,6 +22,7 @@ export function SheetsConnectionCard() {
   const [reconciling, setReconciling] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<'reconcile' | 'disconnect' | null>(null);
 
   const [connected, setConnected] = useState(false);
   const [connection, setConnection] = useState<SheetConnectionData | null>(null);
@@ -197,10 +199,11 @@ export function SheetsConnectionCard() {
     }
   };
 
-  const handleReconcile = async () => {
-    if (!confirm('Reconcile your entire ledger with the Google Sheet? This will check all transactions and correct any missing records.')) {
-      return;
-    }
+  const handleReconcile = () => {
+    setConfirmAction('reconcile');
+  };
+
+  const executeReconcile = async () => {
     setErrorMessage(null);
     setSuccessMessage(null);
     try {
@@ -217,13 +220,15 @@ export function SheetsConnectionCard() {
       setErrorMessage(err instanceof Error ? err.message : 'Network error');
     } finally {
       setReconciling(false);
+      setConfirmAction(null);
     }
   };
 
-  const handleDisconnect = async () => {
-    if (!confirm('Are you sure you want to disconnect this Google Sheet? Your existing data in the sheet will remain untouched.')) {
-      return;
-    }
+  const handleDisconnect = () => {
+    setConfirmAction('disconnect');
+  };
+
+  const executeDisconnect = async () => {
     setErrorMessage(null);
     setSuccessMessage(null);
     try {
@@ -243,6 +248,7 @@ export function SheetsConnectionCard() {
       setErrorMessage(err instanceof Error ? err.message : 'Network error');
     } finally {
       setDisconnecting(false);
+      setConfirmAction(null);
     }
   };
 
@@ -588,6 +594,35 @@ export function SheetsConnectionCard() {
           </p>
         </form>
       )}
+
+      <ConfirmDialog
+        isOpen={confirmAction !== null}
+        title={
+          confirmAction === 'disconnect'
+            ? 'Disconnect Google Sheet?'
+            : 'Reconcile Entire Ledger?'
+        }
+        message={
+          confirmAction === 'disconnect'
+            ? 'Are you sure you want to disconnect this Google Sheet? Your existing data in the sheet will remain untouched.'
+            : 'Reconcile your entire ledger with the Google Sheet? This will check all transactions and correct any missing records.'
+        }
+        confirmLabel={confirmAction === 'disconnect' ? 'Disconnect' : 'Start Reconciliation'}
+        tone={confirmAction === 'disconnect' ? 'danger' : 'primary'}
+        isBusy={confirmAction === 'disconnect' ? disconnecting : reconciling}
+        onConfirm={() => {
+          if (confirmAction === 'disconnect') {
+            void executeDisconnect();
+          } else if (confirmAction === 'reconcile') {
+            void executeReconcile();
+          }
+        }}
+        onCancel={() => {
+          if (!disconnecting && !reconciling) {
+            setConfirmAction(null);
+          }
+        }}
+      />
     </div>
   );
 }

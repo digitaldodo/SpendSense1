@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import type {
   CategoryDTO,
   TransactionType,
@@ -16,10 +16,19 @@ import {
   PRESET_CATEGORY_ICONS,
   resolveCategoryIcon,
 } from './category-icons';
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import {
+  deleteAndSyncMerchantRule,
+  getUserMerchantRules,
+  syncMerchantRulesFromServer,
+  toggleUserMerchantRule,
+  type UserMerchantRule,
+} from '@/features/categorization';
 import { getCachedCategories, setCachedCategories } from '@/lib/offline-db';
 import { useStandalonePwa } from '@/features/pwa/useStandalonePwa';
 import { useBackHandler } from '@/features/navigation';
 import { sanitizeUserFacingError } from '@/lib/error-utils';
+import { AnchoredOverlay, ModalDialog } from '@/components/ui/overlay';
 
 interface CategoryManagerProps {
   userId: string;
@@ -61,6 +70,8 @@ export function CategoryManager({ userId, onCategoryChange }: CategoryManagerPro
   const [editingColor, setEditingColor] = useState<string>(PRESET_COLORS[0]);
   const [isUpdating, setIsUpdating] = useState<boolean>(false);
   const [updateError, setUpdateError] = useState<string | null>(null);
+  const [isEditIconPickerOpen, setIsEditIconPickerOpen] = useState<boolean>(false);
+  const editIconButtonRef = useRef<HTMLButtonElement | null>(null);
 
   // Archiving confirmation state
   const [archivingCategory, setArchivingCategory] = useState<CategoryDTO | null>(null);
@@ -68,6 +79,10 @@ export function CategoryManager({ userId, onCategoryChange }: CategoryManagerPro
 
   // Show/hide archived section
   const [showArchived, setShowArchived] = useState<boolean>(false);
+
+  // Synced personal merchant rules management
+  const [merchantRules, setMerchantRules] = useState<UserMerchantRule[]>([]);
+  const [showMerchantRules, setShowMerchantRules] = useState<boolean>(false);
 
   // Reorder loading indicator
   const [isReordering, setIsReordering] = useState<boolean>(false);
@@ -128,6 +143,9 @@ export function CategoryManager({ userId, onCategoryChange }: CategoryManagerPro
         setCategories(all.filter((c) => !c.archived_at));
         setArchivedCategories(all.filter((c) => !!c.archived_at));
         setIsLoading(false);
+        void syncMerchantRulesFromServer(userId, all).then((rules) => {
+          if (isMounted) setMerchantRules(rules);
+        });
       })
       .catch((err: unknown) => {
         if (!isMounted) return;
@@ -648,11 +666,13 @@ export function CategoryManager({ userId, onCategoryChange }: CategoryManagerPro
 
                   {/* Icon badge + Color dot */}
                   <div className="relative flex items-center justify-center w-7 h-7 rounded-md bg-[var(--bg-canvas)] border border-[var(--border-subtle)] shrink-0 text-sm select-none">
-                    <span>
-                      {isEditing
-                        ? resolveCategoryIcon(editingIcon, editingName, cat.type)
-                        : resolveCategoryIcon(cat.icon, cat.name, cat.type)}
-                    </span>
+                    <CategoryIcon
+                      icon={isEditing ? editingIcon : cat.icon}
+                      name={isEditing ? editingName : cat.name}
+                      type={cat.type}
+                      color={isEditing ? editingColor : cat.color}
+                      size={15}
+                    />
                     <span
                       className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full border border-[var(--bg-surface)] ring-1 ring-[var(--border-hairline)]"
                       style={{
@@ -710,6 +730,15 @@ export function CategoryManager({ userId, onCategoryChange }: CategoryManagerPro
                             maxLength={10}
                             className="w-16 px-1.5 py-0.5 text-xs bg-[var(--bg-canvas)] border border-[var(--border-hairline)] rounded text-center"
                           />
+                          <button
+                            ref={editIconButtonRef}
+                            type="button"
+                            onClick={() => setIsEditIconPickerOpen((open) => !open)}
+                            aria-expanded={isEditIconPickerOpen}
+                            className="px-1.5 py-0.5 text-[10px] font-medium border border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded cursor-pointer"
+                          >
+                            Pick ▾
+                          </button>
                           {editingIcon && (
                             <button
                               type="button"
@@ -818,7 +847,7 @@ export function CategoryManager({ userId, onCategoryChange }: CategoryManagerPro
                 >
                   <div className="flex items-center gap-2.5">
                     <div className="flex items-center justify-center w-6 h-6 rounded-md bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs select-none">
-                      <span>{resolveCategoryIcon(cat.icon, cat.name, cat.type)}</span>
+                      <CategoryIcon icon={cat.icon} name={cat.name} type={cat.type} color={cat.color} size={14} />
                     </div>
                     <span
                       className="w-2 h-2 rounded-full shrink-0"
@@ -842,42 +871,164 @@ export function CategoryManager({ userId, onCategoryChange }: CategoryManagerPro
         )}
       </div>
 
+      {/* Collapsible Personal Merchant Rules Section */}
+      <div className="border border-[var(--border-hairline)] rounded-lg bg-[var(--bg-surface)] overflow-hidden">
+        <button
+          type="button"
+          onClick={() => {
+            setShowMerchantRules((prev) => !prev);
+            if (!showMerchantRules) setMerchantRules(getUserMerchantRules(userId));
+          }}
+          className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-[var(--bg-surface-subtle)] transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold text-[var(--text-secondary)]">
+              Personal Merchant Rules
+            </span>
+            <span className="text-[11px] font-mono px-2 py-0.5 rounded-xs bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] text-[var(--text-muted)]">
+              {merchantRules.length}
+            </span>
+          </div>
+          <span className="text-xs text-[var(--text-muted)]">
+            {showMerchantRules ? '▲ Hide' : '▼ Manage'}
+          </span>
+        </button>
+
+        {showMerchantRules && (
+          <div className="border-t border-[var(--border-hairline)] divide-y divide-[var(--border-hairline)] bg-[var(--bg-surface-subtle)]/40">
+            {merchantRules.length === 0 ? (
+              <div className="py-6 text-center text-xs text-[var(--text-muted)]">
+                No personal merchant rules saved yet. When categorizing a transaction, opt in to remember that merchant.
+              </div>
+            ) : (
+              merchantRules.map((rule) => {
+                const enabled = rule.isEnabled !== false;
+                return (
+                  <div key={rule.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs">
+                    <div className="min-w-0">
+                      <p className={`truncate font-medium ${enabled ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)] line-through'}`}>
+                        {rule.cleanName || rule.pattern}
+                      </p>
+                      <p className="text-[11px] text-[var(--text-muted)]">
+                        → {rule.categoryName}
+                        {rule.necessity ? ` · ${rule.necessity}` : ''}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void toggleUserMerchantRule(userId, rule, !enabled).then(setMerchantRules);
+                        }}
+                        className="px-2 py-1 text-[11px] font-medium border border-[var(--border-subtle)] rounded-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] cursor-pointer"
+                      >
+                        {enabled ? 'Disable' : 'Enable'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void deleteAndSyncMerchantRule(userId, rule.id).then(setMerchantRules);
+                          showNotification(`Removed rule for "${rule.cleanName || rule.pattern}"`);
+                        }}
+                        className="px-2 py-1 text-[11px] font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xs cursor-pointer"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Trigger-Anchored Icon Picker Popover for Editing */}
+      <AnchoredOverlay
+        isOpen={Boolean(isEditIconPickerOpen && editingId)}
+        onClose={() => setIsEditIconPickerOpen(false)}
+        anchorRef={editIconButtonRef}
+        kind="popover"
+        preferredPlacement="bottom-start"
+        mobilePresentation="sheet"
+        mobileBreakpointPx={480}
+        aria-label="Choose category icon"
+        className="w-64 p-3 space-y-2"
+        sheetClassName="p-4 space-y-3"
+      >
+        <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-1.5">
+          <span className="text-[11px] font-semibold text-[var(--text-primary)]">
+            Choose Category Icon
+          </span>
+          <button
+            type="button"
+            onClick={() => setIsEditIconPickerOpen(false)}
+            aria-label="Close icon picker"
+            className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] px-1 cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5 max-h-40 overflow-y-auto">
+          {PRESET_CATEGORY_ICONS.map((icon) => (
+            <button
+              key={icon}
+              type="button"
+              onClick={() => {
+                setEditingIcon(icon);
+                setIsEditIconPickerOpen(false);
+              }}
+              className={`w-7 h-7 rounded-sm flex items-center justify-center text-sm transition-all cursor-pointer ${
+                editingIcon === icon
+                  ? 'bg-[var(--bg-surface-subtle)] ring-2 ring-[var(--focus-ring)]'
+                  : 'hover:bg-[var(--bg-surface-subtle)]'
+              }`}
+              title={`Select ${icon}`}
+            >
+              {icon}
+            </button>
+          ))}
+        </div>
+      </AnchoredOverlay>
+
       {/* Confirmation Modal for Archiving */}
       {archivingCategory && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+        <ModalDialog
+          isOpen={true}
+          onClose={() => setArchivingCategory(null)}
+          variant="dialog"
+          size="sm"
+          ariaLabelledBy="archive-category-title"
+          closeDisabled={isArchiving}
+          className="p-5 space-y-4"
         >
-          <div className="w-full max-w-sm p-5 bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-xl space-y-4 shadow-xl">
-            <div className="space-y-1">
-              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-                Archive &ldquo;{archivingCategory.name}&rdquo;?
-              </h3>
-              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                Archiving hides this category from transaction selectors. Existing transactions in this category will preserve their classification and history.
-              </p>
-            </div>
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border-hairline)]">
-              <button
-                type="button"
-                onClick={() => setArchivingCategory(null)}
-                disabled={isArchiving}
-                className="px-3 py-1.5 text-xs font-medium border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] rounded-md hover:text-[var(--text-primary)] cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={confirmArchive}
-                disabled={isArchiving}
-                className="px-4 py-1.5 text-xs font-semibold bg-amber-800 text-white hover:bg-amber-900 rounded-md transition-colors cursor-pointer disabled:opacity-50"
-              >
-                {isArchiving ? 'Archiving...' : 'Archive Category'}
-              </button>
-            </div>
+          <div className="space-y-1">
+            <h3 id="archive-category-title" className="text-sm font-semibold text-[var(--text-primary)]">
+              Archive &ldquo;{archivingCategory.name}&rdquo;?
+            </h3>
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+              Archiving hides this category from transaction selectors. Existing transactions in this category will preserve their classification and history.
+            </p>
           </div>
-        </div>
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border-hairline)]">
+            <button
+              type="button"
+              onClick={() => setArchivingCategory(null)}
+              disabled={isArchiving}
+              className="px-3 py-1.5 text-xs font-medium border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] rounded-md hover:text-[var(--text-primary)] cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={confirmArchive}
+              disabled={isArchiving}
+              className="px-4 py-1.5 text-xs font-semibold bg-amber-800 text-white hover:bg-amber-900 rounded-md transition-colors cursor-pointer disabled:opacity-50"
+            >
+              {isArchiving ? 'Archiving...' : 'Archive Category'}
+            </button>
+          </div>
+        </ModalDialog>
       )}
     </div>
   );

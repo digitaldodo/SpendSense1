@@ -1,0 +1,1830 @@
+{
+  "model_version": "spend_hybrid_linear_v2",
+  "tracks": {
+    "track_a_internal": {
+      "all_known": {
+        "rows": 149,
+        "answered": 145,
+        "correct": 142,
+        "coverage": 0.9732,
+        "uncategorized_rate": 0.0268,
+        "overall_accuracy": 0.953,
+        "selective_precision": 0.9793,
+        "macro_f1": 0.9132,
+        "weighted_f1": 0.9498,
+        "ece": 0.0259,
+        "brier_score": 0.0226,
+        "ml_head_only": {
+          "coverage": 0.9597,
+          "overall_accuracy": 0.953,
+          "selective_precision": 0.993
+        },
+        "canonical_18_class": {
+          "rows": 149,
+          "coverage": 0.9732,
+          "overall_accuracy": 0.953,
+          "selective_precision": 0.9793
+        },
+        "method_breakdown": {
+          "verified_merchant": 122,
+          "hybrid_ml": 22,
+          "none": 4,
+          "weak_supervision": 1
+        },
+        "latency_ms": {
+          "mean": 0.2097,
+          "p50": 0.0963,
+          "p95": 0.4718
+        },
+        "per_category": {
+          "Education": {
+            "support": 7,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "Entertainment": {
+            "support": 9,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "Food & Dining": {
+            "support": 32,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "Freelance": {
+            "support": 5,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "Healthcare": {
+            "support": 9,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "Housing": {
+            "support": 8,
+            "precision": 1,
+            "recall": 0.875,
+            "f1": 0.9333
+          },
+          "Investments": {
+            "support": 5,
+            "precision": 0,
+            "recall": 0,
+            "f1": 0
+          },
+          "Other Expense": {
+            "support": 7,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "Other Income": {
+            "support": 9,
+            "precision": 0.9,
+            "recall": 1,
+            "f1": 0.9474
+          },
+          "Personal Care": {
+            "support": 7,
+            "precision": 0.8571,
+            "recall": 0.8571,
+            "f1": 0.8571
+          },
+          "Salary": {
+            "support": 7,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "Shopping": {
+            "support": 12,
+            "precision": 0.9231,
+            "recall": 1,
+            "f1": 0.96
+          },
+          "Transport": {
+            "support": 11,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "Travel": {
+            "support": 8,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "Utilities": {
+            "support": 13,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          }
+        },
+        "sample_errors": [
+          {
+            "narration": "UPI-ZERODHA COIN MUTUAL FUND SIP BROKING",
+            "expected": "Investments",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "ACH-CR-TCS EQUITY DIVIDEND PAYOUT CREDIT",
+            "expected": "Investments",
+            "predicted": "Other Income",
+            "method": "verified_merchant",
+            "conf": 0.95
+          },
+          {
+            "narration": "NACH-GROWW NIFTY 50 MUTUAL FUND SIP DEBIT",
+            "expected": "Investments",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "POS NYKAA BEAUTY SKINCARE STORE MUMBAI",
+            "expected": "Personal Care",
+            "predicted": "Shopping",
+            "method": "verified_merchant",
+            "conf": 0.95
+          },
+          {
+            "narration": "UPI-URBAN CLAP DEEP CLEANING PAINTING HOUSING REPAIR",
+            "expected": "Housing",
+            "predicted": "Personal Care",
+            "method": "verified_merchant",
+            "conf": 0.95
+          },
+          {
+            "narration": "UPI-ZERODHA SIP MUTUAL FUND INVESTMENT",
+            "expected": "Investments",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "UPI-GROWW EQUITY MUTUAL FUND SIP",
+            "expected": "Investments",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          }
+        ]
+      },
+      "holdout_known": {
+        "rows": 33,
+        "answered": 32,
+        "correct": 32,
+        "coverage": 0.9697,
+        "uncategorized_rate": 0.0303,
+        "overall_accuracy": 0.9697,
+        "selective_precision": 1,
+        "macro_f1": 0.9333,
+        "weighted_f1": 0.9697,
+        "ece": 0.0497,
+        "brier_score": 0.0026,
+        "ml_head_only": {
+          "coverage": 0.8788,
+          "overall_accuracy": 0.8485,
+          "selective_precision": 0.9655
+        },
+        "method_breakdown": {
+          "verified_merchant": 31,
+          "none": 1,
+          "hybrid_ml": 1
+        },
+        "latency_ms": {
+          "mean": 0.0991,
+          "p50": 0.0868,
+          "p95": 0.1517
+        },
+        "per_category": {
+          "Education": {
+            "support": 1,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "Entertainment": {
+            "support": 2,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "Food & Dining": {
+            "support": 8,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "Freelance": {
+            "support": 1,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "Healthcare": {
+            "support": 2,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "Housing": {
+            "support": 1,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "Investments": {
+            "support": 1,
+            "precision": 0,
+            "recall": 0,
+            "f1": 0
+          },
+          "Other Expense": {
+            "support": 2,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "Other Income": {
+            "support": 2,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "Personal Care": {
+            "support": 1,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "Salary": {
+            "support": 2,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "Shopping": {
+            "support": 3,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "Transport": {
+            "support": 2,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "Travel": {
+            "support": 1,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "Utilities": {
+            "support": 4,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          }
+        },
+        "sample_errors": [
+          {
+            "narration": "UPI-GROWW EQUITY MUTUAL FUND SIP",
+            "expected": "Investments",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          }
+        ]
+      },
+      "ambiguous_p2p": {
+        "rows": 8,
+        "abstained": 8,
+        "abstention_rate": 1,
+        "predicted_distribution": {},
+        "samples": [
+          {
+            "tag": "ABSTAIN",
+            "narration": "UPI/DR/632510293841/RAHUL SHARMA/SBIN/rahul99@oksbi",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "ABSTAIN",
+            "narration": "UPI-PRIYA VERMA-priya.v@ybl-PAYMENT",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "ABSTAIN",
+            "narration": "UPI/DR/632744112233/SHREE SAI ENTERPRISES/HDFC",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "ABSTAIN",
+            "narration": "POS 4921XXXXXXXX0042 MERCHANT TERMINAL MUMBAI IN",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "ABSTAIN",
+            "narration": "UPI-AMIT TRADERS-amit1989@axl",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "ABSTAIN",
+            "narration": "IMPS/P2A/7712349901/ANITA SINGH",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "ABSTAIN",
+            "narration": "UPI-BHARAT PE MERCHANT QR 982100",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "ABSTAIN",
+            "narration": "POS PAYU AGGREGATOR CHECKOUT TRANSACTION",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          }
+        ]
+      }
+    },
+    "track_b_indian_synthetic_zero_shot": {
+      "note": "Sumeetgpt dataset lacks numeric amount; amountInr set to neutral 500 INR (INR amount buckets mildly affected). Evaluated strictly zero-shot without training.",
+      "unique_included_566": {
+        "rows": 566,
+        "answered": 539,
+        "correct": 531,
+        "coverage": 0.9523,
+        "uncategorized_rate": 0.0477,
+        "overall_accuracy": 0.9382,
+        "selective_precision": 0.9852,
+        "macro_f1": 0.9546,
+        "weighted_f1": 0.9599,
+        "ece": 0.0358,
+        "brier_score": 0.0181,
+        "ml_head_only": {
+          "coverage": 0.7809,
+          "overall_accuracy": 0.7703,
+          "selective_precision": 0.9864
+        },
+        "canonical_18_class": {
+          "rows": 566,
+          "coverage": 0.9523,
+          "overall_accuracy": 0.9293,
+          "selective_precision": 0.9759
+        },
+        "method_breakdown": {
+          "verified_merchant": 437,
+          "none": 27,
+          "hybrid_ml": 95,
+          "weak_supervision": 7
+        },
+        "latency_ms": {
+          "mean": 0.066,
+          "p50": 0.0565,
+          "p95": 0.1122
+        },
+        "per_category": {
+          "Education": {
+            "support": 42,
+            "precision": 1,
+            "recall": 0.9286,
+            "f1": 0.963
+          },
+          "Entertainment": {
+            "support": 41,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "Food & Dining": {
+            "support": 86,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "Healthcare": {
+            "support": 80,
+            "precision": 1,
+            "recall": 0.9625,
+            "f1": 0.9809
+          },
+          "Housing": {
+            "support": 36,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "Other Expense": {
+            "support": 36,
+            "precision": 1,
+            "recall": 0.8333,
+            "f1": 0.9091
+          },
+          "Personal Care": {
+            "support": 38,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "Salary": {
+            "support": 39,
+            "precision": 1,
+            "recall": 0.8205,
+            "f1": 0.9014
+          },
+          "Shopping": {
+            "support": 42,
+            "precision": 1,
+            "recall": 0.9048,
+            "f1": 0.95
+          },
+          "Transport": {
+            "support": 43,
+            "precision": 1,
+            "recall": 0.7674,
+            "f1": 0.8684
+          },
+          "Travel": {
+            "support": 40,
+            "precision": 0.8444,
+            "recall": 0.95,
+            "f1": 0.8941
+          },
+          "Utilities": {
+            "support": 43,
+            "precision": 0.9773,
+            "recall": 1,
+            "f1": 0.9885
+          }
+        },
+        "sample_errors": [
+          {
+            "narration": "UPI/School Fee Payment/arjun.724@paytm/Payment/SBI",
+            "expected": "Education",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "paid IRCTC for a ride",
+            "expected": "Transport",
+            "predicted": "Travel",
+            "method": "verified_merchant",
+            "conf": 0.95
+          },
+          {
+            "narration": "537522769179156_EMI_23-02-2025",
+            "expected": "Other Expense",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "UPI-Cadabams Hospital-vikram.614@okicici-YES BANK-318090189-UPI",
+            "expected": "Healthcare",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "petrol bill at IRCTC",
+            "expected": "Transport",
+            "predicted": "Travel",
+            "method": "verified_merchant",
+            "conf": 0.95
+          },
+          {
+            "narration": "NEFT/CHASH32116860/Sala",
+            "expected": "Salary",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "NEFT/CHASH32050828/Sala",
+            "expected": "Salary",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "got paid for this month",
+            "expected": "Salary",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "NEFT/CHASH19830415/Sala",
+            "expected": "Salary",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "UPI-Bharat Petroleum-amit.506@okaxis-IDFC-744034462-UPI",
+            "expected": "Transport",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "NEFT Dr-IDFC0000679-PRIYA GUPTA-H&M",
+            "expected": "Shopping",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "856647466188609_EMI_17-08-2025",
+            "expected": "Other Expense",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "264248484146145_EMI_01-02-2026",
+            "expected": "Other Expense",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "OYO Rooms Ref#05817466",
+            "expected": "Travel",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "Wellness Forever PUNE IN",
+            "expected": "Healthcare",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "716193477149857_EMI_15-08-2026",
+            "expected": "Other Expense",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "388837573406036_EMI_26-05-2026",
+            "expected": "Other Expense",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "NEFT Dr-AXIS0000275-ANITA RAO-IRCTC",
+            "expected": "Transport",
+            "predicted": "Travel",
+            "method": "verified_merchant",
+            "conf": 0.95
+          },
+          {
+            "narration": "cab ride booked with IRCTC",
+            "expected": "Transport",
+            "predicted": "Travel",
+            "method": "verified_merchant",
+            "conf": 0.95
+          },
+          {
+            "narration": "bought medicines from Wellness Forever",
+            "expected": "Healthcare",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "POS Bharat Petroleum BANGALORE",
+            "expected": "Transport",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "IRCTC Ref#16761747",
+            "expected": "Transport",
+            "predicted": "Travel",
+            "method": "verified_merchant",
+            "conf": 0.95
+          },
+          {
+            "narration": "UPI-IRCTC-kavya.441@okaxis-IDFC-151593788-UPI",
+            "expected": "Transport",
+            "predicted": "Travel",
+            "method": "verified_merchant",
+            "conf": 0.95
+          },
+          {
+            "narration": "monthly paycheck from L&T Infotech",
+            "expected": "Salary",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "UPI-School Fee Payment-priya.822@paytm-HDFC-559439455-UPI",
+            "expected": "Education",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          }
+        ]
+      },
+      "ext_holdout_group_split_350": {
+        "rows": 350,
+        "answered": 328,
+        "correct": 322,
+        "coverage": 0.9371,
+        "uncategorized_rate": 0.0629,
+        "overall_accuracy": 0.92,
+        "selective_precision": 0.9817,
+        "macro_f1": 0.9415,
+        "weighted_f1": 0.9477,
+        "ece": 0.0386,
+        "brier_score": 0.023,
+        "ml_head_only": {
+          "coverage": 0.7314,
+          "overall_accuracy": 0.7143,
+          "selective_precision": 0.9766
+        },
+        "method_breakdown": {
+          "verified_merchant": 265,
+          "none": 22,
+          "hybrid_ml": 56,
+          "weak_supervision": 7
+        },
+        "latency_ms": {
+          "mean": 0.0595,
+          "p50": 0.0558,
+          "p95": 0.0886
+        },
+        "per_category": {
+          "Education": {
+            "support": 23,
+            "precision": 1,
+            "recall": 0.913,
+            "f1": 0.9545
+          },
+          "Entertainment": {
+            "support": 23,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "Food & Dining": {
+            "support": 45,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "Healthcare": {
+            "support": 52,
+            "precision": 1,
+            "recall": 0.9423,
+            "f1": 0.9703
+          },
+          "Housing": {
+            "support": 28,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "Other Expense": {
+            "support": 23,
+            "precision": 1,
+            "recall": 0.7391,
+            "f1": 0.85
+          },
+          "Personal Care": {
+            "support": 20,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "Salary": {
+            "support": 25,
+            "precision": 1,
+            "recall": 0.76,
+            "f1": 0.8636
+          },
+          "Shopping": {
+            "support": 22,
+            "precision": 1,
+            "recall": 0.9545,
+            "f1": 0.9767
+          },
+          "Transport": {
+            "support": 31,
+            "precision": 1,
+            "recall": 0.7419,
+            "f1": 0.8519
+          },
+          "Travel": {
+            "support": 21,
+            "precision": 0.7917,
+            "recall": 0.9048,
+            "f1": 0.8444
+          },
+          "Utilities": {
+            "support": 37,
+            "precision": 0.9737,
+            "recall": 1,
+            "f1": 0.9867
+          }
+        },
+        "sample_errors": [
+          {
+            "narration": "UPI/School Fee Payment/arjun.724@paytm/Payment/SBI",
+            "expected": "Education",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "537522769179156_EMI_23-02-2025",
+            "expected": "Other Expense",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "UPI-Cadabams Hospital-vikram.614@okicici-YES BANK-318090189-UPI",
+            "expected": "Healthcare",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "petrol bill at IRCTC",
+            "expected": "Transport",
+            "predicted": "Travel",
+            "method": "verified_merchant",
+            "conf": 0.95
+          },
+          {
+            "narration": "NEFT/CHASH32116860/Sala",
+            "expected": "Salary",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "NEFT/CHASH32050828/Sala",
+            "expected": "Salary",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "NEFT/CHASH19830415/Sala",
+            "expected": "Salary",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "UPI-Bharat Petroleum-amit.506@okaxis-IDFC-744034462-UPI",
+            "expected": "Transport",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "NEFT Dr-IDFC0000679-PRIYA GUPTA-H&M",
+            "expected": "Shopping",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "856647466188609_EMI_17-08-2025",
+            "expected": "Other Expense",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "264248484146145_EMI_01-02-2026",
+            "expected": "Other Expense",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "OYO Rooms Ref#05817466",
+            "expected": "Travel",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "Wellness Forever PUNE IN",
+            "expected": "Healthcare",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "716193477149857_EMI_15-08-2026",
+            "expected": "Other Expense",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "388837573406036_EMI_26-05-2026",
+            "expected": "Other Expense",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "NEFT Dr-AXIS0000275-ANITA RAO-IRCTC",
+            "expected": "Transport",
+            "predicted": "Travel",
+            "method": "verified_merchant",
+            "conf": 0.95
+          },
+          {
+            "narration": "cab ride booked with IRCTC",
+            "expected": "Transport",
+            "predicted": "Travel",
+            "method": "verified_merchant",
+            "conf": 0.95
+          },
+          {
+            "narration": "bought medicines from Wellness Forever",
+            "expected": "Healthcare",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "POS Bharat Petroleum BANGALORE",
+            "expected": "Transport",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "UPI-IRCTC-kavya.441@okaxis-IDFC-151593788-UPI",
+            "expected": "Transport",
+            "predicted": "Travel",
+            "method": "verified_merchant",
+            "conf": 0.95
+          }
+        ]
+      },
+      "internal_transfer_abstention_check": {
+        "rows": 34,
+        "abstained": 34,
+        "abstention_rate": 1,
+        "predicted_distribution": {},
+        "samples": [
+          {
+            "tag": "Internal Transfer",
+            "narration": "NEFT/KOTAKH22658964118/KAVYA REDDY/YES BANK BANK/00018396433246",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "Internal Transfer",
+            "narration": "transferred money to my other account",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "Internal Transfer",
+            "narration": "shifted money from overdraft to savings",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "Internal Transfer",
+            "narration": "MOB/SELFFT/6617199814/9496829903",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "Internal Transfer",
+            "narration": "MOB/SELFFT/9459562035/4000864026",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "Internal Transfer",
+            "narration": "self transfer to savings account",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "Internal Transfer",
+            "narration": "NEFT/ICICIH41748263331/PRIYA REDDY/SBI BANK/00014220760359",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "Internal Transfer",
+            "narration": "UPI/P2A/947598376649/NEHA KAPOOR/UPI/AXIS Bank",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "Internal Transfer",
+            "narration": "moved funds between my own accounts",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "Internal Transfer",
+            "narration": "NEFT/YES BANKH72513617993/VIKAS SHARMA/HDFC BANK/00016992591729",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "Internal Transfer",
+            "narration": "IMPS/P2A/158690795519/RITUKAPOOR/AXISBANK/IMPStran/1006043683",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "Internal Transfer",
+            "narration": "UPI/P2A/434602166083/KAVYA SHARMA/UPI/KOTAK Bank",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "Internal Transfer",
+            "narration": "IMPS/P2A/160914586133/RAHULCHOPRA/KOTAKBANK/IMPStran/8784484060",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "Internal Transfer",
+            "narration": "NEFT/HDFCH98305978893/SURESH MALHOTRA/ICICI BANK/00013397464375",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "Internal Transfer",
+            "narration": "IMPS/P2A/070747551820/PRIYARAO/ICICIBANK/IMPStran/9728561035",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          }
+        ]
+      },
+      "excluded_ontology_mismatch_check": {
+        "rows": 258,
+        "abstained": 202,
+        "abstention_rate": 0.7829,
+        "predicted_distribution": {
+          "Education": 12,
+          "Freelance": 3,
+          "Salary": 22,
+          "Food & Dining": 8,
+          "Other Income": 8,
+          "Other Expense": 2,
+          "Entertainment": 1
+        },
+        "samples": [
+          {
+            "tag": "ATM & Cash",
+            "narration": "cash withdrawn from HDFC ATM Withdrawal",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "Income & Deposits",
+            "narration": "got some money back as Rental Income Received",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "Insurance",
+            "narration": "ACH/TP ACH Bajaj Allianz 7809646387",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "Insurance",
+            "narration": "POS HDFC Life Insurance DELHI",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "Insurance",
+            "narration": "IMPS-8499897119-MANOJ RAO-AXIS-ICICI Prudential",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "Kids Activities",
+            "narration": "school van fee for Kumon Learning",
+            "predicted": "Education",
+            "method": "hybrid_ml",
+            "conf": 0.961
+          },
+          {
+            "tag": "ATM & Cash",
+            "narration": "SBI ATM Withdrawal BANGALORE IN",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "Kids Activities",
+            "narration": "children's activity payment to EuroKids",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "Investments & Savings Transfer",
+            "narration": "IMPS-8562293921-SNEHA DESAI-IDFC-NPS Contribution",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "Insurance",
+            "narration": "annual premium for HDFC Life Insurance",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "Income & Deposits",
+            "narration": "received Freelance Payment Received this month",
+            "predicted": "Freelance",
+            "method": "verified_merchant",
+            "conf": 0.95
+          },
+          {
+            "tag": "Kids Activities",
+            "narration": "POS Sportskids Academy HYDERABAD",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "Investments & Savings Transfer",
+            "narration": "UPI-HDFC Mutual Fund SIP-neha.758@okicici-KOTAK-356421522-UPI",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "Kids Activities",
+            "narration": "Cuemath Ref#89263959",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "Fees & Interest",
+            "narration": "GST on Bank Charges Ref#72853761",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          }
+        ]
+      }
+    },
+    "track_c_moneydata_uk_real_anonymised_out_of_domain": {
+      "note": "Real anonymised UK retail bank transactions (EuroVis 2023). Evaluated strictly zero-shot out-of-domain using 1 GBP ~ 105 INR amount proxy.",
+      "included_mapped_2369": {
+        "rows": 2369,
+        "answered": 248,
+        "correct": 184,
+        "coverage": 0.1047,
+        "uncategorized_rate": 0.8953,
+        "overall_accuracy": 0.0777,
+        "selective_precision": 0.7419,
+        "macro_f1": 0.0678,
+        "weighted_f1": 0.1365,
+        "ece": 0.329,
+        "brier_score": 0.2882,
+        "ml_head_only": {
+          "coverage": 0.0342,
+          "overall_accuracy": 0.0093,
+          "selective_precision": 0.2716
+        },
+        "method_breakdown": {
+          "none": 2121,
+          "weak_supervision": 64,
+          "verified_merchant": 169,
+          "hybrid_ml": 15
+        },
+        "latency_ms": {
+          "mean": 0.0426,
+          "p50": 0.0389,
+          "p95": 0.0604
+        },
+        "per_category": {
+          "Entertainment": {
+            "support": 166,
+            "precision": 0,
+            "recall": 0,
+            "f1": 0
+          },
+          "Food & Dining": {
+            "support": 941,
+            "precision": 1,
+            "recall": 0.1467,
+            "f1": 0.2558
+          },
+          "Housing": {
+            "support": 59,
+            "precision": 0,
+            "recall": 0,
+            "f1": 0
+          },
+          "Other Income": {
+            "support": 61,
+            "precision": 0,
+            "recall": 0,
+            "f1": 0
+          },
+          "Salary": {
+            "support": 77,
+            "precision": 0,
+            "recall": 0,
+            "f1": 0
+          },
+          "Shopping": {
+            "support": 281,
+            "precision": 0.9737,
+            "recall": 0.1317,
+            "f1": 0.232
+          },
+          "Travel": {
+            "support": 310,
+            "precision": 1,
+            "recall": 0.0258,
+            "f1": 0.0503
+          },
+          "Utilities": {
+            "support": 474,
+            "precision": 0.5,
+            "recall": 0.0021,
+            "f1": 0.0042
+          }
+        },
+        "sample_errors": [
+          {
+            "narration": "LIDL GB  NOTTINGHA",
+            "expected": "Food & Dining",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "Audible UK",
+            "expected": "Entertainment",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "SAINSBURYS S/MKTS",
+            "expected": "Food & Dining",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "LIDL GB  NOTTINGHA",
+            "expected": "Food & Dining",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "The Corinthian",
+            "expected": "Food & Dining",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "The Corinthian",
+            "expected": "Food & Dining",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "TIGERMILK EVENTS",
+            "expected": "Entertainment",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "UBER   *TRIP",
+            "expected": "Travel",
+            "predicted": "Transport",
+            "method": "verified_merchant",
+            "conf": 0.95
+          },
+          {
+            "narration": "VIRGIN MEDIA PYMTS",
+            "expected": "Utilities",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "O2",
+            "expected": "Shopping",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "TESCO STORE 3033",
+            "expected": "Food & Dining",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "CROWNE PLAZA",
+            "expected": "Travel",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "EAST MIDS RAILWAY",
+            "expected": "Travel",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "TESCO STORE 3033",
+            "expected": "Food & Dining",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "SumUp  *Taxi first",
+            "expected": "Travel",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "UBER   *TRIP",
+            "expected": "Travel",
+            "predicted": "Transport",
+            "method": "verified_merchant",
+            "conf": 0.95
+          },
+          {
+            "narration": "UBER   *TRIP",
+            "expected": "Travel",
+            "predicted": "Transport",
+            "method": "verified_merchant",
+            "conf": 0.95
+          },
+          {
+            "narration": "MEDINA CONTINENTAL",
+            "expected": "Food & Dining",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "HPI INSTANT INK UK",
+            "expected": "Shopping",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "LIDL GB  NOTTINGHA",
+            "expected": "Food & Dining",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "UBER   *TRIP",
+            "expected": "Travel",
+            "predicted": "Transport",
+            "method": "verified_merchant",
+            "conf": 0.95
+          },
+          {
+            "narration": "UBER   *TRIP",
+            "expected": "Travel",
+            "predicted": "Transport",
+            "method": "verified_merchant",
+            "conf": 0.95
+          },
+          {
+            "narration": "UBER   *TRIP",
+            "expected": "Travel",
+            "predicted": "Transport",
+            "method": "verified_merchant",
+            "conf": 0.95
+          },
+          {
+            "narration": "UBER   *TRIP",
+            "expected": "Travel",
+            "predicted": "Transport",
+            "method": "verified_merchant",
+            "conf": 0.95
+          },
+          {
+            "narration": "DOSA N CHUTNEY",
+            "expected": "Food & Dining",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          }
+        ]
+      },
+      "recent_20pct_unseen_merchants": {
+        "rows": 159,
+        "answered": 40,
+        "correct": 40,
+        "coverage": 0.2516,
+        "uncategorized_rate": 0.7484,
+        "overall_accuracy": 0.2516,
+        "selective_precision": 1,
+        "macro_f1": 0.1663,
+        "weighted_f1": 0.3639,
+        "ece": 0.2745,
+        "brier_score": 0.1262,
+        "ml_head_only": {
+          "coverage": 0.0377,
+          "overall_accuracy": 0.0377,
+          "selective_precision": 1
+        },
+        "method_breakdown": {
+          "weak_supervision": 20,
+          "none": 119,
+          "verified_merchant": 19,
+          "hybrid_ml": 1
+        },
+        "latency_ms": {
+          "mean": 0.0406,
+          "p50": 0.0372,
+          "p95": 0.0573
+        },
+        "per_category": {
+          "Entertainment": {
+            "support": 23,
+            "precision": 0,
+            "recall": 0,
+            "f1": 0
+          },
+          "Food & Dining": {
+            "support": 99,
+            "precision": 1,
+            "recall": 0.3939,
+            "f1": 0.5652
+          },
+          "Shopping": {
+            "support": 18,
+            "precision": 0,
+            "recall": 0,
+            "f1": 0
+          },
+          "Travel": {
+            "support": 19,
+            "precision": 1,
+            "recall": 0.0526,
+            "f1": 0.1
+          }
+        },
+        "sample_errors": [
+          {
+            "narration": "The Corinthian",
+            "expected": "Food & Dining",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "The Corinthian",
+            "expected": "Food & Dining",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "SumUp  *Taxi first",
+            "expected": "Travel",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "MEDINA CONTINENTAL",
+            "expected": "Food & Dining",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "DOSA N CHUTNEY",
+            "expected": "Food & Dining",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "HEAVENLY DESSERTS",
+            "expected": "Food & Dining",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "PIE MINISTER",
+            "expected": "Food & Dining",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "BELL INN",
+            "expected": "Food & Dining",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "ROMA TERMINI SELF",
+            "expected": "Travel",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "DOSA N CHUTNEY",
+            "expected": "Food & Dining",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "PAULINA PIPPEN",
+            "expected": "Food & Dining",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "CHEF EXPRESS S.P.A",
+            "expected": "Food & Dining",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "Pizza Forum",
+            "expected": "Food & Dining",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "BUDDY ITALIAN REST",
+            "expected": "Food & Dining",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "ASIANA HYPERMARKET",
+            "expected": "Food & Dining",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "PRIMARK",
+            "expected": "Shopping",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "Murat food centre",
+            "expected": "Food & Dining",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "HEAVENLY DESSERTS",
+            "expected": "Food & Dining",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "WHITE ROSE TRADING",
+            "expected": "Shopping",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "narration": "PIE MINISTER",
+            "expected": "Food & Dining",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          }
+        ]
+      },
+      "uk_unlabeled_24_check": {
+        "rows": 24,
+        "abstained": 19,
+        "abstention_rate": 0.7917,
+        "predicted_distribution": {
+          "Entertainment": 5
+        },
+        "samples": [
+          {
+            "tag": "UK_UNLABELED",
+            "narration": "TRAVELIUM LLC",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "UK_UNLABELED",
+            "narration": "GOOGLE *YouTube Vi",
+            "predicted": "Entertainment",
+            "method": "hybrid_ml",
+            "conf": 0.937
+          },
+          {
+            "tag": "UK_UNLABELED",
+            "narration": "L CATATE",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "UK_UNLABELED",
+            "narration": "GOOGLE *YouTube Vi",
+            "predicted": "Entertainment",
+            "method": "hybrid_ml",
+            "conf": 0.937
+          },
+          {
+            "tag": "UK_UNLABELED",
+            "narration": "WAITROSE 833",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "UK_UNLABELED",
+            "narration": "R LAWRENCE",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "UK_UNLABELED",
+            "narration": "EDWARD HANDS & LEW",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "UK_UNLABELED",
+            "narration": "R LAWRENCE",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "UK_UNLABELED",
+            "narration": "SUMUP  *THE PLANT",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "UK_UNLABELED",
+            "narration": "B.COM 2160701-KEGH",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "UK_UNLABELED",
+            "narration": "IQRA SWANSEA LIMIT",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "UK_UNLABELED",
+            "narration": "GOOGLE *YouTube Vi",
+            "predicted": "Entertainment",
+            "method": "hybrid_ml",
+            "conf": 0.937
+          },
+          {
+            "tag": "UK_UNLABELED",
+            "narration": "LOYD 802 OXFORD ST",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "UK_UNLABELED",
+            "narration": "LOYD 802 OXFORD ST",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "UK_UNLABELED",
+            "narration": "GOOGLE *YouTube Vi",
+            "predicted": "Entertainment",
+            "method": "hybrid_ml",
+            "conf": 0.937
+          }
+        ]
+      },
+      "uk_services_p2p_171_check": {
+        "rows": 171,
+        "abstained": 171,
+        "abstention_rate": 1,
+        "predicted_distribution": {},
+        "samples": [
+          {
+            "tag": "UK_Services_P2P",
+            "narration": "MISS D WU",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "UK_Services_P2P",
+            "narration": "MR J DOME",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "UK_Services_P2P",
+            "narration": "MISS D WU",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "UK_Services_P2P",
+            "narration": "SumUp  *LTP",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "UK_Services_P2P",
+            "narration": "MISS D WU",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "UK_Services_P2P",
+            "narration": "MS* CASASANTASOFIA",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "UK_Services_P2P",
+            "narration": "MISS D WU",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "UK_Services_P2P",
+            "narration": "MISS D WU",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "UK_Services_P2P",
+            "narration": "MISS D WU",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "UK_Services_P2P",
+            "narration": "MISS D WU",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "UK_Services_P2P",
+            "narration": "MISS D WU",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "UK_Services_P2P",
+            "narration": "MISS D WU",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "UK_Services_P2P",
+            "narration": "MISS D WU",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "UK_Services_P2P",
+            "narration": "MISS D WU",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          },
+          {
+            "tag": "UK_Services_P2P",
+            "narration": "MISS D WU",
+            "predicted": null,
+            "method": "none",
+            "conf": 0
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type {
   AdminAccessMemberDTO,
   AdminAccessOverviewResponse,
@@ -33,6 +33,17 @@ export function AccessControlClient({
   const [activityMember, setActivityMember] = useState<AdminAccessMemberDTO | null>(null);
   const [activityLogs, setActivityLogs] = useState<AdminAuditLogDTO[]>([]);
   const [activityLoading, setActivityLoading] = useState(false);
+
+  useEffect(() => {
+    if (!modal) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && busyId !== modal.member.adminId) {
+        setModal(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [modal, busyId]);
 
   const reload = async () => {
     const fresh = await adminClient.getAccess();
@@ -321,9 +332,23 @@ export function AccessControlClient({
 
       {/* Confirmation Modal */}
       {modal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-md rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-xl">
-            <h3 className="text-base font-semibold">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="owner-action-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 dark:bg-black/55 p-4"
+        >
+          <div
+            className="fixed inset-0"
+            aria-hidden="true"
+            onClick={() => {
+              if (busyId !== modal.member.adminId) {
+                setModal(null);
+              }
+            }}
+          />
+          <div className="relative z-10 w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-2xl">
+            <h3 id="owner-action-modal-title" className="text-base font-semibold">
               {modal.type === 'disable'
                 ? `Disable ${modal.member.fullName}`
                 : modal.type === 'enable'

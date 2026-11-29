@@ -52,7 +52,8 @@ describe('Database Schema & Migration Integrity Audit', () => {
       '0037_optional_category_and_necessity.sql',
       '0038_payment_method_upi.sql',
       '0039_consolidated_ledger_balances.sql',
-      '0040_admin_portal.sql'
+      '0040_admin_portal.sql',
+      '0041_merchant_rules_and_personalization.sql'
     ];
 
     assert.deepEqual(files, expectedFiles, 'Migrations must strictly follow documented numbered sequence');

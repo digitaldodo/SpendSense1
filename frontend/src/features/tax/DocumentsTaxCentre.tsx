@@ -6,6 +6,7 @@ import { formatPaiseToINR, parseNonNegativeINRToPaise, paiseToDecimal } from '@a
 import { sanitizeUserFacingError } from '@/lib/error-utils';
 import { detectTaxFieldCandidates, type DocumentExtractionMethod, type ExtractedTaxCandidate } from './document-extractor';
 import { classifyTaxDocument, type DocumentClassificationSuggestion, type TaxDocumentKind } from './document-classifier';
+import { ConfirmDialog, LedgerSelect } from '@/components/ui/overlay';
 
 type DocumentKind = TaxDocumentKind;
 type PendingExtraction = { fields: ExtractedTaxCandidate[]; method: DocumentExtractionMethod; classification: DocumentClassificationSuggestion };
@@ -42,6 +43,8 @@ export function DocumentsTaxCentre({ userId }: { userId: string }) {
   const [allowLocalOcr, setAllowLocalOcr] = useState(false);
   const [manualValues, setManualValues] = useState<Record<string, string>>({});
   const [reviewValues, setReviewValues] = useState<Record<string, string>>({});
+  const [confirmDeleteDoc, setConfirmDeleteDoc] = useState<TaxDocument | null>(null);
+  const [isDeletingDoc, setIsDeletingDoc] = useState(false);
   const pdfPasswordCallback = useRef<((value: string) => void) | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -235,11 +238,24 @@ export function DocumentsTaxCentre({ userId }: { userId: string }) {
     await loadDocuments();
   }
 
-  async function deleteDocument(document: TaxDocument) {
-    if (!window.confirm(`Delete ${document.display_name} and its extracted values?`)) return;
-    const response = await fetch(`/api/backend/financial/documents/${document.id}`, { method: 'DELETE' });
-    if (!response.ok) { setError('Could not delete the document.'); return; }
-    setDocuments((current) => current.filter((item) => item.id !== document.id));
+  function deleteDocument(document: TaxDocument) {
+    setConfirmDeleteDoc(document);
+  }
+
+  async function executeDeleteDocument() {
+    if (!confirmDeleteDoc) return;
+    setIsDeletingDoc(true);
+    try {
+      const response = await fetch(`/api/backend/financial/documents/${confirmDeleteDoc.id}`, { method: 'DELETE' });
+      if (!response.ok) {
+        setError('Could not delete the document.');
+        return;
+      }
+      setDocuments((current) => current.filter((item) => item.id !== confirmDeleteDoc.id));
+      setConfirmDeleteDoc(null);
+    } finally {
+      setIsDeletingDoc(false);
+    }
   }
 
   const inputClass = 'mt-1 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2.5 text-sm text-[var(--text-primary)] outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15';
@@ -254,7 +270,19 @@ export function DocumentsTaxCentre({ userId }: { userId: string }) {
       <div><p className="text-xs font-semibold text-[var(--text-primary)]">3 · Keep only useful records</p><p className="mt-1 text-xs leading-5 text-[var(--text-secondary)]">SpendSense saves selected values and provenance, not the original file. Delete a document to remove its saved values.</p></div>
     </div>
     <form onSubmit={(event) => void addDocument(event)} className="grid gap-4 rounded-xl border border-[var(--border-subtle)] p-4 sm:p-5 md:grid-cols-2">
-      <label className="text-xs font-medium text-[var(--text-secondary)] min-w-0">Document type<select className={inputClass} value={documentKind} onChange={(event) => { setDocumentKind(event.target.value as DocumentKind); setMetadataSuggestionConfirmed(false); }}>{DOCUMENT_TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+      <div className="text-xs font-medium text-[var(--text-secondary)] min-w-0">
+        <span className="block">Document type</span>
+        <LedgerSelect
+          aria-label="Document type"
+          value={documentKind}
+          onChange={(val) => {
+            setDocumentKind(val as DocumentKind);
+            setMetadataSuggestionConfirmed(false);
+          }}
+          options={DOCUMENT_TYPES.map(([value, label]) => ({ value, label }))}
+          className="mt-1 w-full rounded-lg border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2.5 text-sm text-[var(--text-primary)]"
+        />
+      </div>
       <label className="text-xs font-medium text-[var(--text-secondary)] min-w-0">Tax year / assessment year<input className={inputClass} value={taxYear} onChange={(event) => { setTaxYear(event.target.value); setMetadataSuggestionConfirmed(false); }} placeholder="AY2026-27 or TY2026-27" /></label>
       <label className="text-xs font-medium text-[var(--text-secondary)] min-w-0">Issuer <span className="font-normal">(optional)</span><input className={inputClass} value={issuer} onChange={(event) => setIssuer(event.target.value)} maxLength={100} /></label>
       <label className="text-xs font-medium text-[var(--text-secondary)] min-w-0">Choose a source file<input ref={fileInputRef} className="mt-1 block w-full max-w-full overflow-hidden cursor-pointer rounded-lg border border-dashed border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5 sm:p-3 text-xs file:mr-2.5 file:rounded-md file:border-0 file:bg-[var(--bg-surface-subtle)] file:px-2.5 file:py-1.5 file:text-xs file:font-medium" type="file" accept=".pdf,.csv,.xlsx,.xls" onChange={(event) => { setSelectedFile(event.target.files?.[0] || null); setPendingExtraction(null); setMetadataSuggestionConfirmed(false); setScannedPdfDetected(false); setAllowLocalOcr(false); }} /></label>
@@ -288,7 +316,25 @@ export function DocumentsTaxCentre({ userId }: { userId: string }) {
       <h3 className="font-medium">Tax calculation handoff</h3>
       <p className="mt-2 text-sm text-[var(--text-secondary)]">This workspace prepares document evidence and keeps verified fields separate from extraction suggestions. Tax liability, deduction eligibility, regime comparison, and filing guidance are provided by a separate team-owned module when implemented.</p>
       <p className="mt-2 text-xs text-[var(--text-muted)]">Verified field values retain their document, page, source location, extraction method, confidence, and verification status for a future integration.</p>
-    </section>  </section>;
+    </section>
+
+    <ConfirmDialog
+      isOpen={Boolean(confirmDeleteDoc)}
+      title="Delete Tax Document"
+      message={
+        confirmDeleteDoc
+          ? `Delete ${confirmDeleteDoc.display_name} and all of its extracted values?`
+          : ''
+      }
+      confirmLabel="Delete Document"
+      tone="danger"
+      isBusy={isDeletingDoc}
+      onConfirm={() => void executeDeleteDocument()}
+      onCancel={() => {
+        if (!isDeletingDoc) setConfirmDeleteDoc(null);
+      }}
+    />
+  </section>;
 }
 
 function mimeFor(name: string) {

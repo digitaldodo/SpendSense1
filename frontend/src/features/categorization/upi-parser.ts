@@ -57,6 +57,31 @@ export function toCleanTitleCase(input: string): string {
 }
 
 /**
+ * Extracts a normalized UPI Virtual Payment Address (VPA) handle if present.
+ */
+export function extractVpaHandle(rawNarration: string): string | null {
+  const match = String(rawNarration ?? '').match(/([A-Za-z0-9.\-_]+@[A-Za-z0-9.\-_]+)/i);
+  return match ? match[1].toLowerCase() : null;
+}
+
+/**
+ * Conservative P2P & generic payment-aggregator detector so ambiguous transfers
+ * abstain safely instead of being forced into unrelated categories.
+ */
+export function isLikelyP2POrAggregator(rawNarration: string, cleanName: string): boolean {
+  const lower = `${rawNarration} ${cleanName}`.toLowerCase();
+  const knownMerchant = /(swiggy|zomato|blinkit|zepto|dmart|bigbasket|uber|ola|rapido|namma\s*yatri|airtel|jio|bescom|msedcl|tneb|tata|adani|igl|mahanagar|apollo|pharmeasy|1mg|amazon|flipkart|ajio|myntra|netflix|spotify|sonyliv|irctc|indigo|groww|zerodha|dairy|kirana|pharmacy|clinic|medical|petrol|fuel|rent|tutor|mess|tiffin|hotel|cafe|restaurant|dudh|sabzi)/i.test(lower);
+  if (knownMerchant) return false;
+  if (/\b(?:upi|imps)\b/.test(lower) && /@(ok(?:sbi|icici|hdfcbank|axis)|ybl|axl|ibl|paytm)\b/i.test(lower)) {
+    return true;
+  }
+  if (/\b(?:p2p|p2a)\b/.test(lower) && !/\b(?:rent|kiraya|landlord|loan|emi|tuition)\b/i.test(lower)) {
+    return true;
+  }
+  return /\b(?:bharat\s*pe\s*merchant\s*qr|payu\s*aggregator|merchant\s*terminal|checkout\s*transaction)\b/i.test(lower);
+}
+
+/**
  * Normalizes a merchant name into a stable key for lookup/rules (lowercase, no special chars, single space)
  */
 export function normalizeMerchantKey(input: string): string {
@@ -86,7 +111,7 @@ export function extractCounterpartyAndPaymentMethod(
   }
 
   // 1. Remove trailing disclaimer/footer text, URLs, GST numbers, phone numbers, and masked account/card digits
-  let cleaned = raw
+  const cleaned = raw
     // Bank footer/disclaimer text that may have slipped into narration
     .replace(/\b(?:closing\s*bal(?:ance)?\s*includes|funds?\s*(?:on\s*hold|held)|unclear(?:ed)?\s*funds?|registered\s*office|corporate\s*office|branch\s*(?:address|phone|email)).*$/i, '')
     // URLs
@@ -182,20 +207,36 @@ export function extractCounterpartyAndPaymentMethod(
     if (posMatch && posMatch[1].trim()) {
       extractedName = posMatch[1].trim();
     } else {
-      // Match NEFT / IMPS / NetBanking
-      const neftMatch = cleaned.match(/(?:NEFT|IMPS)[-/](?:CR|DR|P2A)?[-/]?([A-Za-z0-9]+)?[-/]([A-Za-z\s]+)/i);
-      if (neftMatch && neftMatch[2]?.trim()) {
-        extractedName = neftMatch[2].trim();
-      } else {
+      // Match NEFT / RTGS / IMPS / NetBanking segments while skipping bank IFSC & UTR tokens
+      const isRoutingOrRefCode = (seg: string): boolean =>
+        /^(?:[A-Z]{4,}0[A-Z0-9]{5,6}|(?:YES\s+BANK|HDFC\s+BANK|ICICI\s+BANK|AXIS\s+BANK|KOTAK\s+BANK)\d{4,}|CHASH\d+|ICICR\d+|CNRBR\d+|\d{5,}|CR|DR|P2A|NONE|URGENT|PAYMENT|SELF)$/i.test(seg.trim());
+
+      const neftSegmented = /^(?:NEFT|RTGS|IMPS)(?:\s+(?:CR|DR))?[-/]/i.test(cleaned);
+      if (neftSegmented) {
+        const rawSegments = cleaned
+          .replace(/^(?:NEFT|RTGS|IMPS)(?:\s+(?:CR|DR))?[-/]/i, '')
+          .split(/[\/\-|]+/)
+          .map((p) => p.replace(/^(?:CR|DR|P2A)\b/i, '').trim())
+          .filter((p) => p.length > 0 && !isRoutingOrRefCode(p));
+        const candidateSegments = rawSegments.filter((p) => /[A-Za-z]{3,}/.test(p) && !GENERIC_SEGMENTS.has(p.toUpperCase()));
+        if (candidateSegments.length >= 2) {
+          // For formats like NEFT Dr-<IFSC>-<SENDER NAME>-<BENEFICIARY MERCHANT>, prefer trailing merchant
+          extractedName = candidateSegments[candidateSegments.length - 1];
+        } else if (candidateSegments.length === 1) {
+          extractedName = candidateSegments[0];
+        }
+      }
+
+      if (!extractedName) {
         // Strip out banking transaction codes at start
-        let fallback = cleaned
+        const fallback = cleaned
           .replace(/^(?:ACH|BIL|INF|INB|MB|OB|FT|TRF|TRANSFER|RTGS|NEFT|IMPS)[\/\-\s]+/i, '')
           .replace(/^(?:CR|DR|DEP|WDL|ONL|SALARY|INTEREST)[\/\-\s]+/i, '')
           .trim();
 
-        // If fallback has segments separated by slashes or dashes, pick the most readable segment
+        // If fallback has segments separated by slashes or dashes, pick the first readable non-IFSC segment
         const parts = fallback.split(/[\/\-|]/).map((p) => p.trim()).filter((p) => p.length > 0);
-        const namePart = parts.find((p) => /[A-Za-z]{3,}/.test(p) && !/^\d+$/.test(p) && !GENERIC_SEGMENTS.has(p.toUpperCase()));
+        const namePart = parts.find((p) => /[A-Za-z]{3,}/.test(p) && !/^\d+$/.test(p) && !isRoutingOrRefCode(p) && !GENERIC_SEGMENTS.has(p.toUpperCase()));
         extractedName = namePart || parts[0] || raw;
       }
     }

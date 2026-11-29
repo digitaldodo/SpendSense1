@@ -10,6 +10,7 @@ import { getCachedTransactions } from '@/lib/offline-db';
 import { merchantFingerprint, recordCategoryCorrection, suggestCategory } from '@/features/categorization';
 import { parseFinancialMessage } from '@/features/categorization/message-parser';
 import { assessPossibleDuplicate } from '@/features/categorization/duplicates';
+import { ConfirmDialog, LedgerSelect } from '@/components/ui/overlay';
 
 type Props = { userId: string; onImported: (count: number) => void; onManualEntry: () => void };
 type Account = { id: string; name: string; account_type: string };
@@ -29,6 +30,7 @@ export function FinancialMessageCapture({ userId, onImported, onManualEntry }: P
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [pendingDuplicatePrompt, setPendingDuplicatePrompt] = useState<{ summary: string } | null>(null);
   const parsed = useMemo(() => parseFinancialMessage(raw, getTodayIST()), [raw]);
   const narrationForClassification = `${classificationNarration} ${description}`.trim();
   const suggestion = useMemo(() => suggestCategory(narrationForClassification, categories, type), [narrationForClassification, categories, type]);
@@ -67,7 +69,7 @@ export function FinancialMessageCapture({ userId, onImported, onManualEntry }: P
     } catch { setError('Could not load categories for review. Try again while online.'); }
   }
 
-  async function confirm() {
+  async function confirm(allowDuplicate = false) {
     setError('');
     const selectedCategory = categories.find((item) => item.id === categoryId && item.type === type);
     if (!selectedCategory) { setError('Choose a category before confirming.'); return; }
@@ -76,7 +78,12 @@ export function FinancialMessageCapture({ userId, onImported, onManualEntry }: P
     try {
       const cached = await getCachedTransactions(userId).catch(() => []);
       const duplicate = assessPossibleDuplicate({ date, amountPaise: Number(parseINRToPaise(amount)), type, description, accountId: accountId || null, reference: parsed.reference }, cached);
-      if (duplicate.possibleDuplicate && !window.confirm(`Possible duplicate (${duplicate.confidence} evidence: ${duplicate.evidence.join(', ')}). Add it anyway?`)) return;
+      if (duplicate.possibleDuplicate && !allowDuplicate) {
+        setPendingDuplicatePrompt({
+          summary: `${duplicate.confidence} evidence: ${duplicate.evidence.join(', ')}`,
+        });
+        return;
+      }
       if (suggestion && suggestion.category.id !== selectedCategory.id) {
         await recordCategoryCorrection(userId, merchantFingerprint(description || classificationNarration), selectedCategory.id);
       }
@@ -113,13 +120,91 @@ export function FinancialMessageCapture({ userId, onImported, onManualEntry }: P
     {(parsed.status === 'ready' || parsed.status === 'uncertain') && parsed.amountPaise !== null && categories.length > 0 && (status.includes('Review each field') || status.includes('Verify its direction')) && <div className="grid gap-3 rounded-lg border border-[var(--border-subtle)] p-3 sm:grid-cols-2">
       <label className="text-xs">Amount (INR)<input inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} className="mt-1 w-full rounded border bg-[var(--bg-canvas)] p-2 text-sm" /></label>
       <label className="text-xs">Transaction date<input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="mt-1 w-full rounded border bg-[var(--bg-canvas)] p-2 text-sm" /></label>
-      <label className="text-xs">Income or expense<select value={type} onChange={(event) => { setType(event.target.value as TransactionType); setCategoryId(''); }} className="mt-1 w-full rounded border bg-[var(--bg-canvas)] p-2 text-sm"><option value="expense">Expense</option><option value="income">Income</option></select></label>
+      <div className="text-xs">
+        <span className="block">Income or expense</span>
+        <LedgerSelect
+          aria-label="Income or expense"
+          value={type}
+          onChange={(val) => {
+            setType(val as TransactionType);
+            setCategoryId('');
+          }}
+          options={[
+            { value: 'expense', label: 'Expense' },
+            { value: 'income', label: 'Income' },
+          ]}
+          className="mt-1 w-full rounded border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2 text-sm text-[var(--text-primary)]"
+        />
+      </div>
       <label className="text-xs">Merchant or description<input value={description} onChange={(event) => setDescription(event.target.value)} className="mt-1 w-full rounded border bg-[var(--bg-canvas)] p-2 text-sm" /></label>
-      <label className="text-xs">Category<select value={categoryId} onChange={(event) => setCategoryId(event.target.value)} className="mt-1 w-full rounded border bg-[var(--bg-canvas)] p-2 text-sm"><option value="">Choose category</option>{categories.filter((item) => item.type === type && !item.archived_at).map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}</select>{suggestion && <span className="mt-1 block text-[10px]">Suggested {suggestion.category.name} · {Math.round(suggestion.confidence * 100)}% rule agreement · confirm or change</span>}</label>
-      <label className="text-xs">Linked account<select value={accountId} onChange={(event) => setAccountId(event.target.value)} className="mt-1 w-full rounded border bg-[var(--bg-canvas)] p-2 text-sm"><option value="">No account selected</option>{accounts.map((account) => <option value={account.id} key={account.id}>{account.name} · {account.account_type}</option>)}</select></label>
-      {type === 'expense' && <label className="text-xs">Necessity<select value={necessity} onChange={(event) => setNecessity(event.target.value as typeof necessity)} className="mt-1 w-full rounded border bg-[var(--bg-canvas)] p-2 text-sm"><option value="essential">Must-have</option><option value="optional">Optional</option><option value="luxury">Luxury</option></select></label>}
+      <div className="text-xs">
+        <span className="block">Category</span>
+        <LedgerSelect
+          aria-label="Category"
+          value={categoryId}
+          onChange={setCategoryId}
+          options={[
+            { value: '', label: 'Choose category' },
+            ...categories
+              .filter((item) => item.type === type && !item.archived_at)
+              .map((item) => ({ value: item.id, label: item.name })),
+          ]}
+          className="mt-1 w-full rounded border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2 text-sm text-[var(--text-primary)]"
+        />
+        {suggestion && <span className="mt-1 block text-[10px]">Suggested {suggestion.category.name} · {Math.round(suggestion.confidence * 100)}% rule agreement · confirm or change</span>}
+      </div>
+      <div className="text-xs">
+        <span className="block">Linked account</span>
+        <LedgerSelect
+          aria-label="Linked account"
+          value={accountId}
+          onChange={setAccountId}
+          options={[
+            { value: '', label: 'No account selected' },
+            ...accounts.map((account) => ({
+              value: account.id,
+              label: `${account.name} · ${account.account_type}`,
+            })),
+          ]}
+          className="mt-1 w-full rounded border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2 text-sm text-[var(--text-primary)]"
+        />
+      </div>
+      {type === 'expense' && (
+        <div className="text-xs">
+          <span className="block">Necessity</span>
+          <LedgerSelect
+            aria-label="Necessity"
+            value={necessity}
+            onChange={(val) => setNecessity(val as typeof necessity)}
+            options={[
+              { value: 'essential', label: 'Must-have' },
+              { value: 'optional', label: 'Optional' },
+              { value: 'luxury', label: 'Luxury' },
+            ]}
+            className="mt-1 w-full rounded border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2 text-sm text-[var(--text-primary)]"
+          />
+        </div>
+      )}
       {parsed.reference && <p className="sm:col-span-2 text-xs text-[var(--text-muted)]">Reference: {parsed.reference}</p>}
       <button type="button" disabled={saving || !categoryId} onClick={() => void confirm()} className="min-h-11 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 sm:col-span-2">{saving ? 'Saving…' : 'Confirm and add to ledger'}</button>
     </div>}
+
+    <ConfirmDialog
+      isOpen={Boolean(pendingDuplicatePrompt)}
+      title="Possible Duplicate Transaction"
+      message={
+        pendingDuplicatePrompt
+          ? `A matching entry was found (${pendingDuplicatePrompt.summary}). Add this transaction anyway?`
+          : ''
+      }
+      confirmLabel="Add Anyway"
+      tone="warning"
+      isBusy={saving}
+      onConfirm={() => {
+        setPendingDuplicatePrompt(null);
+        void confirm(true);
+      }}
+      onCancel={() => setPendingDuplicatePrompt(null)}
+    />
   </section>;
 }

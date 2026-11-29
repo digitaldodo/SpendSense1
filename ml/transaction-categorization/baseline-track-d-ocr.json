@@ -1,0 +1,80 @@
+{
+  "track": "D_agami_scanned_ocr_baseline",
+  "note": "Uses SpendSense WASM TesseractCore LSTM engine (public/ocr/tesseract-core-lstm.wasm + eng/hin.traineddata.gz). Evaluates StatementImport.tsx b[0]-a[0] vs top-down a[0]-b[0] sorting and eng+hin vs eng speed/hallucinations.",
+  "eng_hin_baseline": {
+    "lang": "eng+hin",
+    "pages_evaluated": 4,
+    "ms_per_page": 44415.7,
+    "mean_tesseract_conf": 60.75,
+    "cer_vs_digital_text": 0.5256,
+    "spurious_devanagari_chars": 228,
+    "statement_parsing": {
+      "buggy_descending_sort": {
+        "rows_extracted": 38,
+        "statements_with_header": 2
+      },
+      "fixed_topdown_sort": {
+        "rows_extracted": 53,
+        "statements_with_header": 2
+      }
+    },
+    "per_statement": [
+      {
+        "stmt": "India_Bank_Statement_Scanned_Type1/00001",
+        "pages_evaluated": 2,
+        "avg_conf": 71,
+        "buggy_b_minus_a_rows": 31,
+        "buggy_mapping_required": false,
+        "fixed_a_minus_b_rows": 44,
+        "fixed_mapping_required": false
+      },
+      {
+        "stmt": "India_Bank_Statement_Scanned_Type2/00001",
+        "pages_evaluated": 2,
+        "avg_conf": 50.5,
+        "buggy_b_minus_a_rows": 7,
+        "buggy_mapping_required": false,
+        "fixed_a_minus_b_rows": 9,
+        "fixed_mapping_required": false
+      }
+    ]
+  },
+  "eng_only_comparison": {
+    "lang": "eng",
+    "pages_evaluated": 4,
+    "ms_per_page": 20286.8,
+    "mean_tesseract_conf": 59.5,
+    "cer_vs_digital_text": 0.5134,
+    "spurious_devanagari_chars": 0,
+    "statement_parsing": {
+      "buggy_descending_sort": {
+        "rows_extracted": 34,
+        "statements_with_header": 2
+      },
+      "fixed_topdown_sort": {
+        "rows_extracted": 49,
+        "statements_with_header": 2
+      }
+    },
+    "per_statement": [
+      {
+        "stmt": "India_Bank_Statement_Scanned_Type1/00001",
+        "pages_evaluated": 2,
+        "avg_conf": 70,
+        "buggy_b_minus_a_rows": 31,
+        "buggy_mapping_required": false,
+        "fixed_a_minus_b_rows": 44,
+        "fixed_mapping_required": false
+      },
+      {
+        "stmt": "India_Bank_Statement_Scanned_Type2/00001",
+        "pages_evaluated": 2,
+        "avg_conf": 49,
+        "buggy_b_minus_a_rows": 3,
+        "buggy_mapping_required": false,
+        "fixed_a_minus_b_rows": 5,
+        "fixed_mapping_required": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "evaluated_at": "2026-11-29T14:24:25.058Z",
+  "model_metadata": {
+    "model_version": "spend_hybrid_linear_v2",
+    "dataset_version": "indian_ledger_corpus_v2+ds1_ext_adapt_v1",
+    "vocab_size": 1055,
+    "classes_count": 18
+  },
+  "artifact_sizes_bytes": {
+    "spend_model_v2_json": 183231,
+    "spend_model_v2_kb": 178.94,
+    "spend_model_v2_gzip_bytes": 34668,
+    "spend_model_v2_gzip_kb": 33.86,
+    "spend_model_v3_json": 183231,
+    "android_asset_spend_model_v2_json": 183231,
+    "web_android_byte_identical": true,
+    "contracts_ts_bytes": 184220,
+    "under_180kb_budget": true
+  },
+  "web_node_runtime": {
+    "cold_json_parse_p50_ms": 1.2782,
+    "total_transactions_profiled": 2430,
+    "total_batch_ms": 99.39,
+    "throughput_txns_per_sec": 24450,
+    "categorization_p50_ms": 0.0248,
+    "categorization_p95_ms": 0.0442,
+    "necessity_p50_ms": 0.0109,
+    "necessity_p95_ms": 0.0175,
+    "heap_delta_kb": 2942.9
+  }
+}

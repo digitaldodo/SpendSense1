@@ -445,3 +445,180 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+
+/* ==========================================================================
+   Unauthenticated Landing Hero — Subtle Flashlight Spotlight
+   ========================================================================== */
+.landing-spotlight-host {
+  --spotlight-x: -9999px;
+  --spotlight-y: -9999px;
+  /* Archival Warm Paper defaults (restrained, clean, never murky) */
+  --spotlight-ivory-core: rgba(255, 254, 248, 0.62);
+  --spotlight-ivory-mid: rgba(255, 253, 245, 0.28);
+  --spotlight-ivory-outer: rgba(255, 252, 242, 0.08);
+  --spotlight-teal-accent: rgba(25, 63, 55, 0.028);
+  --spotlight-teal-halo: rgba(182, 118, 69, 0.018);
+  --spotlight-line-h: rgba(25, 63, 55, 0.052);
+  --spotlight-line-v: rgba(182, 118, 69, 0.032);
+  --spotlight-grain-opacity: 0.024;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .landing-spotlight-host {
+    --spotlight-ivory-core: rgba(245, 241, 232, 0.095);
+    --spotlight-ivory-mid: rgba(242, 238, 228, 0.052);
+    --spotlight-ivory-outer: rgba(236, 232, 222, 0.018);
+    --spotlight-teal-accent: rgba(62, 148, 125, 0.052);
+    --spotlight-teal-halo: rgba(25, 63, 55, 0.055);
+    --spotlight-line-h: rgba(245, 241, 232, 0.06);
+    --spotlight-line-v: rgba(110, 231, 183, 0.032);
+    --spotlight-grain-opacity: 0.055;
+  }
+}
+
+.dark .landing-spotlight-host,
+[data-theme="dark"] .landing-spotlight-host {
+  --spotlight-ivory-core: rgba(245, 241, 232, 0.095);
+  --spotlight-ivory-mid: rgba(242, 238, 228, 0.052);
+  --spotlight-ivory-outer: rgba(236, 232, 222, 0.018);
+  --spotlight-teal-accent: rgba(62, 148, 125, 0.052);
+  --spotlight-teal-halo: rgba(25, 63, 55, 0.055);
+  --spotlight-line-h: rgba(245, 241, 232, 0.06);
+  --spotlight-line-v: rgba(110, 231, 183, 0.032);
+  --spotlight-grain-opacity: 0.055;
+}
+
+/* Keep foreground hero content above the spotlight layer without creating stacking contexts */
+.landing-spotlight-host > :not([data-spotlight-layer]) {
+  position: relative;
+}
+
+/* Disabled by default; enabled strictly when an accurate pointer is present */
+.landing-spotlight-layer {
+  display: none;
+  opacity: 0;
+  transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (any-pointer: fine) {
+  .landing-spotlight-layer {
+    display: block;
+  }
+
+  .landing-spotlight-host[data-spotlight-active="true"] > .landing-spotlight-layer {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-spotlight-layer {
+    display: none !important;
+  }
+}
+
+.landing-spotlight-beam,
+.landing-spotlight-grid,
+.landing-spotlight-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.landing-spotlight-beam {
+  background-image:
+    radial-gradient(
+      circle 105px at var(--spotlight-x) var(--spotlight-y),
+      var(--spotlight-teal-accent) 0%,
+      var(--spotlight-teal-halo) 48%,
+      transparent 100%
+    ),
+    radial-gradient(
+      circle 330px at var(--spotlight-x) var(--spotlight-y),
+      var(--spotlight-ivory-core) 0%,
+      var(--spotlight-ivory-mid) 22%,
+      var(--spotlight-ivory-outer) 56%,
+      transparent 100%
+    );
+}
+
+/* Masked ledger rulings & archival grain render only when CSS mask-image is supported */
+.landing-spotlight-grid,
+.landing-spotlight-grain {
+  display: none;
+}
+
+@supports (
+  (mask-image: radial-gradient(circle, #000, transparent)) or
+  (-webkit-mask-image: radial-gradient(circle, #000, transparent))
+) {
+  .landing-spotlight-layer {
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 0px,
+      #000 32px,
+      #000 calc(100% - 32px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0px,
+      #000 32px,
+      #000 calc(100% - 32px),
+      transparent 100%
+    );
+  }
+
+  .landing-spotlight-grid {
+    display: block;
+    background-image:
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent 31px,
+        var(--spotlight-line-h) 31px,
+        var(--spotlight-line-h) 32px
+      ),
+      repeating-linear-gradient(
+        to right,
+        transparent 0,
+        transparent 95px,
+        var(--spotlight-line-v) 95px,
+        var(--spotlight-line-v) 96px
+      );
+    -webkit-mask-image: radial-gradient(
+      circle 240px at var(--spotlight-x) var(--spotlight-y),
+      rgba(0, 0, 0, 0.95) 0%,
+      rgba(0, 0, 0, 0.55) 38%,
+      rgba(0, 0, 0, 0.16) 70%,
+      transparent 100%
+    );
+    mask-image: radial-gradient(
+      circle 240px at var(--spotlight-x) var(--spotlight-y),
+      rgba(0, 0, 0, 0.95) 0%,
+      rgba(0, 0, 0, 0.55) 38%,
+      rgba(0, 0, 0, 0.16) 70%,
+      transparent 100%
+    );
+  }
+
+  .landing-spotlight-grain {
+    display: block;
+    opacity: var(--spotlight-grain-opacity);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+    background-size: 160px 160px;
+    background-repeat: repeat;
+    -webkit-mask-image: radial-gradient(
+      circle 260px at var(--spotlight-x) var(--spotlight-y),
+      rgba(0, 0, 0, 1) 0%,
+      rgba(0, 0, 0, 0.55) 45%,
+      transparent 100%
+    );
+    mask-image: radial-gradient(
+      circle 260px at var(--spotlight-x) var(--spotlight-y),
+      rgba(0, 0, 0, 1) 0%,
+      rgba(0, 0, 0, 0.55) 45%,
+      transparent 100%
+    );
+  }
+}

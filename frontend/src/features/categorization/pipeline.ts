@@ -1,5 +1,7 @@
 import type { CategoryDTO, TransactionType } from '@arth/contracts';
 
+import { resolveCanonicalCategoryToUserCategory } from './category-resolver';
+
 export interface CategorizationEvidence {
   readonly source: string;
   readonly detail: string;
@@ -19,6 +21,20 @@ interface LabelVote {
   readonly detail: string;
 }
 
+const GLUED_CITY_RE =
+  /(?<=[a-z0-9.])(DELHI|MUMBAI|BANGALORE|BENGALURU|CHENNAI|HYDERABAD|PUNE|GURGAON|GURUGRAM|KOLKATA|NOIDA|JAIPUR|AHMEDABAD|INDIA)\b/g;
+const IFSC_ROUTING_RE = /\b(?:[A-Z]{4,}0[A-Z0-9]{5,6}|(?:YES\s+BANK|HDFC\s+BANK|AXIS\s+BANK)\d{4,})\b/gi;
+const POSSESSIVE_S_RE = /([a-z0-9]{2,})['’]s\b/gi;
+
+/** Strip bank IFSC routing codes, split glued Indian city suffixes, and fold possessives. */
+export function preprocessIndianNarration(raw: string): string {
+  return raw
+    .normalize('NFKC')
+    .replace(IFSC_ROUTING_RE, ' ')
+    .replace(GLUED_CITY_RE, ' $1')
+    .replace(POSSESSIVE_S_RE, '$1s');
+}
+
 const merchantAliases: ReadonlyArray<readonly [RegExp, string]> = [
   [/\b(?:zomato|swiggy)\b/i, 'Food & Dining'],
   [/\b(?:amazon|flipkart|myntra|meesho)\b/i, 'Shopping'],
@@ -28,13 +44,14 @@ const merchantAliases: ReadonlyArray<readonly [RegExp, string]> = [
 ];
 
 const transactionContexts: ReadonlyArray<readonly [RegExp, string]> = [
+  [/\b(?:grocery|groceries|supermarket|kirana|vegetables?|fruits?)\b/i, 'Groceries'],
   [/\b(?:restaurant|cafe|food delivery|food merchant|dining)\b/i, 'Food & Dining'],
-  [/\b(?:retail|shopping|marketplace)\b/i, 'Shopping'],
+  [/\b(?:retail|marketplace)\b/i, 'Shopping'],
   [/\b(?:electricity|water bill|gas bill|broadband|recharge)\b/i, 'Utilities'],
   [/\b(?:rent|landlord)\b/i, 'Rent'],
   [/\b(?:metro|petrol|fuel|toll|cab|transport)\b/i, 'Transport'],
   [/\b(?:school|college|tuition|university)\b/i, 'Education'],
-  [/\b(?:emi|loan installment|loan repayment)\b/i, 'EMIs & Loans'],
+  [/\b(?:loan\s*emi|ecs\s*emi|nach\s*emi|auto\s*loan|home\s*loan|personal\s*loan|loan installment|loan repayment|emi\s*repayment)\b/i, 'EMIs & Loans'],
   [/\b(?:hospital|pharmacy|clinic|diagnostic)\b/i, 'Healthcare'],
   [/\b(?:cinema|movie|theatre|gaming|subscription)\b/i, 'Entertainment'],
   [/\b(?:salary|payroll)\b/i, 'Salary'],
@@ -44,8 +61,7 @@ const transactionContexts: ReadonlyArray<readonly [RegExp, string]> = [
 ];
 
 export function normalizeNarration(raw: unknown): string {
-  return String(raw ?? '')
-    .normalize('NFKC')
+  return preprocessIndianNarration(String(raw ?? ''))
     .toLocaleLowerCase('en-IN')
     .replace(/\b(?:upi\s*)?(?:ref|reference|utr|rrn|txn(?:\s*id)?)\s*[:#-]?\s*[a-z0-9-]{6,30}\b/gi, ' ')
     .replace(/\b(?:inr|rs\.?|₹)\s*[\d,]+(?:\.\d{1,2})?/gi, ' amount ')
@@ -59,6 +75,10 @@ function votesFor(normalized: string): LabelVote[] {
   const votes: LabelVote[] = [];
   for (const [pattern, label] of merchantAliases) {
     if (pattern.test(normalized)) votes.push({ label, source: 'merchant alias', detail: `Known merchant matched: ${label}` });
+  }
+  const hasGroceryShopping = /\bgrocery\s+shopping\b/i.test(normalized);
+  if (!hasGroceryShopping && /\bshopping\b/i.test(normalized)) {
+    votes.push({ label: 'Shopping', source: 'transaction context', detail: 'Narration context matched: Shopping' });
   }
   for (const [pattern, label] of transactionContexts) {
     if (pattern.test(normalized)) votes.push({ label, source: 'transaction context', detail: `Narration context matched: ${label}` });
@@ -103,10 +123,13 @@ export function suggestCategory(
   const confidence = sourceCount < 2 ? 0.5 : count / votes.length;
   if ((sourceCount >= 2 && confidence < 0.67) || (ranked[1]?.[1] === count)) return null;
 
-  const category = categories.find((item) => item.type === type && (item.name ? item.name.trim().toLocaleLowerCase('en-IN') : '') === label.toLocaleLowerCase('en-IN'));
-  if (!category) return null;
+  const exactCategory = categories.find(
+    (item) => item.type === type && (item.name ? item.name.trim().toLocaleLowerCase('en-IN') : '') === label.toLocaleLowerCase('en-IN'),
+  );
+  const resolved = exactCategory ? { category: exactCategory } : resolveCanonicalCategoryToUserCategory(label, categories, type);
+  if (!resolved) return null;
   return {
-    category,
+    category: resolved.category,
     confidence,
     method: 'weak_supervision',
     evidence: votes.filter((vote) => vote.label === label).map(({ source, detail }) => ({ source, detail })),

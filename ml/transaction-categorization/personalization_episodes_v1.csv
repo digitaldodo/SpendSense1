@@ -1,0 +1,15 @@
+user,phase,date,narration,type,amount,category,necessity,verified
+user_alpha,history,2026-09-01,UPI-ANAND BHAWAN-anand@okicici,expense,160,food_dining,optional,True
+user_alpha,history,2026-09-05,UPI-ANAND BHAWAN-anand@okicici,expense,190,food_dining,optional,True
+user_alpha,history,2026-09-12,UPI-ANAND BHAWAN-anand@okicici,expense,210,food_dining,optional,True
+user_alpha,eval,2026-09-20,UPI-ANAND BHAWAN-anand@okicici,expense,185,food_dining,optional,False
+user_beta,history,2026-09-01,UPI-ANAND BHAWAN-anand@okicici,expense,9500,housing_rent,essential,True
+user_beta,history,2026-10-01,UPI-ANAND BHAWAN-anand@okicici,expense,9500,housing_rent,essential,True
+user_beta,history,2026-11-01,UPI-ANAND BHAWAN-anand@okicici,expense,9500,housing_rent,essential,True
+user_beta,eval,2026-11-15,UPI-ANAND BHAWAN-anand@okicici,expense,9500,housing_rent,essential,False
+user_gamma,history,2026-10-01,UPI-SHREE ENTERPRISES-shree@ybl,expense,500,shopping,optional,False
+user_gamma,eval,2026-10-12,UPI-SHREE ENTERPRISES-shree@ybl,expense,520,ABSTAIN,,False
+user_delta,history,2026-09-10,UPI-RAJESH TUTOR-rajesh@oksbi,expense,3000,education,essential,True
+user_delta,history,2026-10-10,UPI-RAJESH TUTOR-rajesh@oksbi,expense,3000,education,essential,True
+user_delta,history,2026-11-10,UPI-RAJESH TUTOR-rajesh@oksbi,expense,3000,education,essential,True
+user_delta,eval,2026-11-22,UPI-RAJESH TUTOR-rajesh@oksbi,expense,3000,education,essential,False

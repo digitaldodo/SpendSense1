@@ -684,7 +684,7 @@ export const STATEMENT_ADAPTERS: StatementAdapter[] = [
     accountType: 'bank',
     supportedFormats: ['csv', 'xlsx', 'xls', 'pdf'],
     markers: [],
-    dateHeaders: ['transaction date', 'txn date', 'tran date', 'post date', 'posting date', 'value date', 'val date', 'date', 'booking date', 'entry date'],
+    dateHeaders: ['transaction date', 'txn date', 'txn posted date', 'posted date', 'tran date', 'post date', 'posting date', 'value date', 'val date', 'date', 'booking date', 'entry date'],
     descriptionHeaders: ['narration', 'description', 'particulars', 'transaction details', 'transaction remarks', 'remarks', 'details', 'name / description', 'transaction description', 'merchant', 'payee'],
     debitHeaders: ['debit', 'debits', 'withdrawal', 'withdrawals', 'dr amount', 'dr', 'debit amount', 'spent', 'spends', 'charges'],
     creditHeaders: ['credit', 'credits', 'deposit', 'deposits', 'cr amount', 'cr', 'credit amount', 'received', 'payments', 'refunds'],
@@ -723,18 +723,27 @@ export function detectStatementAdapter(text: string): StatementAdapter {
 }
 
 export function findHeaderColumn(headers: string[], candidates: string[]): number {
-  return headers.findIndex((header) => {
-    const normHeader = normalize(header);
-    const words = normHeader.split(/\s+/);
-    return candidates.some((candidate) => {
-      const normCand = normalize(candidate);
-      if (normHeader === normCand) return true;
+  const normHeaders = headers.map((header) => normalize(header));
+  // First pass: prefer exact header match in candidate priority order (so Transaction/Posted Date beats Value Date)
+  for (const candidate of candidates) {
+    const normCand = normalize(candidate);
+    const exactIdx = normHeaders.findIndex((normHeader) => normHeader === normCand);
+    if (exactIdx >= 0) return exactIdx;
+  }
+  // Second pass: word/substring match in candidate priority order
+  for (const candidate of candidates) {
+    const normCand = normalize(candidate);
+    const idx = normHeaders.findIndex((normHeader) => {
+      if (!normHeader) return false;
+      const words = normHeader.split(/\s+/);
       if (normCand.length <= 3) {
         return words.includes(normCand);
       }
       return normHeader.includes(normCand);
     });
-  });
+    if (idx >= 0) return idx;
+  }
+  return -1;
 }
 
 export function getStatementCompatibilityMatrix() {

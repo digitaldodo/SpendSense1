@@ -10,6 +10,7 @@ import {
 } from '@/lib/api-client';
 import { setCachedBalances } from '@/lib/offline-db';
 import { formatPaiseToINR, parseNonNegativeINRToPaise } from '@arth/contracts';
+import { ModalDialog } from '@/components/ui/overlay';
 
 export interface ConfigureStartingBalancesModalProps {
   isOpen: boolean;
@@ -203,20 +204,15 @@ export function ConfigureStartingBalancesModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="setup-balances-title"
+    <ModalDialog
+      isOpen={isOpen}
+      onClose={onClose}
+      variant="modal"
+      size="md"
+      ariaLabelledBy="setup-balances-title"
+      closeDisabled={isSubmitting}
+      className="p-6"
     >
-      <div
-        className="fixed inset-0"
-        onClick={() => {
-          if (!isSubmitting) onClose();
-        }}
-      />
-
-      <div className="relative z-10 w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-xl shadow-2xl p-6 transition-all">
         <div className="flex items-center justify-between pb-3 border-b border-[var(--border-hairline)]">
           <div>
             <h2
@@ -387,7 +383,6 @@ export function ConfigureStartingBalancesModal({
             </form>
           </>
         )}
-      </div>
-    </div>
+    </ModalDialog>
   );
 }

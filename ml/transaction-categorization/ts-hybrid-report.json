@@ -1,0 +1,97 @@
+{
+  "all_known_rows": {
+    "rows": 149,
+    "category_coverage": 0.9731543624161074,
+    "uncategorized_rate": 0.02684563758389258,
+    "category_overall_accuracy": 0.912751677852349,
+    "category_selective_precision": 0.9379310344827586,
+    "necessity_coverage": 1,
+    "necessity_selective_precision": 0.968503937007874,
+    "necessity_overall_accuracy": 0.968503937007874,
+    "mean_latency_ms": 0.13911275167785045,
+    "method_breakdown": {
+      "verified_merchant": 115,
+      "hybrid_ml": 29,
+      "none": 4,
+      "weak_supervision": 1
+    }
+  },
+  "holdout_test_known": {
+    "rows": 33,
+    "category_coverage": 0.9696969696969697,
+    "uncategorized_rate": 0.030303030303030276,
+    "category_overall_accuracy": 0.9090909090909091,
+    "category_selective_precision": 0.9375,
+    "necessity_coverage": 1,
+    "necessity_selective_precision": 0.9642857142857143,
+    "necessity_overall_accuracy": 0.9642857142857143,
+    "mean_latency_ms": 0.09794242424242432,
+    "method_breakdown": {
+      "verified_merchant": 28,
+      "hybrid_ml": 4,
+      "none": 1
+    }
+  },
+  "unseen_merchants_known": {
+    "rows": 12,
+    "category_coverage": 1,
+    "uncategorized_rate": 0,
+    "category_overall_accuracy": 0.9166666666666666,
+    "category_selective_precision": 0.9166666666666666,
+    "necessity_coverage": 1,
+    "necessity_selective_precision": 1,
+    "necessity_overall_accuracy": 1,
+    "mean_latency_ms": 0.1036500000000018,
+    "method_breakdown": {
+      "verified_merchant": 11,
+      "hybrid_ml": 1
+    }
+  },
+  "ambiguous_abstention_rate": 1,
+  "personalization_episodes": {
+    "total": 4,
+    "passed": 4,
+    "details": [
+      {
+        "user": "user_alpha",
+        "expected_category": "Food & Dining",
+        "predicted_category": "Food & Dining",
+        "expected_necessity": "optional",
+        "predicted_necessity": "optional",
+        "confidence": 0.84,
+        "method": "user_correction",
+        "pass": true
+      },
+      {
+        "user": "user_beta",
+        "expected_category": "Housing",
+        "predicted_category": "Housing",
+        "expected_necessity": "essential",
+        "predicted_necessity": "essential",
+        "confidence": 0.907,
+        "method": "user_correction",
+        "pass": true
+      },
+      {
+        "user": "user_gamma",
+        "expected_category": "ABSTAIN",
+        "predicted_category": "ABSTAIN",
+        "expected_necessity": null,
+        "predicted_necessity": null,
+        "confidence": 0,
+        "method": "none",
+        "pass": true
+      },
+      {
+        "user": "user_delta",
+        "expected_category": "Education",
+        "predicted_category": "Education",
+        "expected_necessity": "essential",
+        "predicted_necessity": "essential",
+        "confidence": 0.84,
+        "method": "user_correction",
+        "pass": true
+      }
+    ]
+  }
+}

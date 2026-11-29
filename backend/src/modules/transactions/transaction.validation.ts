@@ -64,7 +64,7 @@ export interface ValidatedCreateTransactionInput {
   parser_version?: string | null;
   categorization_model_version?: string | null;
   category_verified?: boolean;
-  categorization_method?: 'weak_supervision' | 'anchored_fasttext' | 'user_correction' | 'manual' | 'none';
+  categorization_method?: 'weak_supervision' | 'anchored_fasttext' | 'hybrid_ml' | 'verified_merchant' | 'user_rule' | 'user_correction' | 'manual' | 'none';
   category_suggestion_confidence?: number | null;
   category_evidence?: Array<{ source: string; detail: string }>;
   category_was_corrected?: boolean;
@@ -224,7 +224,7 @@ export function validateCreateTransactionRequest(body: unknown): ValidatedCreate
     throw new ValidationError('category_verified must be a boolean');
   }
   const method = payload.categorization_method;
-  const methods = ['weak_supervision', 'anchored_fasttext', 'user_correction', 'manual', 'none'];
+  const methods = ['weak_supervision', 'anchored_fasttext', 'hybrid_ml', 'verified_merchant', 'user_rule', 'user_correction', 'manual', 'none'];
   if (method !== undefined && !methods.includes(String(method))) throw new ValidationError('Invalid categorization method');
   const confidence = payload.category_suggestion_confidence;
   if (confidence !== undefined && confidence !== null && (typeof confidence !== 'number' || !Number.isFinite(confidence) || confidence < 0 || confidence > 1)) {
@@ -425,6 +425,12 @@ export interface ValidatedUpdateTransactionInput {
   necessity?: NecessityClass | null;
   description?: string | null;
   notes?: string | null;
+  categorization_model_version?: string | null;
+  category_verified?: boolean;
+  categorization_method?: 'weak_supervision' | 'anchored_fasttext' | 'hybrid_ml' | 'verified_merchant' | 'user_rule' | 'user_correction' | 'manual' | 'none';
+  category_suggestion_confidence?: number | null;
+  category_evidence?: Array<{ source: string; detail: string }>;
+  category_was_corrected?: boolean;
 }
 
 export function validateUpdateTransactionRequest(body: unknown): ValidatedUpdateTransactionInput {
@@ -555,6 +561,35 @@ export function validateUpdateTransactionRequest(body: unknown): ValidatedUpdate
     } else {
       throw new ValidationError('Notes must be a string or null');
     }
+  }
+
+  if (payload.category_verified !== undefined) {
+    if (typeof payload.category_verified !== 'boolean') {
+      throw new ValidationError('category_verified must be a boolean');
+    }
+    result.category_verified = payload.category_verified;
+  }
+  if (payload.categorization_method !== undefined) {
+    const methods = ['weak_supervision', 'anchored_fasttext', 'hybrid_ml', 'verified_merchant', 'user_rule', 'user_correction', 'manual', 'none'] as const;
+    if (!methods.includes(payload.categorization_method as (typeof methods)[number])) {
+      throw new ValidationError('Invalid categorization method');
+    }
+    result.categorization_method = payload.categorization_method as (typeof methods)[number];
+  }
+  if (payload.category_was_corrected !== undefined) {
+    if (typeof payload.category_was_corrected !== 'boolean') {
+      throw new ValidationError('category_was_corrected must be a boolean');
+    }
+    result.category_was_corrected = payload.category_was_corrected;
+  }
+  if (payload.category_suggestion_confidence !== undefined && payload.category_suggestion_confidence !== null) {
+    if (typeof payload.category_suggestion_confidence !== 'number' || !Number.isFinite(payload.category_suggestion_confidence) || payload.category_suggestion_confidence < 0 || payload.category_suggestion_confidence > 1) {
+      throw new ValidationError('Category suggestion confidence must be between 0 and 1');
+    }
+    result.category_suggestion_confidence = payload.category_suggestion_confidence;
+  }
+  if (payload.categorization_model_version !== undefined) {
+    result.categorization_model_version = typeof payload.categorization_model_version === 'string' ? payload.categorization_model_version.slice(0, 80) : null;
   }
 
   return result;

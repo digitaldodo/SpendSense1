@@ -17,6 +17,8 @@ export interface CategorySpendingDTO {
   amount_paise: number;
   formatted_inr: string;
   share_percentage: number; // e.g. 42.5 for 42.5%, or 0 if zero total expenses
+  transaction_count?: number;
+  status?: 'categorized' | 'uncategorized';
 }
 
 export interface NecessitySpendingDTO {
@@ -25,6 +27,14 @@ export interface NecessitySpendingDTO {
   amount_paise: number;
   formatted_inr: string;
   share_percentage: number;
+  transaction_count?: number;
+}
+
+export interface UnclassifiedNecessitySummaryDTO {
+  amount_paise: number;
+  formatted_inr: string;
+  share_percentage: number;
+  transaction_count?: number;
 }
 
 export interface DashboardSummaryResponse {
@@ -38,6 +48,7 @@ export interface DashboardSummaryResponse {
   formatted_net_cash_flow: string;
   spending_composition: CategorySpendingDTO[];
   spending_by_necessity?: NecessitySpendingDTO[];
+  unclassified_necessity?: UnclassifiedNecessitySummaryDTO;
   recent_transactions: TransactionDTO[];
   has_activity_in_range: boolean;
   total_active_transaction_count: number;

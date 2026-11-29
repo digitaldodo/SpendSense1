@@ -4,6 +4,7 @@ import React, { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { deleteAccountAction } from '@/app/login/actions';
 import { sanitizeUserFacingError } from '@/lib/error-utils';
+import { ModalDialog } from '@/components/ui/overlay';
 
 interface DeleteAccountModalProps {
   isOpen: boolean;
@@ -54,16 +55,16 @@ export function DeleteAccountModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="delete-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150"
+    <ModalDialog
+      isOpen={isOpen}
+      onClose={onClose}
+      variant="dialog"
+      size="md"
+      ariaLabelledBy="delete-modal-title"
+      closeDisabled={isPending}
+      closeOnBackdrop={false}
+      className="p-6 space-y-5"
     >
-      <div
-        className="w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl shadow-xl overflow-hidden p-6 space-y-5"
-        onClick={(e) => e.stopPropagation()}
-      >
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -183,7 +184,6 @@ export function DeleteAccountModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </ModalDialog>
   );
 }

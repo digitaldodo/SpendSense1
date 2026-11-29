@@ -281,7 +281,8 @@ fun SmsSuggestionCard(
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             categories.filter { it.type == suggestion.type }.forEach { cat ->
-                val label = if (!cat.icon.isNullOrBlank()) "${cat.icon} ${cat.name}" else cat.name
+                val glyph = com.digitaldodo.arth.core.model.CategoryIconResolver.resolveDisplayGlyph(cat.icon, cat.name)
+                val label = if (glyph.isNotEmpty()) "$glyph ${cat.name}" else cat.name
                 SelectablePill(
                     text = label,
                     selected = selectedCat?.id == cat.id,
@@ -468,8 +469,9 @@ fun EditSmsCandidateSheet(
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 categories.filter { it.type == selectedType }.forEach { cat ->
+                    val glyph = com.digitaldodo.arth.core.model.CategoryIconResolver.resolveDisplayGlyph(cat.icon, cat.name)
                     SelectablePill(
-                        text = if (!cat.icon.isNullOrBlank()) "${cat.icon} ${cat.name}" else cat.name,
+                        text = if (glyph.isNotEmpty()) "$glyph ${cat.name}" else cat.name,
                         selected = selectedCat?.id == cat.id,
                         onClick = { selectedCat = cat }
                     )

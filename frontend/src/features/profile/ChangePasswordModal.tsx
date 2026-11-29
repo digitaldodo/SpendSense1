@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState, useTransition, useEffect, useCallback } from 'react';
+import React, { useState, useTransition, useCallback } from 'react';
 import { changePasswordAction } from '@/app/login/actions';
 import type { PasswordStatus } from '@/lib/auth/password-status';
 import { sanitizeUserFacingError } from '@/lib/error-utils';
+import { ModalDialog } from '@/components/ui/overlay';
 
 interface ChangePasswordModalProps {
   isOpen: boolean;
@@ -45,18 +46,6 @@ export function ChangePasswordModal({
     setSuccessMessage(null);
     onClose();
   }, [onClose]);
-
-  // Handle escape key
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isPending) {
-        handleClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isPending, handleClose]);
 
   if (!isOpen) return null;
 
@@ -139,19 +128,15 @@ export function ChangePasswordModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="password-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150"
-      onClick={() => {
-        if (!isPending) handleClose();
-      }}
+    <ModalDialog
+      isOpen={isOpen}
+      onClose={handleClose}
+      variant="modal"
+      size="md"
+      ariaLabelledBy="password-modal-title"
+      closeDisabled={isPending}
+      className="p-6 space-y-5"
     >
-      <div
-        className="w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl shadow-xl overflow-hidden p-6 space-y-5"
-        onClick={(e) => e.stopPropagation()}
-      >
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -414,7 +399,6 @@ export function ChangePasswordModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </ModalDialog>
   );
 }

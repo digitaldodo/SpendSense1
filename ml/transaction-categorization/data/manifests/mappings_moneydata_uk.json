@@ -1,0 +1,279 @@
+{
+  "source": "laramee26openBankTransactionData.xlsx (MoneyVis: Open Bank Transaction Data, EuroVis 2023)",
+  "doi": "https://doi.org/10.2312/evs.20231052",
+  "license": "CC BY 4.0",
+  "real_anonymised_external": true,
+  "personal_data_uploaded": false,
+  "date_range_repaired": {
+    "earliest": "2015-07-27",
+    "latest": "2022-07-25"
+  },
+  "total_transactions": 6567,
+  "unique_normalized_descriptions": 900,
+  "duplicate_description_rows": 5667,
+  "date_audit": {
+    "string_dmy_cells": 3751,
+    "numeric_excel_serial_cells": 2816,
+    "swapped_month_day_repaired_cells": 2621,
+    "descending_monotonicity_violations_after_repair": 0
+  },
+  "balance_continuity_audit": {
+    "checked_pairs": 6566,
+    "exact_matches_within_2p": 6566
+  },
+  "missing_values_audit": {
+    "category": 24,
+    "location_city": 672,
+    "location_country": 686,
+    "transaction_type": 61
+  },
+  "trailing_space_anomalies": {
+    "Groceries ": 5
+  },
+  "category_counts_trimmed": {
+    "Savings": 1249,
+    "Groceries": 492,
+    "Others": 351,
+    "": 24,
+    "Entertainment": 166,
+    "Services": 171,
+    "Amazon": 1195,
+    "Investment": 151,
+    "Supplementary Income": 305,
+    "Dine Out": 448,
+    "Travel": 246,
+    "Bills": 474,
+    "Other Shopping": 221,
+    "Cash": 453,
+    "Home Improvement": 90,
+    "Hotels": 64,
+    "Travel Reimbursement": 1,
+    "Safety Deposit Return": 2,
+    "Interest": 61,
+    "Fitness": 26,
+    "Paycheck": 77,
+    "Food Shopping": 1,
+    "Clothes": 60,
+    "Services/Home Improvement": 34,
+    "Account transfer": 1,
+    "Mortgage": 58,
+    "Insurance": 143,
+    "Rent": 1,
+    "Purchase of uk.eg.org": 1,
+    "Health": 1
+  },
+  "mapping_summary": {
+    "included_mapped_rows": 2369,
+    "unlabeled_missing_category_rows": 24,
+    "excluded_domain_incompatible_labeled_rows": 4174,
+    "sum_check": 6567,
+    "recent_20pct_count": 474,
+    "recent_20pct_unseen_merchant_count": 159
+  },
+  "mapping_table": {
+    "Groceries": {
+      "canonical": "groceries",
+      "seeded": "Food & Dining",
+      "type": "expense",
+      "included_primary": true,
+      "reason": "UK supermarket groceries -> groceries/Food & Dining"
+    },
+    "Food Shopping": {
+      "canonical": "groceries",
+      "seeded": "Food & Dining",
+      "type": "expense",
+      "included_primary": true,
+      "reason": "Food shopping -> groceries/Food & Dining"
+    },
+    "Dine Out": {
+      "canonical": "food_dining",
+      "seeded": "Food & Dining",
+      "type": "expense",
+      "included_primary": true,
+      "reason": "Restaurants & food ordering -> food_dining/Food & Dining"
+    },
+    "Bills": {
+      "canonical": "utilities",
+      "seeded": "Utilities",
+      "type": "expense",
+      "included_primary": true,
+      "reason": "Gas/electricity/council tax/water bills -> utilities/Utilities"
+    },
+    "Clothes": {
+      "canonical": "shopping",
+      "seeded": "Shopping",
+      "type": "expense",
+      "included_primary": true,
+      "reason": "Apparel shopping -> shopping/Shopping"
+    },
+    "Other Shopping": {
+      "canonical": "shopping",
+      "seeded": "Shopping",
+      "type": "expense",
+      "included_primary": true,
+      "reason": "Gifts/shoes/retail -> shopping/Shopping"
+    },
+    "Entertainment": {
+      "canonical": "entertainment",
+      "seeded": "Entertainment",
+      "type": "expense",
+      "included_primary": true,
+      "reason": "Movies/events/streaming -> entertainment/Entertainment"
+    },
+    "Travel": {
+      "canonical": "travel",
+      "seeded": "Travel",
+      "type": "expense",
+      "included_primary": true,
+      "reason": "Flights/rail/bus/transport tickets -> travel/Travel"
+    },
+    "Hotels": {
+      "canonical": "travel",
+      "seeded": "Travel",
+      "type": "expense",
+      "included_primary": true,
+      "reason": "Travel accommodation -> travel/Travel"
+    },
+    "Mortgage": {
+      "canonical": "housing_rent",
+      "seeded": "Housing",
+      "type": "expense",
+      "included_primary": true,
+      "reason": "Housing mortgage -> housing_rent/Housing"
+    },
+    "Rent": {
+      "canonical": "housing_rent",
+      "seeded": "Housing",
+      "type": "expense",
+      "included_primary": true,
+      "reason": "Rent deposit/housing -> housing_rent/Housing"
+    },
+    "Paycheck": {
+      "canonical": "salary",
+      "seeded": "Salary",
+      "type": "income",
+      "included_primary": true,
+      "reason": "Monthly salary credit -> salary/Salary"
+    },
+    "Interest": {
+      "canonical": "other_income",
+      "seeded": "Other Income",
+      "type": "income",
+      "included_primary": true,
+      "reason": "Monthly gross bank interest credit -> other_income/Other Income"
+    },
+    "Savings": {
+      "canonical": null,
+      "seeded": null,
+      "type": "expense",
+      "included_primary": false,
+      "reason": "Automated 'SAVE THE CHANGE' bank roundup sweeps (1,249 rows) \u2014 internal savings sweep, not consumer spend"
+    },
+    "Amazon": {
+      "canonical": null,
+      "seeded": null,
+      "included_primary": false,
+      "reason": "Merchant-named bucket (1,195 rows) mixing electronics, groceries, books, clothes, and refunds"
+    },
+    "Cash": {
+      "canonical": null,
+      "seeded": null,
+      "type": "expense",
+      "included_primary": false,
+      "reason": "ATM cash withdrawals (453 rows) \u2014 liquidity transfer lacking final spend category"
+    },
+    "Others": {
+      "canonical": null,
+      "seeded": null,
+      "included_primary": false,
+      "reason": "FX fees & miscellaneous catch-all (351 rows)"
+    },
+    "Supplementary Income": {
+      "canonical": null,
+      "seeded": null,
+      "included_primary": false,
+      "reason": "Mixes P2P inflows, FX rebates, and merchant refunds (305 rows)"
+    },
+    "Services": {
+      "canonical": null,
+      "seeded": null,
+      "included_primary": false,
+      "reason": "Largely payments to named individuals (P2P FPO transfers) and SumUp card readers (171 rows)"
+    },
+    "Investment": {
+      "canonical": null,
+      "seeded": null,
+      "type": "expense",
+      "included_primary": false,
+      "reason": "Outgoing transfers to Trading212UK brokerage (151 rows); incompatible with income-typed SpendSense Investments"
+    },
+    "Insurance": {
+      "canonical": null,
+      "seeded": null,
+      "type": "expense",
+      "included_primary": false,
+      "reason": "Zurich/policy debits (143 rows); no dedicated Insurance class in SpendSense default categories"
+    },
+    "Home Improvement": {
+      "canonical": null,
+      "seeded": null,
+      "type": "expense",
+      "included_primary": false,
+      "reason": "Mixes furniture/hardware/cleaning contractors (90 rows) across Housing & Shopping"
+    },
+    "Services/Home Improvement": {
+      "canonical": null,
+      "seeded": null,
+      "type": "expense",
+      "included_primary": false,
+      "reason": "Composite ambiguous category (34 rows, individual tradesperson transfers)"
+    },
+    "Fitness": {
+      "canonical": null,
+      "seeded": null,
+      "type": "expense",
+      "included_primary": false,
+      "reason": "Gym subscriptions (26 rows); blends Personal Care & Healthcare"
+    },
+    "Health": {
+      "canonical": null,
+      "seeded": null,
+      "type": "expense",
+      "included_primary": false,
+      "reason": "Singleton dietary supplement / chiropractor entry (1 row)"
+    },
+    "Safety Deposit Return": {
+      "canonical": null,
+      "seeded": null,
+      "included_primary": false,
+      "reason": "Outflow deposit return (2 rows)"
+    },
+    "Travel Reimbursement": {
+      "canonical": null,
+      "seeded": null,
+      "type": "income",
+      "included_primary": false,
+      "reason": "Singleton reimbursement credit (1 row)"
+    },
+    "Account transfer": {
+      "canonical": null,
+      "seeded": null,
+      "type": "expense",
+      "included_primary": false,
+      "reason": "Singleton large account transfer (1 row)"
+    },
+    "Purchase of uk.eg.org": {
+      "canonical": null,
+      "seeded": null,
+      "type": "expense",
+      "included_primary": false,
+      "reason": "Singleton domain purchase (1 row)"
+    },
+    "": {
+      "canonical": null,
+      "seeded": null,
+      "included_primary": false,
+      "reason": "Unlabelled in original EuroVis release (1,771 rows) \u2014 held out for unlabelled/abstention behavior inspection"
+    }
+  }
+}

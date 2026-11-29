@@ -38,6 +38,11 @@ import type {
   CreateAdjustmentRequest,
   BalanceMovementDTO,
   BalanceMovementListResponse,
+  MerchantRuleListResponse,
+  MerchantRuleResponse,
+  UpsertMerchantRuleRequest,
+  UpdateMerchantRuleRequest,
+  DeleteMerchantRuleResponse,
 } from '@arth/contracts';
 
 const API_BASE_URL =
@@ -715,6 +720,60 @@ export async function fetchBalanceMovements(): Promise<BalanceMovementListRespon
     ) as Error & { statusCode?: number };
     error.statusCode = response.status;
     throw error;
+  }
+  return data;
+}
+
+export async function fetchMerchantRules(): Promise<MerchantRuleListResponse> {
+  const response = await fetch('/api/backend/merchant-rules', {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to load merchant rules');
+  }
+  return data;
+}
+
+export async function upsertMerchantRule(req: UpsertMerchantRuleRequest): Promise<MerchantRuleResponse> {
+  const response = await fetch('/api/backend/merchant-rules', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(req),
+    cache: 'no-store',
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to save merchant rule');
+  }
+  return data;
+}
+
+export async function updateMerchantRule(ruleId: string, req: UpdateMerchantRuleRequest): Promise<MerchantRuleResponse> {
+  const response = await fetch(`/api/backend/merchant-rules/${ruleId}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(req),
+    cache: 'no-store',
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to update merchant rule');
+  }
+  return data;
+}
+
+export async function deleteMerchantRuleRemote(ruleId: string): Promise<DeleteMerchantRuleResponse> {
+  const response = await fetch(`/api/backend/merchant-rules/${ruleId}`, {
+    method: 'DELETE',
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to delete merchant rule');
   }
   return data;
 }

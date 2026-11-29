@@ -8,6 +8,7 @@ import { getCachedPwaUser, clearCachedPwaUserContext, type CachedPwaUser } from 
 import { getDeviceInstallContext } from '@/lib/device';
 import { isStandalonePwaClient } from '@/lib/platform-mode';
 import { GetSpendSenseSection } from '@/features/install/GetSpendSenseSection';
+import { LandingSpotlight } from '@/components/landing/LandingSpotlight';
 
 const TransactionAppShell = dynamic(
   () => import('@/features/transactions/TransactionAppShell').then((m) => m.TransactionAppShell),
@@ -118,7 +119,8 @@ export function UnauthenticatedHome() {
       </header>
 
       {/* Main Content: Wide, Balanced 2-Column Hero Grid + Get SpendSense + Value Pillars */}
-      <main className="w-full max-w-7xl 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 my-auto py-10 sm:py-16">
+      <LandingSpotlight className="w-full flex-1 flex flex-col justify-center">
+        <main className="w-full max-w-7xl 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 my-auto py-10 sm:py-16">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 xl:gap-16 items-center">
           {/* Left Column: Hero Copy & Actions */}
           <div className="lg:col-span-7 space-y-6 sm:space-y-8">
@@ -344,6 +346,7 @@ export function UnauthenticatedHome() {
           </div>
         </div>
       </main>
+      </LandingSpotlight>
 
       {/* Slim Minimal Aligned Footer */}
       <footer className="w-full max-w-7xl 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 py-5 border-t border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-4 text-[11px] font-mono text-[var(--text-muted)]">

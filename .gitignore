@@ -66,6 +66,10 @@ frontend/AGENTS.md
 # Generated export files
 *.pdf
 
+# Large/external ML datasets (keep manifests and scripts tracked)
+ml/transaction-categorization/data/external/
+ml/transaction-categorization/data/processed/
+
 # Python caches
 __pycache__/
 *.pyc

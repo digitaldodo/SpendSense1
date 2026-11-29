@@ -11,7 +11,7 @@ import {
   type PaymentMethod,
   parseINRToPaise,
 } from '@arth/contracts';
-import { saveUserMerchantRule } from '@/features/categorization/user-merchant-rules';
+import { saveAndSyncMerchantRule, syncMerchantRulesFromServer } from '@/features/categorization/user-merchant-rules';
 import { fetchCategories, fetchTransactions, restoreTransaction } from '@/lib/api-client';
 import { formatDateHuman, formatPaiseToINR } from '@/lib/format';
 import { sanitizeUserFacingError } from '@/lib/error-utils';
@@ -36,6 +36,7 @@ import { syncEngine } from '@/features/sync/sync-engine';
 import { useStandalonePwa } from '@/features/pwa/useStandalonePwa';
 import { useBackHandler } from '@/features/navigation';
 import { StatusBanner } from '@/components/ui/StatusBanner';
+import { AnchoredOverlay, ContextMenu, LedgerSelect, type LedgerSelectOption } from '@/components/ui/overlay';
 
 export type LedgerDatePreset = 'all' | 'this_month' | 'last_month' | 'this_year' | 'custom';
 export type LedgerSortOption = 'date_desc' | 'date_asc' | 'amount_desc' | 'amount_asc';
@@ -245,8 +246,17 @@ export function TransactionLedger({
   const [isUndoing, setIsUndoing] = useState<boolean>(false);
   const undoTimerRef = useRef<NodeJS.Timeout | null>(null);
 
-  // PDF Export Dialog State
+  // PDF Export Dialog State & Anchors
   const [isExportDialogOpen, setIsExportDialogOpen] = useState<boolean>(false);
+  const exportButtonRef = useRef<HTMLButtonElement | null>(null);
+  const dateFilterWrapperRef = useRef<HTMLDivElement | null>(null);
+  const [isCustomDateOpen, setIsCustomDateOpen] = useState<boolean>(false);
+  const [customDateDraftStart, setCustomDateDraftStart] = useState<string>(() => computePresetDateRange('this_month').startDate);
+  const [customDateDraftEnd, setCustomDateDraftEnd] = useState<string>(() => computePresetDateRange('this_month').endDate);
+  const [contextMenuState, setContextMenuState] = useState<{
+    point: { x: number; y: number };
+    txn: TransactionDTO;
+  } | null>(null);
 
   // Back handler for Inline Editing
   useBackHandler({
@@ -310,7 +320,10 @@ export function TransactionLedger({
       .then((catRes) => {
         if (isMounted && catRes.categories) {
           setCategories(catRes.categories);
-          if (userId) void setCachedCategories(catRes.categories, userId);
+          if (userId) {
+            void setCachedCategories(catRes.categories, userId);
+            void syncMerchantRulesFromServer(userId, catRes.categories);
+          }
         }
       })
       .catch((err) => {
@@ -745,22 +758,27 @@ export function TransactionLedger({
           payment_method: inlineForm.paymentMethod,
           necessity: inlineForm.type === 'expense' ? inlineForm.necessity : null,
           description: inlineForm.description.trim() || null,
+          category_verified: Boolean(inlineForm.categoryId),
+          categorization_method: inlineForm.categoryId ? 'user_correction' : 'none',
+          category_was_corrected: Boolean(inlineForm.categoryId),
         },
         categories,
         userId || 'default'
       );
 
-      // If user opted to remember this merchant category:
+      // If user opted to apply this merchant choice to future transactions:
       if (inlineForm.rememberMerchant && inlineForm.categoryId && category) {
         const pattern = inlineForm.description.trim() || category.name;
-        saveUserMerchantRule(userId || 'default', {
+        await saveAndSyncMerchantRule(userId || 'default', {
           pattern,
           cleanName: pattern,
           categoryId: category.id,
           categoryName: category.name,
-          necessity: inlineForm.necessity,
+          transactionType: inlineForm.type,
+          necessity: inlineForm.type === 'expense' ? inlineForm.necessity : null,
+          createdFromTransactionId: inlineForm.id,
         });
-        setRememberToast(`Rule saved! Future transactions matching "${pattern}" will auto-categorize to ${category.name}.`);
+        setRememberToast(`Rule saved! Future transactions matching "${pattern}" will use ${category.name}.`);
         setTimeout(() => setRememberToast(null), 4000);
       }
 
@@ -866,8 +884,62 @@ export function TransactionLedger({
     setSelectedPaymentMethod('all');
     setSelectedDatePreset('all');
     setDateRangeOverride(null);
+    setIsCustomDateOpen(false);
     setSearchQuery('');
     handleSortChange('date_desc');
+  };
+
+  const categoryFilterOptions = useMemo<LedgerSelectOption[]>(() => [
+    { value: 'all', label: 'All Categories' },
+    ...categories
+      .filter((c) => selectedType === 'all' || c.type === selectedType)
+      .map((c) => ({
+        value: c.id,
+        label: `${c.name}${selectedType === 'all' ? ` (${c.type})` : ''}`,
+      })),
+  ], [categories, selectedType]);
+
+  const necessityFilterOptions = useMemo<LedgerSelectOption[]>(() => [
+    { value: 'all', label: 'All Necessities' },
+    { value: 'essential', label: 'Essential' },
+    { value: 'optional', label: 'Optional' },
+    { value: 'luxury', label: 'Luxury' },
+  ], []);
+
+  const paymentMethodFilterOptions = useMemo<LedgerSelectOption[]>(() => [
+    { value: 'all', label: 'All Payment Methods' },
+    { value: 'upi', label: 'UPI' },
+    { value: 'online', label: 'Online' },
+    { value: 'cash', label: 'Cash' },
+  ], []);
+
+  const datePeriodFilterOptions = useMemo<LedgerSelectOption[]>(() => [
+    { value: 'all', label: 'All Time' },
+    { value: 'this_month', label: 'This Month' },
+    { value: 'last_month', label: 'Last Month' },
+    { value: 'this_year', label: 'This Year' },
+    {
+      value: 'custom',
+      label: dateRangeOverride
+        ? `${formatDateHuman(dateRangeOverride.startDate)} – ${formatDateHuman(dateRangeOverride.endDate)}`
+        : initialFilter
+          ? 'Dashboard Range'
+          : 'Custom Range…',
+    },
+  ], [dateRangeOverride, initialFilter]);
+
+  const sortOrderOptions = useMemo<LedgerSelectOption[]>(() => [
+    { value: 'date_desc', label: 'Newest First' },
+    { value: 'date_asc', label: 'Oldest First' },
+    { value: 'amount_desc', label: 'Amount: High to Low' },
+    { value: 'amount_asc', label: 'Amount: Low to High' },
+  ], []);
+
+  const openCustomDatePopover = () => {
+    const fallbackRange = computePresetDateRange('this_month');
+    setCustomDateDraftStart(activeDateRange.startDate || fallbackRange.startDate);
+    setCustomDateDraftEnd(activeDateRange.endDate || fallbackRange.endDate);
+    setIsCustomDateOpen(true);
   };
 
   const isAnyFilterActive =
@@ -1031,71 +1103,60 @@ export function TransactionLedger({
 
         {/* Group B — Category Dropdown (Own Row, Full Width) */}
         <div className="w-full">
-          <select
+          <LedgerSelect
             aria-label="Filter by category"
             value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            className="w-full h-10 px-3 py-2 text-xs bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-lg text-[var(--text-secondary)] focus:outline-hidden focus:border-[var(--focus-ring)] cursor-pointer transition-colors"
-          >
-            <option value="all">All Categories</option>
-            {categories
-              .filter((c) => selectedType === 'all' || c.type === selectedType)
-              .map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name} {selectedType === 'all' ? `(${c.type})` : ''}
-                </option>
-              ))}
-          </select>
+            onChange={setSelectedCategory}
+            options={categoryFilterOptions}
+            className="w-full h-10 px-3 py-2 text-xs text-[var(--text-secondary)]"
+          />
         </div>
 
         {/* Group C — Additional Filters (Mobile 2-Column Grid, Desktop 4-Column Grid) */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 w-full">
           {/* 1. Necessity */}
-          <select
+          <LedgerSelect
             aria-label="Filter by necessity"
             value={selectedNecessity}
-            onChange={(e) => setSelectedNecessity(e.target.value as NecessityClass | 'all')}
+            onChange={(val) => setSelectedNecessity(val as NecessityClass | 'all')}
+            options={necessityFilterOptions}
             disabled={selectedType === 'income'}
-            className="w-full h-10 px-3 py-2 text-xs bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-lg text-[var(--text-secondary)] focus:outline-hidden focus:border-[var(--focus-ring)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="w-full h-10 px-3 py-2 text-xs text-[var(--text-secondary)]"
             title={selectedType === 'income' ? 'Necessity applies to expenses only' : 'Filter by necessity tier'}
-          >
-            <option value="all">All Necessities</option>
-            <option value="essential">Essential</option>
-            <option value="optional">Optional</option>
-            <option value="luxury">Luxury</option>
-          </select>
+          />
 
           {/* 2. Payment Method */}
-          <select
+          <LedgerSelect
             aria-label="Filter by payment method"
             value={selectedPaymentMethod}
-            onChange={(e) => setSelectedPaymentMethod(e.target.value as PaymentMethod | 'all')}
-            className="w-full h-10 px-3 py-2 text-xs bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-lg text-[var(--text-secondary)] focus:outline-hidden focus:border-[var(--focus-ring)] cursor-pointer transition-colors"
-          >
-            <option value="all">All Payment Methods</option>
-            <option value="upi">UPI</option>
-            <option value="online">Online</option>
-            <option value="cash">Cash</option>
-          </select>
+            onChange={(val) => setSelectedPaymentMethod(val as PaymentMethod | 'all')}
+            options={paymentMethodFilterOptions}
+            className="w-full h-10 px-3 py-2 text-xs text-[var(--text-secondary)]"
+          />
 
           {/* 3. Date Range + Prev/Next Month Steppers */}
-          <div className="flex items-center gap-1 w-full">
-            <select
+          <div ref={dateFilterWrapperRef} className="flex items-center gap-1 w-full">
+            <LedgerSelect
               aria-label="Filter by statement date period"
               value={selectedDatePreset}
-              onChange={(e) => {
-                setSelectedDatePreset(e.target.value as LedgerDatePreset);
+              onChange={(val) => {
+                const nextPreset = val as LedgerDatePreset;
+                if (nextPreset === 'custom') {
+                  if (initialFilter && !dateRangeOverride) {
+                    setSelectedDatePreset('custom');
+                  } else {
+                    openCustomDatePopover();
+                  }
+                  return;
+                }
+                setSelectedDatePreset(nextPreset);
                 setDateRangeOverride(null);
+                setIsCustomDateOpen(false);
               }}
-              className="flex-1 min-w-0 h-10 px-2.5 py-2 text-xs bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-lg text-[var(--text-secondary)] focus:outline-hidden focus:border-[var(--focus-ring)] cursor-pointer transition-colors"
+              options={datePeriodFilterOptions}
+              className="flex-1 min-w-0 h-10 px-2.5 py-2 text-xs text-[var(--text-secondary)]"
               title="Filter by statement date period"
-            >
-              <option value="all">All Time</option>
-              {initialFilter && <option value="custom">Dashboard Range</option>}
-              <option value="this_month">This Month</option>
-              <option value="last_month">Last Month</option>
-              <option value="this_year">This Year</option>
-            </select>
+            />
             <button
               type="button"
               onClick={() => moveMonth(-1)}
@@ -1117,18 +1178,14 @@ export function TransactionLedger({
           </div>
 
           {/* 4. Sort Order */}
-          <select
+          <LedgerSelect
             aria-label="Sort transaction ordering"
             value={sortBy}
-            onChange={(e) => handleSortChange(e.target.value as LedgerSortOption)}
-            className="w-full h-10 px-3 py-2 text-xs bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-lg text-[var(--text-secondary)] focus:outline-hidden focus:border-[var(--focus-ring)] cursor-pointer transition-colors"
+            onChange={(val) => handleSortChange(val as LedgerSortOption)}
+            options={sortOrderOptions}
+            className="w-full h-10 px-3 py-2 text-xs text-[var(--text-secondary)]"
             title="Sort transaction ordering"
-          >
-            <option value="date_desc">Newest First</option>
-            <option value="date_asc">Oldest First</option>
-            <option value="amount_desc">Amount: High to Low</option>
-            <option value="amount_asc">Amount: Low to High</option>
-          </select>
+          />
         </div>
 
         {/* Group D — Search Input and Actions (Own Full-Width Rows, No Collision) */}
@@ -1178,13 +1235,24 @@ export function TransactionLedger({
                     `Showing all ${filteredTransactions.length} records`
                   )}
                   {isAnyFilterActive && (
-                    <button
-                      type="button"
-                      onClick={handleResetFilters}
-                      className="ml-2 text-[var(--action-primary-bg)] hover:underline cursor-pointer"
-                    >
-                      Reset filters
-                    </button>
+                    <>
+                      {selectedDatePreset === 'custom' && (
+                        <button
+                          type="button"
+                          onClick={openCustomDatePopover}
+                          className="ml-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline decoration-dotted cursor-pointer"
+                        >
+                          Edit dates
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={handleResetFilters}
+                        className="ml-2 text-[var(--action-primary-bg)] hover:underline cursor-pointer"
+                      >
+                        Reset filters
+                      </button>
+                    </>
                   )}
                 </span>
               )}
@@ -1205,6 +1273,7 @@ export function TransactionLedger({
               )}
 
               <button
+                ref={exportButtonRef}
                 type="button"
                 onClick={() => setIsExportDialogOpen(true)}
                 title="Configure and download transaction statement PDF"
@@ -1339,6 +1408,13 @@ export function TransactionLedger({
                     aria-expanded={isExpanded}
                     aria-label={`Transaction ${displayTitle}, ${isIncome ? 'plus' : 'minus'} ${txn.formatted_inr}. Click to ${isExpanded ? 'collapse' : 'view details'}.`}
                     onClick={() => handleToggleExpand(txn.id)}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      setContextMenuState({
+                        point: { x: e.clientX, y: e.clientY },
+                        txn,
+                      });
+                    }}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
@@ -1555,68 +1631,81 @@ export function TransactionLedger({
                               />
                             </label>
 
-                            <label className="space-y-1">
-                              <span className="text-[11px] font-medium text-[var(--text-muted)]">Type</span>
-                              <select
+                            <div className="space-y-1">
+                              <span className="text-[11px] font-medium text-[var(--text-muted)] block">Type</span>
+                              <LedgerSelect
+                                aria-label="Edit transaction type"
                                 value={inlineForm.type}
-                                onChange={(e) => {
-                                  const nextType = e.target.value as TransactionType;
+                                onChange={(val) => {
+                                  const nextType = val as TransactionType;
                                   setInlineForm({
                                     ...inlineForm,
                                     type: nextType,
                                     necessity: nextType === 'expense' ? inlineForm.necessity : null,
                                   });
                                 }}
-                                className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2 text-[var(--text-primary)] focus:outline-hidden focus:border-[var(--action-primary-bg)] cursor-pointer"
-                              >
-                                <option value="expense">Expense</option>
-                                <option value="income">Income</option>
-                              </select>
-                            </label>
+                                options={[
+                                  { value: 'expense', label: 'Expense' },
+                                  { value: 'income', label: 'Income' },
+                                ]}
+                                className="w-full px-2.5 py-2 text-xs text-[var(--text-primary)] border-[var(--border-subtle)]"
+                              />
+                            </div>
 
-                            <label className="space-y-1">
-                              <span className="text-[11px] font-medium text-[var(--text-muted)]">Channel</span>
-                              <select
+                            <div className="space-y-1">
+                              <span className="text-[11px] font-medium text-[var(--text-muted)] block">Channel</span>
+                              <LedgerSelect
+                                aria-label="Edit payment channel"
                                 value={inlineForm.paymentMethod}
-                                onChange={(e) => setInlineForm({ ...inlineForm, paymentMethod: e.target.value as PaymentMethod })}
-                                className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2 text-[var(--text-primary)] focus:outline-hidden focus:border-[var(--action-primary-bg)] cursor-pointer"
-                              >
-                                <option value="upi">UPI</option>
-                                <option value="online">Online</option>
-                                <option value="cash">Cash</option>
-                              </select>
-                            </label>
+                                onChange={(val) =>
+                                  setInlineForm({ ...inlineForm, paymentMethod: val as PaymentMethod })
+                                }
+                                options={[
+                                  { value: 'upi', label: 'UPI' },
+                                  { value: 'online', label: 'Online' },
+                                  { value: 'cash', label: 'Cash' },
+                                ]}
+                                className="w-full px-2.5 py-2 text-xs text-[var(--text-primary)] border-[var(--border-subtle)]"
+                              />
+                            </div>
 
-                            <label className="space-y-1 sm:col-span-2">
-                              <span className="text-[11px] font-medium text-[var(--text-muted)]">Category (Optional)</span>
-                              <select
+                            <div className="space-y-1 sm:col-span-2">
+                              <span className="text-[11px] font-medium text-[var(--text-muted)] block">Category (Optional)</span>
+                              <LedgerSelect
+                                aria-label="Edit category"
                                 value={inlineForm.categoryId}
-                                onChange={(e) => setInlineForm({ ...inlineForm, categoryId: e.target.value })}
-                                className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2 text-[var(--text-primary)] focus:outline-hidden focus:border-[var(--action-primary-bg)] cursor-pointer"
-                              >
-                                <option value="">Uncategorized</option>
-                                {categories
-                                  .filter((c) => c.type === inlineForm.type && !c.archived_at)
-                                  .map((c) => (
-                                    <option value={c.id} key={c.id}>{c.name}</option>
-                                  ))}
-                              </select>
-                            </label>
+                                onChange={(val) => setInlineForm({ ...inlineForm, categoryId: val })}
+                                options={[
+                                  { value: '', label: 'Uncategorized' },
+                                  ...categories
+                                    .filter((c) => c.type === inlineForm.type && !c.archived_at)
+                                    .map((c) => ({ value: c.id, label: c.name })),
+                                ]}
+                                className="w-full px-2.5 py-2 text-xs text-[var(--text-primary)] border-[var(--border-subtle)]"
+                              />
+                            </div>
 
                             {inlineForm.type === 'expense' && (
-                              <label className="space-y-1 sm:col-span-2">
-                                <span className="text-[11px] font-medium text-[var(--text-muted)]">Necessity (Optional)</span>
-                                <select
+                              <div className="space-y-1 sm:col-span-2">
+                                <span className="text-[11px] font-medium text-[var(--text-muted)] block">Necessity (Optional)</span>
+                                <LedgerSelect
+                                  aria-label="Edit necessity"
                                   value={inlineForm.necessity || ''}
-                                  onChange={(e) => setInlineForm({ ...inlineForm, necessity: (e.target.value as NecessityClass) || null })}
-                                  className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2 text-[var(--text-primary)] focus:outline-hidden focus:border-[var(--action-primary-bg)] cursor-pointer"
-                                >
-                                  <option value="">Unclassified</option>
-                                  <option value="essential">Essential</option>
-                                  <option value="optional">Optional</option>
-                                  <option value="luxury">Luxury</option>
-                                </select>
-                              </label>
+                                  onChange={(val) =>
+                                    setInlineForm({
+                                      ...inlineForm,
+                                      necessity: (val as NecessityClass) || null,
+                                    })
+                                  }
+                                  options={[
+                                    { value: '', label: 'Unclassified' },
+                                    { value: 'essential', label: 'Essential' },
+                                    { value: 'optional', label: 'Optional' },
+                                    { value: 'luxury', label: 'Luxury' },
+                                  ]}
+                                  className="w-full px-2.5 py-2 text-xs text-[var(--text-primary)] border-[var(--border-subtle)]"
+                                />
+                              </div>
                             )}
                           </div>
 
@@ -1628,7 +1717,7 @@ export function TransactionLedger({
                                 onChange={(e) => setInlineForm({ ...inlineForm, rememberMerchant: e.target.checked })}
                                 className="rounded border-[var(--border-subtle)] text-[var(--action-primary-bg)] cursor-pointer"
                               />
-                              <span>Remember this merchant&apos;s category for future transactions</span>
+                              <span>Use this choice for future transactions from this merchant?</span>
                             </label>
                           )}
 
@@ -1894,11 +1983,128 @@ export function TransactionLedger({
         errorMessage={deleteError}
       />
 
+      {/* Trigger-Anchored Custom Date Range Filter Popover */}
+      <AnchoredOverlay
+        isOpen={isCustomDateOpen}
+        onClose={() => setIsCustomDateOpen(false)}
+        anchorRef={dateFilterWrapperRef}
+        kind="popover"
+        preferredPlacement="bottom-start"
+        mobilePresentation="sheet"
+        mobileBreakpointPx={640}
+        ariaLabel="Custom statement date range"
+        className="w-[min(320px,calc(100vw-24px))] p-4 space-y-3"
+        sheetClassName="p-5 space-y-3"
+      >
+        <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-2">
+          <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+            Custom Date Range
+          </h4>
+          <button
+            type="button"
+            onClick={() => setIsCustomDateOpen(false)}
+            className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] px-1.5 py-0.5 cursor-pointer"
+            aria-label="Close custom date picker"
+          >
+            ✕
+          </button>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+          <label className="space-y-1">
+            <span className="text-[11px] font-medium text-[var(--text-muted)]">From</span>
+            <input
+              type="date"
+              value={customDateDraftStart}
+              max={customDateDraftEnd || undefined}
+              onChange={(e) => setCustomDateDraftStart(e.target.value)}
+              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-2 text-xs text-[var(--text-primary)] font-mono focus:outline-hidden focus:border-[var(--focus-ring)]"
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="text-[11px] font-medium text-[var(--text-muted)]">To</span>
+            <input
+              type="date"
+              value={customDateDraftEnd}
+              min={customDateDraftStart || undefined}
+              onChange={(e) => setCustomDateDraftEnd(e.target.value)}
+              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-2 text-xs text-[var(--text-primary)] font-mono focus:outline-hidden focus:border-[var(--focus-ring)]"
+            />
+          </label>
+        </div>
+        <div className="flex items-center justify-end gap-2 pt-1">
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedDatePreset('all');
+              setDateRangeOverride(null);
+              setIsCustomDateOpen(false);
+            }}
+            className="px-3 py-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+          >
+            Clear
+          </button>
+          <button
+            type="button"
+            disabled={!customDateDraftStart || !customDateDraftEnd || customDateDraftStart > customDateDraftEnd}
+            onClick={() => {
+              setSelectedDatePreset('custom');
+              setDateRangeOverride({
+                startDate: customDateDraftStart,
+                endDate: customDateDraftEnd,
+              });
+              setIsCustomDateOpen(false);
+            }}
+            className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[var(--action-primary-bg)] hover:bg-[var(--action-primary-hover)] text-[var(--action-primary-fg)] disabled:opacity-45 cursor-pointer"
+          >
+            Apply Range
+          </button>
+        </div>
+      </AnchoredOverlay>
+
+      {/* Ledger Row Pointer Context Menu */}
+      <ContextMenu
+        isOpen={Boolean(contextMenuState)}
+        point={contextMenuState?.point ?? null}
+        onClose={() => setContextMenuState(null)}
+        ariaLabel="Transaction actions"
+        items={
+          contextMenuState
+            ? [
+                {
+                  id: 'toggle-details',
+                  label:
+                    expandedTxnId === contextMenuState.txn.id
+                      ? 'Collapse Details'
+                      : 'View Details',
+                  onSelect: () => handleToggleExpand(contextMenuState.txn.id),
+                },
+                {
+                  id: 'edit-inline',
+                  label: 'Edit Inline',
+                  onSelect: () => handleStartInlineEdit(contextMenuState.txn),
+                },
+                {
+                  id: 'edit-modal',
+                  label: 'Edit in Full Dialog',
+                  onSelect: () => setEditingTransaction(contextMenuState.txn),
+                },
+                {
+                  id: 'delete',
+                  label: 'Delete Transaction',
+                  tone: 'danger',
+                  onSelect: () => handleOpenDelete(contextMenuState.txn),
+                },
+              ]
+            : []
+        }
+      />
+
       {/* Flexible Ledger PDF Export Dialog (loaded on demand) */}
       {isExportDialogOpen && (
         <ExportPdfDialog
           isOpen={true}
           onClose={() => setIsExportDialogOpen(false)}
+          anchorRef={exportButtonRef}
           categories={categories}
           initialType={selectedType}
           initialCategoryId={selectedCategory}

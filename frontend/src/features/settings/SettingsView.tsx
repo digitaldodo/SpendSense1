@@ -11,6 +11,7 @@ import { DataExportCard } from '@/features/export/DataExportCard';
 import { usePwaInstall } from '@/features/pwa/usePwaInstall';
 import type { PasswordStatus } from '@/lib/auth/password-status';
 import type { AccountBalancesDTO } from '@arth/contracts';
+import { LedgerSelect } from '@/components/ui/overlay';
 
 interface SettingsViewProps {
   user: {
@@ -136,21 +137,20 @@ export function SettingsView({
       <div className="space-y-2">
         {/* Mobile Section Selector (< 640px) — zero clipped labels */}
         <div className="sm:hidden">
-          <label htmlFor="settings-section-select" className="block text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
+          <span className="block text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
             Settings Section
-          </label>
-          <select
+          </span>
+          <LedgerSelect
             id="settings-section-select"
+            aria-label="Settings Section"
             value={activeSection}
-            onChange={(e) => setActiveSection(e.target.value as SettingsSection)}
-            className="w-full min-h-[42px] px-3 py-2 text-xs font-semibold rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] focus:outline-hidden focus:border-[var(--focus-ring)] cursor-pointer"
-          >
-            {SETTINGS_SECTIONS.map((section) => (
-              <option key={section.id} value={section.id}>
-                {section.label}
-              </option>
-            ))}
-          </select>
+            onChange={(val) => setActiveSection(val as SettingsSection)}
+            options={SETTINGS_SECTIONS.map((section) => ({
+              value: section.id,
+              label: section.label,
+            }))}
+            className="w-full min-h-[42px] px-3 py-2 text-xs font-semibold rounded-lg border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
+          />
         </div>
 
         {/* Tablet & Desktop Horizontal Scrollable Tab Rail (>= 640px) */}

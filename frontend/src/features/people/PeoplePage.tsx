@@ -22,6 +22,7 @@ import { getCachedPeople, setCachedPeople, getCachedPersonDetail, setCachedPerso
 import { useStandalonePwa } from '@/features/pwa/useStandalonePwa';
 import { useBackHandler } from '@/features/navigation';
 import { sanitizeUserFacingError } from '@/lib/error-utils';
+import { ModalDialog } from '@/components/ui/overlay';
 
 interface PeoplePageProps {
   userId: string;
@@ -643,16 +644,20 @@ export function PeoplePage({ userId, onRefreshShell }: PeoplePageProps) {
       )}
 
       {/* ─── ADD PERSON MODAL ─── */}
-      {isAddPersonOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-2xs">
-          <form
-            onSubmit={handleAddPersonSubmit}
-            className="w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-5 space-y-4 shadow-xl"
-          >
-            <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
-              <h2 className="text-sm font-bold text-[var(--text-primary)]">
-                Add Person
-              </h2>
+      <ModalDialog
+        isOpen={isAddPersonOpen}
+        onClose={() => setIsAddPersonOpen(false)}
+        variant="modal"
+        size="md"
+        ariaLabelledBy="add-person-modal-title"
+        closeDisabled={isCreatingPerson}
+        className="p-5"
+      >
+        <form onSubmit={handleAddPersonSubmit} className="space-y-4">
+          <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
+            <h2 id="add-person-modal-title" className="text-sm font-bold text-[var(--text-primary)]">
+              Add Person
+            </h2>
               <button
                 type="button"
                 onClick={() => setIsAddPersonOpen(false)}
@@ -748,13 +753,17 @@ export function PeoplePage({ userId, onRefreshShell }: PeoplePageProps) {
               </button>
             </div>
           </form>
-        </div>
-      )}
+      </ModalDialog>
 
       {/* ─── PERSON DETAILS MODAL / DRAWER ─── */}
-      {selectedPersonId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/60 backdrop-blur-xs overflow-y-auto">
-          <div className="w-full max-w-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl shadow-2xl overflow-hidden my-auto max-h-[90vh] flex flex-col">
+      <ModalDialog
+        isOpen={Boolean(selectedPersonId)}
+        onClose={closePersonDetail}
+        variant="modal"
+        size="2xl"
+        ariaLabel={personDetail?.name || 'Person details'}
+        className="p-0 overflow-hidden flex flex-col"
+      >
             {/* Detail Header */}
             {personDetail ? (
               <div
@@ -1035,20 +1044,23 @@ export function PeoplePage({ userId, onRefreshShell }: PeoplePageProps) {
                 })
               )}
             </div>
-          </div>
-        </div>
-      )}
+      </ModalDialog>
 
       {/* ─── ADD MONEY RECORD MODAL ─── */}
-      {isAddRecordOpen && personDetail && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/60 backdrop-blur-2xs">
-          <form
-            onSubmit={handleAddRecordSubmit}
-            className="w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-5 space-y-4 shadow-xl"
-          >
+      {personDetail && (
+        <ModalDialog
+          isOpen={isAddRecordOpen}
+          onClose={() => setIsAddRecordOpen(false)}
+          variant="modal"
+          size="md"
+          ariaLabelledBy="add-record-modal-title"
+          closeDisabled={isSubmittingRecord}
+          className="p-5"
+        >
+          <form onSubmit={handleAddRecordSubmit} className="space-y-4">
             <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
               <div>
-                <h3 className="text-sm font-bold text-[var(--text-primary)]">
+                <h3 id="add-record-modal-title" className="text-sm font-bold text-[var(--text-primary)]">
                   Add Money Record
                 </h3>
                 <span className="text-[11px] text-[var(--text-secondary)]">
@@ -1166,19 +1178,24 @@ export function PeoplePage({ userId, onRefreshShell }: PeoplePageProps) {
               </button>
             </div>
           </form>
-        </div>
+        </ModalDialog>
       )}
 
       {/* ─── RECORD SETTLEMENT MODAL ─── */}
       {settlingRecord && personDetail && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/60 backdrop-blur-2xs">
-          <form
-            onSubmit={handleSettlementSubmit}
-            className="w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-5 space-y-4 shadow-xl"
-          >
+        <ModalDialog
+          isOpen={true}
+          onClose={() => setSettlingRecord(null)}
+          variant="modal"
+          size="md"
+          ariaLabelledBy="settle-record-modal-title"
+          closeDisabled={isSubmittingSettlement}
+          className="p-5"
+        >
+          <form onSubmit={handleSettlementSubmit} className="space-y-4">
             <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
               <div>
-                <h3 className="text-sm font-bold text-[var(--text-primary)]">
+                <h3 id="settle-record-modal-title" className="text-sm font-bold text-[var(--text-primary)]">
                   {personDetail.direction === 'i_owe_them' ? 'Record Payment' : 'Record Money Received'}
                 </h3>
                 <span className="text-[11px] text-[var(--text-secondary)]">
@@ -1285,17 +1302,21 @@ export function PeoplePage({ userId, onRefreshShell }: PeoplePageProps) {
               </button>
             </div>
           </form>
-        </div>
+        </ModalDialog>
       )}
 
       {/* ─── RENAME PERSON MODAL ─── */}
-      {isRenameOpen && personDetail && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/60 backdrop-blur-2xs">
-          <form
-            onSubmit={handleRenameSubmit}
-            className="w-full max-w-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-5 space-y-4 shadow-xl"
-          >
-            <h3 className="text-sm font-bold text-[var(--text-primary)]">
+      {personDetail && (
+        <ModalDialog
+          isOpen={isRenameOpen}
+          onClose={() => setIsRenameOpen(false)}
+          variant="dialog"
+          size="sm"
+          ariaLabelledBy="rename-person-modal-title"
+          className="p-5"
+        >
+          <form onSubmit={handleRenameSubmit} className="space-y-4">
+            <h3 id="rename-person-modal-title" className="text-sm font-bold text-[var(--text-primary)]">
               Rename Person
             </h3>
 
@@ -1340,16 +1361,22 @@ export function PeoplePage({ userId, onRefreshShell }: PeoplePageProps) {
               </button>
             </div>
           </form>
-        </div>
+        </ModalDialog>
       )}
 
       {/* ─── CHANGE DIRECTION CONFIRMATION MODAL ─── */}
-      {isChangeDirOpen && personDetail && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/60 backdrop-blur-2xs">
-          <div className="w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-5 space-y-4 shadow-xl">
-            <h3 className="text-sm font-bold text-[var(--text-primary)]">
-              Change Relationship Direction?
-            </h3>
+      {personDetail && (
+        <ModalDialog
+          isOpen={isChangeDirOpen}
+          onClose={() => setIsChangeDirOpen(false)}
+          variant="dialog"
+          size="md"
+          ariaLabelledBy="change-dir-modal-title"
+          className="p-5 space-y-4"
+        >
+          <h3 id="change-dir-modal-title" className="text-sm font-bold text-[var(--text-primary)]">
+            Change Relationship Direction?
+          </h3>
 
             <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
               Current direction: <strong>{personDetail.direction === 'i_owe_them' ? 'I owe them' : 'They owe me'}</strong>.
@@ -1384,17 +1411,22 @@ export function PeoplePage({ userId, onRefreshShell }: PeoplePageProps) {
                 Confirm Direction Change
               </button>
             </div>
-          </div>
-        </div>
+        </ModalDialog>
       )}
 
       {/* ─── ARCHIVE CONFIRMATION MODAL ─── */}
-      {isArchiveConfirmOpen && personDetail && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/60 backdrop-blur-2xs">
-          <div className="w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-5 space-y-4 shadow-xl">
-            <h3 className="text-sm font-bold text-[var(--text-primary)]">
-              {personDetail.is_archived ? `Restore ${personDetail.name}?` : `Archive ${personDetail.name}?`}
-            </h3>
+      {personDetail && (
+        <ModalDialog
+          isOpen={isArchiveConfirmOpen}
+          onClose={() => setIsArchiveConfirmOpen(false)}
+          variant="dialog"
+          size="md"
+          ariaLabelledBy="archive-person-modal-title"
+          className="p-5 space-y-4"
+        >
+          <h3 id="archive-person-modal-title" className="text-sm font-bold text-[var(--text-primary)]">
+            {personDetail.is_archived ? `Restore ${personDetail.name}?` : `Archive ${personDetail.name}?`}
+          </h3>
 
             <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
               {personDetail.is_archived
@@ -1420,8 +1452,7 @@ export function PeoplePage({ userId, onRefreshShell }: PeoplePageProps) {
                 {personDetail.is_archived ? 'Confirm Restore' : 'Confirm Archive'}
               </button>
             </div>
-          </div>
-        </div>
+        </ModalDialog>
       )}
     </div>
   );

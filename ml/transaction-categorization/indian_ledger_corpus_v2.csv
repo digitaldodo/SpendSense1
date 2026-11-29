@@ -1,0 +1,163 @@
+date,narration,type,method,amount,category,necessity,source,cohort
+2026-06-01,NEFT-CR-INFOSYS TECHNOLOGIES-MONTHLY SALARY,income,online,95000,salary,,synthetic_indian_upi,standard
+2026-06-01,UPI/DR/610293847512/BLINKIT GROCERY/YESB/blinkit@yesbank,expense,upi,485,groceries,essential,synthetic_indian_upi,standard
+2026-06-02,NEFT-DR-SURESH KUMAR LANDLORD HOUSE RENT JUNE,expense,online,18500,housing_rent,essential,synthetic_indian_upi,standard
+2026-06-02,UPI/DR/610255667788/SWIGGY FOOD DELIVERY/ICIC/swiggy@icici,expense,upi,345,food_dining,optional,synthetic_indian_upi,standard
+2026-06-03,UPI-ZEPTO DAILY-zepto.payu@hdfcbank-ORDER,expense,upi,320,groceries,essential,synthetic_indian_upi,standard
+2026-06-03,UPI/DR/610344556677/UBER INDIA SYSTEMS/uber@axisbank,expense,upi,248,transport,essential,verified_merchant_reference,standard
+2026-06-04,UPI-ZOMATO ONLINE-zomato@hdfcbank-LUNCH,expense,upi,290,food_dining,optional,synthetic_indian_upi,standard
+2026-06-05,AUTOPAY NETFLIX COM INDIA SUBSCRIPTION,expense,online,649,entertainment,optional,verified_merchant_reference,standard
+2026-06-05,BIL/INFT/88123456/BESCOM ELECTRICITY BILL ONLINE,expense,online,1850,utilities,essential,verified_merchant_reference,standard
+2026-06-05,NACH-DR-HDFC BANK HOME LOAN EMI INSTALLMENT,expense,online,28400,emi_loan,essential,verified_merchant_reference,standard
+2026-06-05,UPI-PRESTIGE RWA SOCIETY MAINTENANCE CHARGE,expense,upi,3200,housing_rent,essential,synthetic_indian_upi,standard
+2026-06-05,UPI-R S DAIRY-9811234560@paytm-MILK,expense,upi,180,groceries,essential,synthetic_indian_upi,standard
+2026-06-06,POS 5123XXXXXXXX9911 STARBUCKS COFFEE MUMBAI,expense,online,460,food_dining,optional,verified_merchant_reference,standard
+2026-06-07,POS 4321XXXXXXXX1122 BIGBASKET RETAIL BANGALORE,expense,online,1640,groceries,essential,verified_merchant_reference,standard
+2026-06-07,UPI-APOLLO PHARMACY-apollo@okaxis-MEDICINES,expense,upi,640,healthcare,essential,verified_merchant_reference,standard
+2026-06-08,UPI-AMAZON INDIA PAY-amazon@apl-RETAIL ORDER,expense,upi,1499,shopping,optional,verified_merchant_reference,standard
+2026-06-08,UPI-DOMINOS PIZZA INDIA-dominos@apl,expense,upi,599,food_dining,optional,verified_merchant_reference,standard
+2026-06-09,UPI-OLA CABS TRIP RIDE-ola@okicici,expense,upi,195,transport,essential,verified_merchant_reference,standard
+2026-06-09,UPI/P2M/610988776655/DMART AVENUE SUPERM/HDFC,expense,upi,2250,groceries,essential,verified_merchant_reference,standard
+2026-06-10,ACH-DR-BAJAJ FINANCE CONSUMER LOAN EMI AUTO,expense,online,4200,emi_loan,essential,verified_merchant_reference,standard
+2026-06-10,UPI-AIRTEL FIBER BROADBAND BILL-airtel@hdfcbank,expense,upi,943,utilities,essential,verified_merchant_reference,standard
+2026-06-11,NEFT-DPS PUBLIC SCHOOL QUARTERLY TUITION FEE,expense,online,24500,education,essential,verified_merchant_reference,standard
+2026-06-11,UPI-MOTHER DAIRY BOOTH-motherdairy@okaxis,expense,upi,124,groceries,essential,hinglish_narration,standard
+2026-06-12,UPI-CHAAYOS TEA CAFE-chaayos@axl,expense,upi,215,food_dining,optional,synthetic_indian_upi,standard
+2026-06-13,UPI-SPOTIFY INDIA MONTHLY STREAMING-spotify@icici,expense,upi,119,entertainment,optional,verified_merchant_reference,standard
+2026-06-14,UPI/DR/611423901234/SHARMA KIRANA STORE/SBIN/sabzi,expense,upi,390,groceries,essential,hinglish_narration,standard
+2026-06-15,UPI-JIO RECHARGE PREPAID-jio@icici,expense,upi,299,utilities,essential,synthetic_indian_upi,standard
+2026-06-15,UPI-ZERODHA COIN MUTUAL FUND SIP BROKING,expense,upi,10000,investments,essential,verified_merchant_reference,standard
+2026-06-16,POS 4111XXXXXXXX3344 INDIAN OIL PETROL PUMP FUEL,expense,online,1500,transport,essential,verified_merchant_reference,standard
+2026-06-16,UPI-LAKME SALON HAIRCUT GROOMING-lakme@icici,expense,upi,750,personal_care,optional,synthetic_indian_upi,standard
+2026-06-17,ECOM FLIPKART INTERNET PVT LTD MARKETPLACE,expense,online,2199,shopping,optional,verified_merchant_reference,standard
+2026-06-18,NEFT-CR-ACME CLIENT DESIGN CONSULTING FREELANCE,income,online,25000,freelance,,synthetic_indian_upi,standard
+2026-06-18,UPI-COUNTRY DELIGHT MILK SUBSCRIPTION-cd@ybl,expense,upi,550,groceries,essential,synthetic_indian_upi,standard
+2026-06-19,POS INDIGO AIRLINES 6E BOOKING INTERGLOBE AVIATION,expense,online,6850,travel,optional,verified_merchant_reference,standard
+2026-06-20,IMPS/P2A/SELF TRANSFER OWN SBI SAVINGS ACCOUNT,expense,online,15000,transfer,,synthetic_indian_upi,standard
+2026-06-20,UPI-BIKANERVALA SWEETS RESTAURANT DINNER,expense,upi,780,food_dining,optional,synthetic_indian_upi,standard
+2026-06-21,UPI-TATA 1MG HEALTHCARE DIAGNOSTICS LAB,expense,upi,1299,healthcare,essential,verified_merchant_reference,standard
+2026-06-22,NACH-MSEDCL MAHARASHTRA ELECTRICITY BOARD,expense,online,2410,utilities,essential,verified_merchant_reference,standard
+2026-06-24,UPI-BOOKMYSHOW MOVIE CINEMA TICKETS-bms@hdfcbank,expense,upi,760,entertainment,optional,verified_merchant_reference,standard
+2026-06-25,UPI-DMRC METRO CARD SMART RECHARGE DELHI,expense,upi,500,transport,essential,verified_merchant_reference,standard
+2026-06-26,UPI/CR/612611223344/AMAZON ORDER CANCELLED REFUND,income,upi,1499,refund,,synthetic_indian_upi,standard
+2026-06-27,IRCTC RAIL CONNECT E-TICKET BOOKING CONVENIENCE,expense,online,1420,travel,essential,verified_merchant_reference,standard
+2026-06-28,UPI-MYNTRA DESIGNS APPAREL CLOTHING-myntra@okicici,expense,upi,1790,shopping,optional,verified_merchant_reference,standard
+2026-06-29,ACH-CR-TCS EQUITY DIVIDEND PAYOUT CREDIT,income,online,3200,investments,,synthetic_indian_upi,standard
+2026-06-29,UPI-COURSERA ONLINE COURSE CERTIFICATION-coursera@okaxis,expense,upi,3299,education,essential,verified_merchant_reference,standard
+2026-06-30,ACH-CR-TCS EMPLOYER PAYROLL SALARY JUNE,income,online,95000,salary,,synthetic_indian_upi,standard
+2026-07-01,QUARTERLY SAVINGS ACCOUNT INTEREST CREDITED BY HDFC,income,online,1450,other_income,,synthetic_indian_upi,standard
+2026-07-02,IMPS/P2A/FLAT RENT LANDLORD JULY TRANSFER,expense,online,18500,housing_rent,essential,synthetic_indian_upi,standard
+2026-07-02,UPI-JIOMART GROCERIES ORDER-jiomart@icici,expense,upi,1120,groceries,essential,synthetic_indian_upi,standard
+2026-07-03,POS DR LAL PATHLABS BLOOD TEST DIAGNOSTIC,expense,online,1850,healthcare,essential,verified_merchant_reference,standard
+2026-07-04,POS 4111XXXXXXXX8822 HALDIRAMS FOOD COURT,expense,online,540,food_dining,optional,verified_merchant_reference,standard
+2026-07-05,NACH-SBI CAR LOAN REPAYMENT EMI,expense,online,14600,emi_loan,essential,verified_merchant_reference,standard
+2026-07-06,BIL/BBPS/INDANE LPG CYLINDER GAS REFILL BOOKING,expense,online,903,utilities,essential,hinglish_narration,standard
+2026-07-07,UPI-URBAN COMPANY SALON SPA SERVICE HOME,expense,upi,1350,personal_care,luxury,synthetic_indian_upi,standard
+2026-07-08,UPI-RAPIDO BIKE TAXI AUTO RIDE-rapido@ybl,expense,upi,85,transport,essential,synthetic_indian_upi,standard
+2026-07-09,UPI-NO BROKER RENT PAY APARTMENT LEASE,expense,upi,22000,housing_rent,essential,verified_merchant_reference,standard
+2026-07-10,POS DECATHLON SPORTS INDIA RUNNING GEAR,expense,online,2899,shopping,optional,verified_merchant_reference,standard
+2026-07-11,POS PVR INOX MULTIPLEX MOVIE THEATRE POPCORN,expense,online,1120,entertainment,optional,verified_merchant_reference,standard
+2026-07-12,UPI-INDRAPRASTHA GAS IGL PIPED GAS BILL,expense,upi,1180,utilities,essential,verified_merchant_reference,standard
+2026-07-14,MAKEMYTRIP INDIA HOTEL AND HOLIDAY BOOKING,expense,online,7900,travel,optional,verified_merchant_reference,standard
+2026-07-15,DMART READY MONTHLY RATION VEGETABLES OIL,expense,online,3100,groceries,essential,hinglish_narration,standard
+2026-07-15,NACH-GROWW NIFTY 50 MUTUAL FUND SIP DEBIT,expense,online,5000,investments,essential,verified_merchant_reference,standard
+2026-07-17,POS ALLEN CAREER COACHING TUITION BOOKS,expense,online,12000,education,essential,verified_merchant_reference,standard
+2026-07-18,NHAI NETC FASTAG HIGHWAY TOLL RECHARGE,expense,online,600,transport,essential,verified_merchant_reference,standard
+2026-07-19,UPI-CHAI POINT CAFE SNACKS OFFICE KHANA,expense,upi,165,food_dining,optional,hinglish_narration,standard
+2026-07-20,NEFT-OWN ACCOUNT TRANSFER ICICI TO KOTAK,expense,online,20000,transfer,,synthetic_indian_upi,standard
+2026-07-21,POS FORTIS HOSPITAL OUTPATIENT DOCTOR CONSULT,expense,online,1500,healthcare,essential,verified_merchant_reference,standard
+2026-07-22,IMPS-UPWORK SOFTWARE CONTRACT RETAINER PAYOUT,income,online,34000,freelance,,synthetic_indian_upi,standard
+2026-07-23,UPI-CULT FIT GYM FITNESS MEMBERSHIP RENEWAL,expense,upi,2200,personal_care,optional,synthetic_indian_upi,standard
+2026-07-24,POS CROMA ELECTRONICS STORE GADGET ACCESSORY,expense,online,4990,shopping,optional,verified_merchant_reference,standard
+2026-07-26,GOOGLE PLAY YOUTUBE PREMIUM SUBSCRIPTION,expense,online,149,entertainment,optional,synthetic_indian_upi,standard
+2026-07-27,TRANSACTION REVERSED FAILED UPI DEBIT CHARGEBACK,income,upi,640,refund,,synthetic_indian_upi,standard
+2026-07-28,UPI-ACT FIBERNET BROADBAND INTERNET RENEWAL,expense,upi,1060,utilities,essential,synthetic_indian_upi,standard
+2026-07-29,UPI-REDBUS TICKETING BUS TRAVEL-redbus@ibibo,expense,upi,950,travel,optional,synthetic_indian_upi,standard
+2026-07-31,NEFT CREDIT PAYROLL SALARY STIPEND JULY,income,online,95000,salary,,synthetic_indian_upi,standard
+2026-08-02,UPI-MAKAN KIRAYA MONTHLY RENT OWNER ACCOUNT,expense,upi,16000,housing_rent,essential,hinglish_narration,standard
+2026-08-03,UPI-DMART GIFT HAMPER CHOCOLATES DRY FRUITS BULK,expense,upi,6800,groceries,optional,synthetic_indian_upi,standard
+2026-08-05,ECS-ICICI PERSONAL LOAN INSTALLMENT EMI,expense,online,9500,emi_loan,essential,synthetic_indian_upi,standard
+2026-08-05,POS HPCL SERVICE STATION PETROL DIESEL,expense,online,2100,transport,essential,verified_merchant_reference,standard
+2026-08-06,UPI-MEDPLUS PHARMACY MEDICAL STORE DAWA,expense,upi,410,healthcare,essential,hinglish_narration,standard
+2026-08-08,POS WASABI TAJ MAHAL PALACE FINE DINING MUMBAI,expense,online,11500,food_dining,luxury,verified_merchant_reference,standard
+2026-08-09,UPI-UDEMY TECHNICAL SKILL LEARNING COURSE,expense,upi,549,education,optional,verified_merchant_reference,standard
+2026-08-10,UPI-GPAY SCRATCH CARD CASHBACK REWARD CREDIT,income,upi,75,other_income,,synthetic_indian_upi,standard
+2026-08-11,BBPS TNEB TAMIL NADU POWER BIJLI BILL,expense,online,1620,utilities,essential,hinglish_narration,standard
+2026-08-12,POS NYKAA BEAUTY SKINCARE STORE MUMBAI,expense,online,1650,personal_care,optional,verified_merchant_reference,standard
+2026-08-14,POS TAJ FORT AGUADA RESORT GOA LUXURY STAY,expense,online,32500,travel,luxury,verified_merchant_reference,standard
+2026-08-15,POS TANISHQ TITAN COMPANY GOLD JEWELLERY LUXURY,expense,online,45000,shopping,luxury,verified_merchant_reference,standard
+2026-08-18,POS PLAYSTATION NETWORK DIGITAL GAMING CONCERT PASS,expense,online,3999,entertainment,luxury,synthetic_indian_upi,standard
+2026-08-19,UPI-GUPTA TIFFIN MESS MONTHLY LUNCH SUBSCRIPTION,expense,upi,2800,food_dining,essential,hinglish_narration,standard
+2026-08-20,ATM CASH WDL SELF WITHDRAWAL MUMBAI BRANCH,expense,cash,5000,transfer,,synthetic_indian_upi,standard
+2026-08-21,POS LOUIS VUITTON LUXURY BOUTIQUE HANDBAG,expense,online,89000,shopping,luxury,verified_merchant_reference,standard
+2026-08-22,UPI-URBAN CLAP DEEP CLEANING PAINTING HOUSING REPAIR,expense,upi,2400,housing_rent,essential,synthetic_indian_upi,standard
+2026-08-24,NEFT INVOICE SETTLEMENT FREELANCE ADVISORY,income,online,18000,freelance,,synthetic_indian_upi,standard
+2026-08-25,UPI-BENGALURU BMTC BUS METRO DAILY PASS,expense,upi,1100,transport,essential,synthetic_indian_upi,standard
+2026-08-26,UNIVERSITY EXAMINATION FEES SEMESTER REGISTRATION,expense,online,4500,education,essential,synthetic_indian_upi,standard
+2026-08-27,UPI-PHARMEASY ORDER PRESCRIPTION CLINIC,expense,upi,920,healthcare,essential,verified_merchant_reference,standard
+2026-08-28,IRCTC CANCELLATION REFUND CREDIT ADJUSTMENT,income,online,1240,refund,,synthetic_indian_upi,standard
+2026-08-29,POS AIR INDIA FLIGHT TICKET RETURN TRIP,expense,online,8400,travel,optional,verified_merchant_reference,standard
+2026-08-31,SALARY CREDIT WIPRO LTD AUG PAYROLL,income,online,95000,salary,,synthetic_indian_upi,standard
+2026-09-01,UPI-KAYA SKIN CARE CLINIC LUXURY FACIAL,expense,upi,5400,personal_care,luxury,synthetic_indian_upi,standard
+2026-09-02,UPI-MEESHO ORDER HOUSEHOLD RETAIL-meesho@axl,expense,upi,649,shopping,optional,synthetic_indian_upi,standard
+2026-09-21,UPI-ZEPTO MARKETPLACE-zepto@ybl-DAILY BREAD MILK,expense,upi,260,groceries,essential,synthetic_indian_upi,standard
+2026-09-22,UPI-SWIGGY CAFE RESTAURANT-swiggy@hdfcbank,expense,upi,420,food_dining,optional,synthetic_indian_upi,standard
+2026-09-23,BIL/BBPS/BSES RAJDHANI POWER ELECTRICITY BILL,expense,online,2120,utilities,essential,verified_merchant_reference,standard
+2026-09-24,NEFT-HOUSE RENT LANDLORD SEPTEMBER TRANSFER,expense,online,18500,housing_rent,essential,synthetic_indian_upi,standard
+2026-09-25,UPI-UBER AUTOS DAILY COMMUTE-uber@axisbank,expense,upi,175,transport,essential,verified_merchant_reference,standard
+2026-09-26,POS APOLLO CLINIC HEALTHCARE MEDICINES,expense,online,890,healthcare,essential,verified_merchant_reference,standard
+2026-09-27,ECOM AMAZON INDIA SELLER PURCHASE HEADPHONES,expense,online,2499,shopping,optional,verified_merchant_reference,standard
+2026-09-28,UPI-SPOTIFY PREMIUM ENTERTAINMENT SUBSCRIPTION,expense,upi,119,entertainment,optional,verified_merchant_reference,standard
+2026-09-29,UPI-BYJUS EDUCATION EXAM COACHING FEE,expense,upi,4999,education,essential,synthetic_indian_upi,standard
+2026-09-30,NEFT-CR-INFOSYS SALARY CREDIT SEPTEMBER,income,online,95000,salary,,synthetic_indian_upi,standard
+2026-10-02,NACH-HDFC BANK HOME LOAN EMI OCTOBER,expense,online,28400,emi_loan,essential,verified_merchant_reference,standard
+2026-10-04,POS MAKEMYTRIP FLIGHT BOOKING CHENNAI,expense,online,5600,travel,optional,verified_merchant_reference,standard
+2026-10-06,UPI-LAKME BEAUTY PARLOUR PERSONAL GROOMING,expense,upi,980,personal_care,optional,synthetic_indian_upi,standard
+2026-10-08,IMPS CLIENT FREELANCE SOFTWARE CONSULTING INCOME,income,online,22000,freelance,,synthetic_indian_upi,standard
+2026-10-10,UPI-ZERODHA SIP MUTUAL FUND INVESTMENT,expense,upi,10000,investments,essential,verified_merchant_reference,standard
+2026-10-12,SAVINGS ACCOUNT INTEREST CREDITED QUARTER,income,online,1480,other_income,,synthetic_indian_upi,standard
+2026-10-13,IMPS OWN ACCOUNT SELF TRANSFER TO SAVINGS,expense,online,12000,transfer,,synthetic_indian_upi,standard
+2026-10-14,UPI/CR/REVERSAL FLIPKART ORDER REFUND,income,upi,2199,refund,,synthetic_indian_upi,standard
+2026-10-15,POS OBEROI LUXURY HOTEL FINE DINING MUMBAI,expense,online,14200,food_dining,luxury,verified_merchant_reference,standard
+2026-10-16,UPI/DR/628910293841/BIGBASKET DAILY EGGS MILK/ICIC,expense,upi,410,groceries,essential,synthetic_indian_upi,standard
+2026-10-17,UPI-BLINKIT VEGETABLES KIRANA-blinkit.payu@axisbank,expense,upi,530,groceries,essential,synthetic_indian_upi,standard
+2026-10-18,UPI-SWIGGY DINNER ORDER-swiggy@axisbank,expense,upi,385,food_dining,optional,synthetic_indian_upi,standard
+2026-10-19,POS BARBEQUE NATION DINING BUFFET,expense,online,2150,food_dining,optional,verified_merchant_reference,standard
+2026-10-20,UPI-JIOFIBER BROADBAND INTERNET MONTHLY BILL,expense,upi,1178,utilities,essential,verified_merchant_reference,standard
+2026-10-21,BBPS TATA POWER MUMBAI ELECTRICITY BILL,expense,online,2640,utilities,essential,verified_merchant_reference,standard
+2026-10-22,UPI-FLAT RENT LANDLORD SOCIETY OCTOBER,expense,upi,18500,housing_rent,essential,synthetic_indian_upi,standard
+2026-10-23,UPI-BPCL FUEL PETROL STATION-bpcl@oksbi,expense,upi,1800,transport,essential,verified_merchant_reference,standard
+2026-10-24,POS CLEARTRIP INDIGO FLIGHT PUNE DELHI,expense,online,6100,travel,optional,verified_merchant_reference,standard
+2026-10-25,UPI-APOLLO PHARMACY TABLETS MEDICINES,expense,upi,745,healthcare,essential,verified_merchant_reference,standard
+2026-10-26,POS AJIO FASHION RETAIL JACKET SHOPPING,expense,online,2999,shopping,optional,verified_merchant_reference,standard
+2026-10-27,UPI-BOOKMYSHOW PVR CINEMA IMAX TICKETS,expense,upi,1350,entertainment,optional,verified_merchant_reference,standard
+2026-10-28,UPI-UNACADEMY COACHING TUITION SUBSCRIPTION,expense,upi,6500,education,essential,verified_merchant_reference,standard
+2026-10-29,NACH-BAJAJ FINANCE MONTHLY LOAN EMI,expense,online,4200,emi_loan,essential,verified_merchant_reference,standard
+2026-10-30,POS KALYAN JEWELLERS DIAMOND LUXURY NECKLACE,expense,online,62000,shopping,luxury,verified_merchant_reference,standard
+2026-10-31,NEFT-CR-INFOSYS MONTHLY SALARY PAYROLL OCT,income,online,95000,salary,,synthetic_indian_upi,standard
+2026-11-01,UPI-URBAN COMPANY HOME GROOMING SALON SERVICE,expense,upi,1099,personal_care,optional,synthetic_indian_upi,standard
+2026-11-02,IMPS FREELANCE WEB CONSULTING INVOICE PAYOUT,income,online,27500,freelance,,synthetic_indian_upi,standard
+2026-11-03,UPI-GROWW EQUITY MUTUAL FUND SIP,expense,upi,5000,investments,essential,verified_merchant_reference,standard
+2026-11-04,NEFT REWARD INTEREST CREDITED BY BANK,income,online,1520,other_income,,synthetic_indian_upi,standard
+2026-11-05,IMPS SELF TRANSFER TO OWN SAVINGS ACCOUNT,expense,online,10000,transfer,,synthetic_indian_upi,standard
+2026-11-06,UPI CREDIT REFUND FOR REVERSED ORDER,income,upi,980,refund,,synthetic_indian_upi,standard
+2026-11-08,UPI/DR/631298765412/NATURE BASKET ORGANIC SUPERMARKET/HDFC,expense,upi,1480,groceries,essential,hinglish_narration,unseen_test
+2026-11-09,UPI-TAZA DUDH BHANDAR SABZI MANDI-dudh@okicici,expense,upi,240,groceries,essential,hinglish_narration,unseen_test
+2026-11-10,UPI-EATFIT DAILY MEAL RESTAURANT-eatfit@ybl,expense,upi,275,food_dining,optional,synthetic_indian_upi,unseen_test
+2026-11-11,POS THIRD WAVE COFFEE ROASTERS CAFE BANGALORE,expense,online,360,food_dining,optional,verified_merchant_reference,unseen_test
+2026-11-12,BBPS ADANI ELECTRICITY MUMBAI POWER BILL,expense,online,2310,utilities,essential,verified_merchant_reference,unseen_test
+2026-11-13,UPI-MAHANAGAR GAS MGL PNG BIJLI PANI BILL,expense,upi,860,utilities,essential,hinglish_narration,unseen_test
+2026-11-14,UPI-NAMMA YATRI AUTO FARE METRO COMMUTE,expense,upi,135,transport,essential,synthetic_indian_upi,unseen_test
+2026-11-15,UPI-PHARMEASY MEDS WELLNESS CLINIC-dawai@axl,expense,upi,790,healthcare,essential,hinglish_narration,unseen_test
+2026-11-16,ECOM TATA CLIQ FASHION APPAREL RETAIL,expense,online,2390,shopping,optional,verified_merchant_reference,unseen_test
+2026-11-17,UPI-SONY LIV ANNUAL STREAMING SUBSCRIPTION,expense,upi,999,entertainment,optional,verified_merchant_reference,unseen_test
+2026-11-18,NEFT-CR-CAPGEMINI INDIA MONTHLY PAYROLL,income,online,88000,salary,,synthetic_indian_upi,unseen_test
+2026-11-19,NACH-AXIS BANK AUTO LOAN EMI INSTALLMENT,expense,online,12800,emi_loan,essential,synthetic_indian_upi,unseen_test
+2026-11-21,UPI/DR/632510293841/RAHUL SHARMA/SBIN/rahul99@oksbi,expense,upi,2500,ABSTAIN,,ambiguous_holdout,ambiguous_holdout
+2026-11-22,UPI-PRIYA VERMA-priya.v@ybl-PAYMENT,expense,upi,850,ABSTAIN,,ambiguous_holdout,ambiguous_holdout
+2026-11-23,UPI/DR/632744112233/SHREE SAI ENTERPRISES/HDFC,expense,upi,1400,ABSTAIN,,ambiguous_holdout,ambiguous_holdout
+2026-11-24,POS 4921XXXXXXXX0042 MERCHANT TERMINAL MUMBAI IN,expense,online,3200,ABSTAIN,,ambiguous_holdout,ambiguous_holdout
+2026-11-25,UPI-AMIT TRADERS-amit1989@axl,expense,upi,1950,ABSTAIN,,ambiguous_holdout,ambiguous_holdout
+2026-11-26,IMPS/P2A/7712349901/ANITA SINGH,income,online,6000,ABSTAIN,,ambiguous_holdout,ambiguous_holdout
+2026-11-27,UPI-BHARAT PE MERCHANT QR 982100,expense,upi,480,ABSTAIN,,ambiguous_holdout,ambiguous_holdout
+2026-11-28,POS PAYU AGGREGATOR CHECKOUT TRANSACTION,expense,online,2100,ABSTAIN,,ambiguous_holdout,ambiguous_holdout

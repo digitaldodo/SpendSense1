@@ -1,0 +1,189 @@
+{
+  "source": "https://huggingface.co/datasets/Sumeetgpt/indian-transaction-categorization-synthetic",
+  "license": "MIT",
+  "personal_data_uploaded": false,
+  "total_raw_rows": 970,
+  "raw_categories_count": 21,
+  "exact_duplicate_rows": 112,
+  "unique_exact_rows": 858,
+  "included_primary_raw": 630,
+  "included_primary_dedup": 566,
+  "excluded_raw": 340,
+  "internal_exact_norm_overlap": 0,
+  "internal_template_overlap": 0,
+  "group_split_merchant_overlap": 0,
+  "holdout_dedup_included_count": 350,
+  "adapt_dedup_included_count": 216,
+  "category_distribution_raw": {
+    "Groceries": 45,
+    "Eating Out": 45,
+    "Loan Payment": 45,
+    "Rent & Mortgage": 45,
+    "ATM & Cash": 45,
+    "Education": 45,
+    "Personal Care": 45,
+    "Medicine & Pharmacy": 45,
+    "Income & Deposits": 70,
+    "Transportation & Gas": 45,
+    "Shopping & Clothing": 45,
+    "Insurance": 45,
+    "Internal Transfer": 45,
+    "Kids Activities": 45,
+    "Investments & Savings Transfer": 45,
+    "Travel": 45,
+    "Fees & Interest": 45,
+    "Entertainment & Subscriptions": 45,
+    "Utilities": 45,
+    "Salary": 45,
+    "Hospital & Medical": 45
+  },
+  "mapping_table": {
+    "Groceries": {
+      "canonical": "groceries",
+      "seeded": "Food & Dining",
+      "type": "expense",
+      "included_primary": true,
+      "reason": "Direct groceries match"
+    },
+    "Eating Out": {
+      "canonical": "food_dining",
+      "seeded": "Food & Dining",
+      "type": "expense",
+      "included_primary": true,
+      "reason": "Direct restaurant/food delivery match"
+    },
+    "Shopping & Clothing": {
+      "canonical": "shopping",
+      "seeded": "Shopping",
+      "type": "expense",
+      "included_primary": true,
+      "reason": "Direct retail shopping match"
+    },
+    "Utilities": {
+      "canonical": "utilities",
+      "seeded": "Utilities",
+      "type": "expense",
+      "included_primary": true,
+      "reason": "Direct utilities/telecom/power match"
+    },
+    "Rent & Mortgage": {
+      "canonical": "housing_rent",
+      "seeded": "Housing",
+      "type": "expense",
+      "included_primary": true,
+      "reason": "Direct housing/rent/society match"
+    },
+    "Transportation & Gas": {
+      "canonical": "transport",
+      "seeded": "Transport",
+      "type": "expense",
+      "included_primary": true,
+      "reason": "Direct transport/fuel match (note: includes synthetic 'IRCTC for a ride')"
+    },
+    "Travel": {
+      "canonical": "travel",
+      "seeded": "Travel",
+      "type": "expense",
+      "included_primary": true,
+      "reason": "Direct airlines/hotels/intercity travel match"
+    },
+    "Education": {
+      "canonical": "education",
+      "seeded": "Education",
+      "type": "expense",
+      "included_primary": true,
+      "reason": "Direct school/course/edtech match"
+    },
+    "Loan Payment": {
+      "canonical": "emi_loan",
+      "seeded": "Other Expense",
+      "type": "expense",
+      "included_primary": true,
+      "reason": "Maps to canonical emi_loan and seeded Other Expense"
+    },
+    "Hospital & Medical": {
+      "canonical": "healthcare",
+      "seeded": "Healthcare",
+      "type": "expense",
+      "included_primary": true,
+      "reason": "Fine-to-coarse healthcare merge (2-to-1 lossless semantic roll-up)"
+    },
+    "Medicine & Pharmacy": {
+      "canonical": "healthcare",
+      "seeded": "Healthcare",
+      "type": "expense",
+      "included_primary": true,
+      "reason": "Fine-to-coarse healthcare merge (2-to-1 lossless semantic roll-up)"
+    },
+    "Entertainment & Subscriptions": {
+      "canonical": "entertainment",
+      "seeded": "Entertainment",
+      "type": "expense",
+      "included_primary": true,
+      "reason": "Direct OTT/cinema/entertainment match"
+    },
+    "Personal Care": {
+      "canonical": "personal_care",
+      "seeded": "Personal Care",
+      "type": "expense",
+      "included_primary": true,
+      "reason": "Direct salon/fitness/grooming match"
+    },
+    "Salary": {
+      "canonical": "salary",
+      "seeded": "Salary",
+      "type": "income",
+      "included_primary": true,
+      "reason": "Direct salary credit match"
+    },
+    "Internal Transfer": {
+      "canonical": "transfer",
+      "seeded": null,
+      "type": "expense",
+      "included_primary": false,
+      "reason": "Canonical 'transfer' exists (internal/non-expense), but seeded default categories exclude Transfer (evaluated separately on abstention/transfer track)"
+    },
+    "ATM & Cash": {
+      "canonical": null,
+      "seeded": null,
+      "type": "expense",
+      "included_primary": false,
+      "reason": "Cash withdrawal has no separate default category in SpendSense taxonomy; excluding avoids corrupting expense categories"
+    },
+    "Fees & Interest": {
+      "canonical": null,
+      "seeded": null,
+      "type": "expense",
+      "included_primary": false,
+      "reason": "Bank fees/penalties/GST charges lack a dedicated canonical category"
+    },
+    "Insurance": {
+      "canonical": null,
+      "seeded": null,
+      "type": "expense",
+      "included_primary": false,
+      "reason": "Insurance premiums lack a dedicated canonical category in SpendSense v2"
+    },
+    "Investments & Savings Transfer": {
+      "canonical": null,
+      "seeded": null,
+      "type": "expense",
+      "included_primary": false,
+      "reason": "Contains outgoing mutual fund/SIP/NPS/demat debits whereas SpendSense seeded 'Investments' is income-typed; reported separately to expose directional ontology gap"
+    },
+    "Kids Activities": {
+      "canonical": null,
+      "seeded": null,
+      "type": "expense",
+      "included_primary": false,
+      "reason": "Splits across Education (Kumon/EuroKids school) and Entertainment/Care"
+    },
+    "Income & Deposits": {
+      "canonical": null,
+      "seeded": null,
+      "type": "income",
+      "included_primary": false,
+      "reason": "Mixed bucket combining Rental Income, Freelance, Cashback Refund, Dividend Credit, and Sold Items across 4 distinct SpendSense income classes"
+    }
+  }
+}

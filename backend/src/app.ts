@@ -17,6 +17,8 @@ import type { IBalanceService } from './modules/balances/balance.service.js';
 import { documentsRoutes } from './modules/documents/documents.routes.js';
 import type { IDocumentsService } from './modules/documents/documents.service.js';
 import { adminRoutes, type AdminRoutesOptions } from './modules/admin/admin.routes.js';
+import { merchantRulesRoutes } from './modules/merchant-rules/merchant-rules.routes.js';
+import type { IMerchantRulesService } from './modules/merchant-rules/merchant-rules.service.js';
 
 /**
  * Fastify application factory function.
@@ -31,7 +33,8 @@ export async function buildApp(
   customDashboardService?: IDashboardService,
   customBalanceService?: IBalanceService,
   customDocumentsService?: IDocumentsService,
-  customAdminOptions?: Partial<AdminRoutesOptions>
+  customAdminOptions?: Partial<AdminRoutesOptions>,
+  customMerchantRulesService?: IMerchantRulesService,
 ): Promise<FastifyInstance> {
   const config: AppConfig = {
     ...loadConfig(),
@@ -76,6 +79,10 @@ export async function buildApp(
   await app.register(adminRoutes, {
     config,
     ...customAdminOptions,
+  });
+  await app.register(merchantRulesRoutes, {
+    config,
+    service: customMerchantRulesService,
   });
   return app;
 }

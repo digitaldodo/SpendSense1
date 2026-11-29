@@ -1,0 +1,110 @@
+{
+  "generated_at_utc": "2026-11-29T10:07:48.166875Z",
+  "privacy_and_domain_policy": {
+    "private_user_data_present": false,
+    "strictly_separate_tracks": [
+      "A_internal",
+      "B_indian_synthetic",
+      "C_moneydata_uk_real_anonymised",
+      "D_agami_indian_business_statements"
+    ],
+    "moneydata_synthetic": false,
+    "moneydata_real_anonymised_external": true
+  },
+  "datasets": {
+    "track_a_internal": {
+      "files": {
+        "indian_ledger_corpus_v2.csv": {
+          "path": "data\\internal\\indian_ledger_corpus_v2.csv",
+          "bytes": 20289,
+          "sha256": "de81b052f9f2166f8d773ae487237e7257988e0afd4b434874c6d5aa15f8f888"
+        },
+        "benchmark_dataset.csv": {
+          "path": "data\\internal\\benchmark_dataset.csv",
+          "bytes": 3716,
+          "sha256": "8f6bc1137fde9babbfd713a3c7a9bff2faf7131c653dfe50c6a50bdc6203cda9"
+        },
+        "personalization_episodes_v1.csv": {
+          "path": "data\\internal\\personalization_episodes_v1.csv",
+          "bytes": 1451,
+          "sha256": "6ff8716adaaa8378408f7a3a2b2a7921e0d3fb031074922a90ad89084ee8022e"
+        }
+      },
+      "corpus_rows": 162,
+      "unique_norm_narrations": 162,
+      "exact_norm_duplicates": 0,
+      "unique_templates": 162,
+      "train_test_exact_overlap": 0,
+      "train_test_merchant_group_overlap": [],
+      "license": "Internal repository benchmark",
+      "personal_data_uploaded": false
+    },
+    "track_b_indian_synthetic": {
+      "repo": "Sumeetgpt/indian-transaction-categorization-synthetic",
+      "url": "https://huggingface.co/datasets/Sumeetgpt/indian-transaction-categorization-synthetic",
+      "license": "MIT",
+      "personal_data_uploaded": false,
+      "raw_csv_sha256": "b05043a303e4e5ef83d0140c884d9dffd15cac8dddab084a31d3a5a9d3abf589",
+      "raw_csv_bytes": 51884,
+      "rows": 970,
+      "unique_exact": 858,
+      "raw_categories": 21,
+      "included_primary_dedup": 566
+    },
+    "track_c_moneydata_uk": {
+      "title": "MoneyVis: Open Bank Transaction Data for Visualization and Beyond",
+      "doi": "https://doi.org/10.2312/evs.20231052",
+      "license": "CC BY 4.0",
+      "real_anonymised_external": true,
+      "personal_data_uploaded": false,
+      "xlsx_sha256": "716eaf9ad4a3cf60dc9c9c8a20ed9a917c545a1b5f139f40ed91d2104faa3ff7",
+      "xlsx_bytes": 507389,
+      "raw_csv_sha256": "ff720e0f84d9f95d54431a486fefed49f3589389f6ce9b14cc4dbaa1f560b696",
+      "rows": 6567,
+      "date_range": {
+        "earliest": "2015-07-27",
+        "latest": "2022-07-25"
+      },
+      "included_mapped_rows": 2369,
+      "unlabeled_rows": 24,
+      "excluded_domain_rows": 4174
+    },
+    "track_d_agami_statements": {
+      "source": "https://huggingface.co/datasets/AgamiAI/Indian-Bank-Statements",
+      "license": "Apache-2.0",
+      "domain": "Synthetic Indian business current accounts (English + Hindi-romanized entity/narration conventions)",
+      "personal_data_uploaded": false,
+      "local_subset": {
+        "India_Bank_Statement_Digital_Type1": {
+          "pdf_count": 100,
+          "json_count": 100,
+          "total_mb": 19.29
+        },
+        "India_Bank_Statement_Digital_Type2": {
+          "pdf_count": 100,
+          "json_count": 100,
+          "total_mb": 19.75
+        },
+        "India_Bank_Statement_Scanned_Type1": {
+          "pdf_count": 15,
+          "json_count": 15,
+          "total_mb": 96.09
+        },
+        "India_Bank_Statement_Scanned_Type2": {
+          "pdf_count": 15,
+          "json_count": 15,
+          "total_mb": 91.9
+        }
+      },
+      "total_pdfs": 230,
+      "total_jsons": 230,
+      "unique_banks": 30,
+      "total_ground_truth_txns": 37190,
+      "failed_txns": 312,
+      "ground_truth_self_consistency": {
+        "statements_where_open_plus_cr_minus_dr_equals_close": "19/230",
+        "sequential_rows_reconciling_exact": "32734/37190"
+      }
+    }
+  }
+}

@@ -2,6 +2,7 @@ package com.digitaldodo.arth.core.network
 
 import com.digitaldodo.arth.BuildConfig
 import com.digitaldodo.arth.core.security.SecureStorage
+import com.digitaldodo.arth.core.security.SessionExpiryBus
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -299,7 +300,47 @@ interface ArthApi {
         @Path("id") id: String,
         @Body request: SettlementApiRequest
     ): SettlementApiResponse
+
+    @GET("api/v1/merchant-rules")
+    suspend fun getMerchantRules(): MerchantRulesListResponseDto
+
+    @POST("api/v1/merchant-rules")
+    suspend fun upsertMerchantRule(@Body request: UpsertMerchantRuleApiRequest): MerchantRuleApiResponse
 }
+
+@Serializable
+data class MerchantRuleApiDto(
+    val id: String,
+    @SerialName("user_id") val userId: String = "",
+    @SerialName("merchant_key") val merchantKey: String,
+    @SerialName("display_name") val displayName: String? = null,
+    @SerialName("category_id") val categoryId: String,
+    @SerialName("category_name") val categoryName: String? = null,
+    @SerialName("transaction_type") val transactionType: String = "expense",
+    val necessity: String? = null,
+    @SerialName("is_enabled") val isEnabled: Boolean = true
+)
+
+@Serializable
+data class MerchantRulesListResponseDto(
+    val rules: List<MerchantRuleApiDto> = emptyList()
+)
+
+@Serializable
+data class UpsertMerchantRuleApiRequest(
+    @SerialName("merchant_key") val merchantKey: String,
+    @SerialName("display_name") val displayName: String? = null,
+    @SerialName("category_id") val categoryId: String,
+    @SerialName("transaction_type") val transactionType: String = "expense",
+    val necessity: String? = null,
+    @SerialName("is_enabled") val isEnabled: Boolean = true,
+    @SerialName("rule_source") val ruleSource: String = "user_confirmed"
+)
+
+@Serializable
+data class MerchantRuleApiResponse(
+    val rule: MerchantRuleApiDto? = null
+)
 
 interface NativeAuthApi {
     @POST("api/native/auth/login")
@@ -400,6 +441,10 @@ class TokenRefreshAuthenticator(private val secureStorage: SecureStorage) : okht
                 val body = conn.inputStream.bufferedReader().use { it.readText() }
                 kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.decodeFromString<AuthResponse>(body)
             } else {
+                if (conn.responseCode == 400 || conn.responseCode == 401) {
+                    secureStorage.clearSession()
+                    SessionExpiryBus.notifyExpired("Your session expired. Please sign in again.")
+                }
                 null
             }
         } catch (_: Exception) {
@@ -438,7 +483,8 @@ object NetworkClient {
             .addInterceptor(AuthInterceptor(secureStorage))
             .authenticator(TokenRefreshAuthenticator(secureStorage))
             .addInterceptor(HttpLoggingInterceptor().apply {
-                level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE
+                // Never log request/response bodies or auth headers (protects tokens and credentials).
+                level = HttpLoggingInterceptor.Level.NONE
             })
             .connectTimeout(20, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
@@ -456,7 +502,8 @@ object NetworkClient {
         val baseUrl = sanitizeBaseUrl(BuildConfig.WEB_URL, DEFAULT_WEB_BASE_URL)
         val client = OkHttpClient.Builder()
             .addInterceptor(HttpLoggingInterceptor().apply {
-                level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE
+                // Never log passwords, refresh tokens, or ID tokens.
+                level = HttpLoggingInterceptor.Level.NONE
             })
             .connectTimeout(20, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)

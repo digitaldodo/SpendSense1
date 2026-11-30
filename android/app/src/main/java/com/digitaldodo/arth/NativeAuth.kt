@@ -1,30 +1,26 @@
 package com.digitaldodo.arth
 
 import android.content.Context
-import androidx.security.crypto.EncryptedSharedPreferences
-import androidx.security.crypto.MasterKey
 import com.digitaldodo.arth.core.network.NetworkClient
 import com.digitaldodo.arth.core.security.SecureStorage
+import com.digitaldodo.arth.core.security.SessionExpiryBus
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
 object NativeAuth {
-    private fun prefs(context: Context) = EncryptedSharedPreferences.create(
-        context, "arth_native_auth",
-        MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build(),
-        EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-        EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
-    )
-    fun access(context: Context) = SecureStorage(context).getAccessToken() ?: prefs(context).getString("access", null)
-    fun refresh(context: Context) = SecureStorage(context).getRefreshToken() ?: prefs(context).getString("refresh", null)
-    fun userId(context: Context) = SecureStorage(context).getUserId() ?: prefs(context).getString("user_id", null)
-    fun signedIn(context: Context) = access(context) != null
-    fun clear(context: Context) = prefs(context).edit().clear().apply()
-    fun save(context: Context, access: String, refresh: String, userId: String) {
-        prefs(context).edit().putString("access", access).putString("refresh", refresh).putString("user_id", userId).apply()
+    fun access(context: Context) = SecureStorage(context).getAccessToken()
+    fun refresh(context: Context) = SecureStorage(context).getRefreshToken()
+    fun userId(context: Context) = SecureStorage(context).getUserId()
+    fun signedIn(context: Context) = SecureStorage(context).isLoggedIn()
+
+    fun clear(context: Context) {
+        SecureStorage(context).clearSession()
+    }
+
+    fun save(context: Context, access: String, refresh: String, userId: String, email: String = "") {
         val storage = SecureStorage(context)
-        storage.saveSession(access, refresh, userId, storage.getUserEmail().orEmpty())
+        storage.saveSession(access, refresh, userId, email.ifBlank { storage.getUserEmail().orEmpty() })
     }
 
     fun login(context: Context, identifier: String, password: String) {
@@ -36,7 +32,13 @@ object NativeAuth {
             JSONObject().put("identifier", identifier).put("password", password)
         )
         val user = response.getJSONObject("user")
-        save(context, response.getString("access_token"), response.getString("refresh_token"), user.getString("id"))
+        save(
+            context,
+            response.getString("access_token"),
+            response.getString("refresh_token"),
+            user.getString("id"),
+            user.optString("email", "")
+        )
     }
 
     fun freshAccess(context: Context): String {
@@ -69,8 +71,14 @@ object NativeAuth {
             }
             val newAccess = refreshed.getString("access_token")
             val newRefresh = refreshed.optString("refresh_token").ifBlank { currentRefresh }
-            save(context, newAccess, newRefresh, refreshedUserId)
+            val refreshedEmail = refreshed.optJSONObject("user")?.optString("email").orEmpty()
+            save(context, newAccess, newRefresh, refreshedUserId, refreshedEmail)
             newAccess
+        } catch (err: IllegalStateException) {
+            if (err.message?.contains("changed") == true || err.message?.contains("expired", ignoreCase = true) == true) {
+                SessionExpiryBus.notifyExpired()
+            }
+            token
         } catch (_: Exception) {
             token
         }

@@ -131,7 +131,7 @@ function TransactionAppShellContent({ user }: TransactionAppShellProps) {
   };
   const [ledgerInitialFilter, setLedgerInitialFilter] = useState<{
     categoryId?: string;
-    necessity?: NecessityClass;
+    necessity?: NecessityClass | 'not_classified';
     startDate: string;
     endDate: string;
     label: string;

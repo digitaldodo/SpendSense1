@@ -41,7 +41,7 @@ interface DashboardPageProps {
   onNavigateToLedger: () => void;
   onOpenFilteredLedger: (filter: {
     categoryId?: string;
-    necessity?: NecessityClass;
+    necessity?: NecessityClass | 'not_classified';
     startDate: string;
     endDate: string;
     label: string;
@@ -644,6 +644,9 @@ export function DashboardPage({
                 categories={summary.spending_composition}
                 totalExpensesPaise={summary.expenses_paise}
                 expanded={expandedList === 'categories'}
+                userId={userId}
+                isPwa={isPwa}
+                dateRange={dateRange}
                 onSelectCategory={(category) => onOpenFilteredLedger({
                   categoryId: category.category_id,
                   startDate: dateRange.start_date || '',
@@ -660,6 +663,9 @@ export function DashboardPage({
                 items={summary.spending_by_necessity}
                 totalExpensesPaise={summary.expenses_paise}
                 unclassified={summary.unclassified_necessity}
+                userId={userId}
+                isPwa={isPwa}
+                dateRange={dateRange}
                 onSelectNecessity={(necessity, label, amountPaise) => onOpenFilteredLedger({
                   necessity,
                   startDate: dateRange.start_date || '',

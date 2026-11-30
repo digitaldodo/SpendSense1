@@ -5,7 +5,7 @@
   "scripts": {
     "predev": "node scripts/prepare-local-ocr.cjs",
     "dev": "next dev -p 3000",
-    "prebuild": "node scripts/prepare-local-ocr.cjs",
+    "prebuild": "node scripts/prepare-local-ocr.cjs && node scripts/build-sw.cjs --prebuild",
     "build": "pnpm --filter @arth/contracts build && next build && node scripts/build-sw.cjs",
     "start": "next start -p 3000",
     "lint": "eslint",

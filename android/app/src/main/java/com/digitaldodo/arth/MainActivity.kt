@@ -311,9 +311,14 @@ fun ArthAppNavHost(
     val authState by authViewModel.uiState.collectAsState()
 
     LaunchedEffect(authState.isAuthenticated) {
-        if (authState.isAuthenticated) {
+        val current = navController.currentDestination?.route
+        if (authState.isAuthenticated && current != "main") {
             navController.navigate("main") {
                 popUpTo("login") { inclusive = true }
+            }
+        } else if (!authState.isAuthenticated && current == "main") {
+            navController.navigate("login") {
+                popUpTo("main") { inclusive = true }
             }
         }
     }

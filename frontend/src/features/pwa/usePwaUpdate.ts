@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef, useCallback, useState } from 'react';
 import {
   isCriticalOperationActive,
   onCriticalOperationChange,
@@ -10,6 +10,79 @@ import { getApplicationRuntimeMode } from '@/lib/platform-mode';
 export interface PwaUpdateOptions {
   checkIntervalMs?: number; // Default: 5 minutes (300,000 ms)
   throttleMs?: number; // Minimum time between checks (default: 30,000 ms)
+}
+
+function isUserInteracting(): boolean {
+  if (typeof document === 'undefined') return false;
+  const active = document.activeElement;
+  if (active && ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName)) {
+    return true;
+  }
+  return Boolean(document.querySelector('[role="dialog"]'));
+}
+
+function queryWorkerVersion(worker: ServiceWorker | null, timeoutMs = 1000): Promise<string | null> {
+  if (!worker || typeof MessageChannel === 'undefined') {
+    return Promise.resolve(null);
+  }
+  return new Promise((resolve) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        resolve(null);
+      }
+    }, timeoutMs);
+    try {
+      const channel = new MessageChannel();
+      channel.port1.onmessage = (event) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        const ver = event.data && typeof event.data.version === 'string' ? event.data.version : null;
+        resolve(ver);
+      };
+      worker.postMessage({ type: 'GET_VERSION' }, [channel.port2]);
+    } catch {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        resolve(null);
+      }
+    }
+  });
+}
+
+function collectLoadedShellUrls(): string[] {
+  if (typeof document === 'undefined') return [];
+  const urls = new Set<string>();
+  document.querySelectorAll('script[src*="/_next/static/"]').forEach((el) => {
+    const src = el.getAttribute('src');
+    if (src) {
+      try {
+        const parsed = new URL(src, window.location.origin);
+        if (parsed.origin === window.location.origin && parsed.pathname.startsWith('/_next/static/')) {
+          urls.add(parsed.pathname);
+        }
+      } catch {
+        // ignore invalid src
+      }
+    }
+  });
+  document.querySelectorAll('link[rel="stylesheet"][href*="/_next/static/"]').forEach((el) => {
+    const href = el.getAttribute('href');
+    if (href) {
+      try {
+        const parsed = new URL(href, window.location.origin);
+        if (parsed.origin === window.location.origin && parsed.pathname.startsWith('/_next/static/')) {
+          urls.add(parsed.pathname);
+        }
+      } catch {
+        // ignore invalid href
+      }
+    }
+  });
+  return [...urls];
 }
 
 /**
@@ -30,101 +103,174 @@ export function usePwaUpdate(options: PwaUpdateOptions = {}) {
   const activationRequestedRef = useRef<WeakSet<ServiceWorker>>(new WeakSet());
   const pendingReloadRef = useRef<boolean>(false);
   const hasLoadedControllerRef = useRef<boolean>(false);
+  const dismissedForBuildRef = useRef<string | null>(null);
+  const [updateReady, setUpdateReady] = useState(false);
 
-  const activateWaitingWorker = useCallback((worker: ServiceWorker) => {
+  const warmShellAssets = useCallback((worker: ServiceWorker | null) => {
     if (!worker) return;
-    if (worker.state === 'redundant') return;
-    if (activationRequestedRef.current.has(worker)) return;
-    activationRequestedRef.current.add(worker);
-
-    if (isCriticalOperationActive()) {
-      console.log('[PWA Update] Deferring update activation: critical operation in progress');
-      const unsubscribe = onCriticalOperationChange((isBusy) => {
-        if (!isBusy) {
-          unsubscribe();
-          if (worker.state === 'redundant') return;
-          console.log('[PWA Update] Critical operation completed. Activating update now.');
-          worker.postMessage({ type: 'SKIP_WAITING' });
-        }
-      });
-      return;
+    const urls = collectLoadedShellUrls();
+    if (urls.length === 0) return;
+    try {
+      worker.postMessage({ type: 'CACHE_SHELL_ASSETS', urls });
+    } catch {
+      // ignore messaging errors
     }
-
-    console.log('[PWA Update] Activating new service worker version');
-    worker.postMessage({ type: 'SKIP_WAITING' });
   }, []);
 
-  const checkForUpdate = useCallback(async () => {
-    if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
-
-    const now = Date.now();
-    if (now - lastCheckTimeRef.current < throttleMs) {
+  const surfaceUpdateBanner = useCallback((targetBuildId?: string | null) => {
+    if (targetBuildId && dismissedForBuildRef.current === targetBuildId) {
       return;
     }
-    lastCheckTimeRef.current = now;
+    setUpdateReady(true);
+  }, []);
 
-    try {
-      // 1. Check /api/version for deployment updates
-      try {
-        const res = await fetch(`/api/version?_=${now}`, {
-          cache: 'no-store',
-          headers: { Pragma: 'no-cache' },
+  const activateWaitingWorker = useCallback(
+    (worker: ServiceWorker) => {
+      if (!worker || worker.state === 'redundant') return;
+      if (activationRequestedRef.current.has(worker)) return;
+      activationRequestedRef.current.add(worker);
+
+      if (isCriticalOperationActive() || isUserInteracting()) {
+        console.log('[PWA Update] Deferring update activation: user operation in progress');
+        surfaceUpdateBanner(currentBuildIdRef.current);
+        const unsubscribe = onCriticalOperationChange((isBusy) => {
+          if (!isBusy) {
+            unsubscribe();
+            if (worker.state === 'redundant') return;
+            console.log('[PWA Update] Critical operation completed. Activating waiting worker.');
+            worker.postMessage({ type: 'SKIP_WAITING' });
+          }
         });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.buildId) {
-            if (!currentBuildIdRef.current) {
-              try {
-                currentBuildIdRef.current = localStorage.getItem('arth_build_id');
-              } catch {
-                currentBuildIdRef.current = null;
+        return;
+      }
+
+      console.log('[PWA Update] Activating new service worker version');
+      worker.postMessage({ type: 'SKIP_WAITING' });
+    },
+    [surfaceUpdateBanner]
+  );
+
+  const checkForUpdate = useCallback(
+    async (force = false) => {
+      if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+
+      const now = Date.now();
+      if (!force && now - lastCheckTimeRef.current < throttleMs) {
+        return;
+      }
+      lastCheckTimeRef.current = now;
+
+      try {
+        const reg =
+          registrationRef.current ?? (await navigator.serviceWorker.getRegistration()) ?? null;
+        if (reg) {
+          registrationRef.current = reg;
+        }
+
+        // 1. Check /api/version for deployment updates & verify active worker version
+        try {
+          const res = await fetch(`/api/version?_=${now}`, {
+            cache: 'no-store',
+            headers: { Pragma: 'no-cache' },
+          });
+          if (res.ok) {
+            const data = (await res.json()) as { buildId?: string };
+            if (data.buildId) {
+              if (!currentBuildIdRef.current) {
+                try {
+                  currentBuildIdRef.current = localStorage.getItem('arth_build_id');
+                } catch {
+                  currentBuildIdRef.current = null;
+                }
               }
-            }
-            if (!currentBuildIdRef.current) {
-              currentBuildIdRef.current = data.buildId;
-            } else if (currentBuildIdRef.current !== data.buildId) {
-              console.log(
-                `[PWA Update] New deployment detected (${currentBuildIdRef.current} → ${data.buildId}). Triggering immediate SW update check.`
+
+              const activeController = navigator.serviceWorker.controller;
+              const activeSwVersion = await queryWorkerVersion(activeController);
+              const controllerLagging = Boolean(
+                activeController && activeSwVersion && activeSwVersion !== data.buildId
               );
+              const storedDiffers = Boolean(
+                currentBuildIdRef.current && currentBuildIdRef.current !== data.buildId
+              );
+
+              if (controllerLagging || storedDiffers) {
+                console.log(
+                  `[PWA Update] New deployment detected (client=${activeSwVersion ?? currentBuildIdRef.current} -> live=${data.buildId}).`
+                );
+                if (reg) {
+                  await reg.update();
+                  if (reg.waiting) {
+                    waitingWorkerRef.current = reg.waiting;
+                    surfaceUpdateBanner(data.buildId);
+                    activateWaitingWorker(reg.waiting);
+                    return;
+                  }
+                }
+                if (controllerLagging) {
+                  surfaceUpdateBanner(data.buildId);
+                  return;
+                }
+              }
+
               currentBuildIdRef.current = data.buildId;
               try {
                 localStorage.setItem('arth_build_id', data.buildId);
               } catch {
                 // Persistent comparison is an enhancement; SW checks still work.
               }
-              const reg =
-                registrationRef.current ?? (await navigator.serviceWorker.getRegistration());
-              if (reg) {
-                registrationRef.current = reg;
-                await reg.update();
-              }
-              return;
-            }
-            try {
-              localStorage.setItem('arth_build_id', data.buildId);
-            } catch {
-              // Persistent comparison is an enhancement; SW checks still work.
             }
           }
+        } catch {
+          // Network failure; proceed with standard SW update check
         }
-      } catch {
-        // Network failure; proceed with standard SW update check
-      }
 
-      // 2. Trigger browser native service worker update
-      if (registrationRef.current) {
-        await registrationRef.current.update();
-      } else {
-        const reg = await navigator.serviceWorker.getRegistration();
+        // 2. Trigger browser native service worker update
         if (reg) {
-          registrationRef.current = reg;
           await reg.update();
+          if (reg.waiting) {
+            waitingWorkerRef.current = reg.waiting;
+            surfaceUpdateBanner(currentBuildIdRef.current);
+            activateWaitingWorker(reg.waiting);
+          }
         }
+      } catch (err) {
+        console.warn('[PWA Update] Error checking for updates:', err);
       }
-    } catch (err) {
-      console.warn('[PWA Update] Error checking for updates:', err);
+    },
+    [activateWaitingWorker, surfaceUpdateBanner, throttleMs]
+  );
+
+  const applyUpdate = useCallback(() => {
+    if (typeof window === 'undefined') return;
+    if (isCriticalOperationActive()) {
+      pendingReloadRef.current = true;
+      return;
     }
-  }, [throttleMs]);
+
+    const waiting = waitingWorkerRef.current ?? registrationRef.current?.waiting ?? null;
+    if (waiting && waiting.state !== 'redundant') {
+      activationRequestedRef.current.add(waiting);
+      try {
+        sessionStorage.removeItem('arth_last_sw_reload');
+      } catch {
+        // ignore storage errors
+      }
+      waiting.postMessage({ type: 'SKIP_WAITING' });
+      return;
+    }
+
+    try {
+      sessionStorage.setItem('arth_last_sw_reload', String(Date.now()));
+    } catch {
+      // ignore storage errors
+    }
+    window.location.reload();
+  }, []);
+
+  const dismissUpdate = useCallback(() => {
+    dismissedForBuildRef.current = currentBuildIdRef.current;
+    setUpdateReady(false);
+  }, []);
 
   useEffect(() => {
     if (
@@ -142,6 +288,7 @@ export function usePwaUpdate(options: PwaUpdateOptions = {}) {
       const message = { type: 'CLASSIFY_CLIENT', runtimeMode };
       navigator.serviceWorker.controller?.postMessage(message);
       registrationRef.current?.active?.postMessage(message);
+      warmShellAssets(navigator.serviceWorker.controller ?? registrationRef.current?.active ?? null);
     };
 
     let isMounted = true;
@@ -153,6 +300,7 @@ export function usePwaUpdate(options: PwaUpdateOptions = {}) {
       const lastReload = Number(sessionStorage.getItem('arth_last_sw_reload') || 0);
       if (Date.now() - lastReload < 10000) {
         console.warn('[PWA Update] Reload suppressed: cooldown active');
+        surfaceUpdateBanner(currentBuildIdRef.current);
         return;
       }
 
@@ -171,12 +319,13 @@ export function usePwaUpdate(options: PwaUpdateOptions = {}) {
 
       if (refreshTriggered) return;
 
-      if (isCriticalOperationActive()) {
+      if (isCriticalOperationActive() || isUserInteracting()) {
         console.log('[PWA Update] Deferring reload: user is currently editing or saving data');
         pendingReloadRef.current = true;
+        surfaceUpdateBanner(currentBuildIdRef.current);
 
         const unsubscribe = onCriticalOperationChange((isBusy) => {
-          if (!isBusy && pendingReloadRef.current && !refreshTriggered) {
+          if (!isBusy && !isUserInteracting() && pendingReloadRef.current && !refreshTriggered) {
             unsubscribe();
             pendingReloadRef.current = false;
             executeSafeReload();
@@ -211,6 +360,7 @@ export function usePwaUpdate(options: PwaUpdateOptions = {}) {
 
         if (reg.waiting) {
           waitingWorkerRef.current = reg.waiting;
+          surfaceUpdateBanner(currentBuildIdRef.current);
           activateWaitingWorker(reg.waiting);
         }
 
@@ -222,6 +372,7 @@ export function usePwaUpdate(options: PwaUpdateOptions = {}) {
             if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
               console.log('[PWA Update] New service worker installed and waiting.');
               waitingWorkerRef.current = newWorker;
+              surfaceUpdateBanner(currentBuildIdRef.current);
               activateWaitingWorker(newWorker);
             }
           });
@@ -249,7 +400,7 @@ export function usePwaUpdate(options: PwaUpdateOptions = {}) {
     };
 
     const handleOnline = () => {
-      void checkForUpdate();
+      void checkForUpdate(true);
     };
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
@@ -266,9 +417,12 @@ export function usePwaUpdate(options: PwaUpdateOptions = {}) {
       window.removeEventListener('focus', handleFocus);
       window.removeEventListener('online', handleOnline);
     };
-  }, [activateWaitingWorker, checkForUpdate, checkIntervalMs]);
+  }, [activateWaitingWorker, checkForUpdate, checkIntervalMs, surfaceUpdateBanner, warmShellAssets]);
 
   return {
     checkForUpdate,
+    updateReady,
+    applyUpdate,
+    dismissUpdate,
   };
 }

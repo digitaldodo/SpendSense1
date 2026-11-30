@@ -573,10 +573,18 @@ export class SupabaseTransactionService implements ITransactionService {
         qb = qb.eq('type', query.type);
       }
       if (query.category_id) {
-        qb = qb.eq('category_id', query.category_id);
+        if (query.category_id === 'uncategorized') {
+          qb = qb.is('category_id', null);
+        } else {
+          qb = qb.eq('category_id', query.category_id);
+        }
       }
       if (query.necessity) {
-        qb = qb.eq('necessity', query.necessity);
+        if (query.necessity === 'not_classified') {
+          qb = qb.is('necessity', null);
+        } else {
+          qb = qb.eq('necessity', query.necessity);
+        }
       }
       if (query.payment_method) {
         qb = qb.eq('payment_method', query.payment_method);
@@ -1095,10 +1103,14 @@ export class InMemoryTransactionService implements ITransactionService {
       filtered = filtered.filter((t) => t.type === query.type);
     }
     if (query.category_id) {
-      filtered = filtered.filter((t) => t.category_id === query.category_id);
+      filtered = query.category_id === 'uncategorized'
+        ? filtered.filter((t) => !t.category_id)
+        : filtered.filter((t) => t.category_id === query.category_id);
     }
     if (query.necessity) {
-      filtered = filtered.filter((t) => t.necessity === query.necessity);
+      filtered = query.necessity === 'not_classified'
+        ? filtered.filter((t) => !t.necessity)
+        : filtered.filter((t) => t.necessity === query.necessity);
     }
     if (query.payment_method) {
       filtered = filtered.filter((t) => t.payment_method === query.payment_method);

@@ -176,7 +176,7 @@ export function GetSpendSenseSection({ initialRelease, compact = false }: GetSpe
           ) : browser === 'chrome' ? (
             <p className="leading-relaxed">
               Click the <strong>Install SpendSense</strong> icon in the Chrome address bar, or open{' '}
-              <strong>Menu (&vellip;) &rarr; Cast, save, and share &rarr; Install page as app</strong>.
+              <strong>Menu (⋮) &rarr; Cast, save, and share &rarr; Install page as app</strong>.
             </p>
           ) : (
             <p className="leading-relaxed">

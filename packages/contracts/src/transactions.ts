@@ -111,7 +111,7 @@ export interface TransactionListQuery {
   page_size?: number;
   type?: TransactionType;
   category_id?: string;
-  necessity?: NecessityClass;
+  necessity?: NecessityClass | 'not_classified';
   payment_method?: PaymentMethod;
   start_date?: string; // YYYY-MM-DD
   end_date?: string; // YYYY-MM-DD

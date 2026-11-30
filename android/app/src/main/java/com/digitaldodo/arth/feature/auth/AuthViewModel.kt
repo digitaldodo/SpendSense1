@@ -12,6 +12,7 @@ import com.digitaldodo.arth.core.network.*
 import com.digitaldodo.arth.core.security.GoogleAuthManager
 import com.digitaldodo.arth.core.security.GoogleAuthResult
 import com.digitaldodo.arth.core.security.SecureStorage
+import com.digitaldodo.arth.core.security.SessionExpiryBus
 import com.digitaldodo.arth.core.sync.AccountSyncService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,7 +50,6 @@ data class AuthUiState(
     val isGoogleLoading: Boolean = false,
     val errorMessage: String? = null,
     val successMessage: String? = null,
-    val showBrowserGoogleFallback: Boolean = false,
     val connectionState: ConnectionState = ConnectionState.CHECKING,
     val connectionNotice: String? = null,
     val isAuthenticated: Boolean = false,
@@ -71,6 +71,18 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         checkAuthConnectivity()
+        viewModelScope.launch {
+            SessionExpiryBus.events.collect { reason ->
+                _uiState.update {
+                    AuthUiState(
+                        isAuthenticated = false,
+                        userEmail = null,
+                        errorMessage = reason
+                    )
+                }
+                checkAuthConnectivity()
+            }
+        }
     }
 
     fun checkAuthConnectivity() {
@@ -175,8 +187,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 email = nextEmail,
                 identifier = nextIdentifier,
                 errorMessage = null,
-                successMessage = null,
-                showBrowserGoogleFallback = false
+                successMessage = null
             )
         }
     }
@@ -192,7 +203,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
         viewModelScope.launch {
             _uiState.update {
-                it.copy(isLoading = true, errorMessage = null, successMessage = null, showBrowserGoogleFallback = false)
+                it.copy(isLoading = true, errorMessage = null, successMessage = null)
             }
             try {
                 val req = LoginRequest(identifier = id, email = id, password = password)
@@ -362,8 +373,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Native Google Sign-In via AndroidX Credential Manager, with automatic seamless browser
-     * OAuth fallback whenever device-level Google accounts/credential providers are unavailable.
+     * Native Google Sign-In strictly inside the app via AndroidX Credential Manager.
      */
     fun signInWithNativeGoogle(activity: Activity, onSuccess: () -> Unit) {
         if (_uiState.value.isLoading || _uiState.value.isGoogleLoading) return
@@ -372,8 +382,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 it.copy(
                     isGoogleLoading = true,
                     errorMessage = null,
-                    successMessage = null,
-                    showBrowserGoogleFallback = false
+                    successMessage = null
                 )
             }
             val googleAuthManager = GoogleAuthManager(activity)
@@ -383,23 +392,17 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                         it.copy(isGoogleLoading = false)
                     }
                 }
-                is GoogleAuthResult.DeviceCredentialUnavailable -> {
-                    // Do not strand the user on a "No Google accounts found in Android Settings" error:
-                    // automatically fall back to SpendSense browser OAuth just like web/PWA sign-in.
-                    startBrowserGoogleSignIn(activity, triggeredByFallback = true)
-                }
                 is GoogleAuthResult.Failure -> {
                     _uiState.update {
                         it.copy(
                             isGoogleLoading = false,
-                            showBrowserGoogleFallback = true,
                             errorMessage = result.message
                         )
                     }
                 }
                 is GoogleAuthResult.Success -> {
                     try {
-                        val req = GoogleIdTokenRequest(idToken = result.idToken)
+                        val req = GoogleIdTokenRequest(idToken = result.idToken, nonce = result.rawNonce)
                         val response = try {
                             nativeAuthApi.loginWithGoogleIdToken(req)
                         } catch (firstErr: Exception) {
@@ -426,8 +429,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                                 isAuthenticated = true,
                                 userEmail = resolvedEmail,
                                 password = "",
-                                errorMessage = null,
-                                showBrowserGoogleFallback = false
+                                errorMessage = null
                             )
                         }
 
@@ -441,49 +443,11 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                         _uiState.update {
                             it.copy(
                                 isGoogleLoading = false,
-                                showBrowserGoogleFallback = true,
                                 errorMessage = AuthErrorDiagnostics.diagnose(e)
                             )
                         }
                     }
                 }
-            }
-        }
-    }
-
-    /**
-     * Browser-based OAuth fallback using SpendSense web PKCE endpoint -> arth://auth/callback.
-     */
-    fun startBrowserGoogleSignIn(context: Context, triggeredByFallback: Boolean = false) {
-        val webBase = NetworkClient.getWebBaseUrl(BuildConfig.WEB_URL)
-        val authUrl = "${webBase}api/native/auth/google"
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(authUrl)).apply {
-            addCategory(Intent.CATEGORY_BROWSABLE)
-            if (context !is Activity) {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            }
-        }
-        try {
-            context.startActivity(intent)
-            _uiState.update {
-                it.copy(
-                    isGoogleLoading = false,
-                    errorMessage = null,
-                    showBrowserGoogleFallback = true,
-                    successMessage = if (triggeredByFallback) {
-                        "Continue Google sign-in in your browser. SpendSense will open automatically once complete."
-                    } else {
-                        "Complete Google sign-in in the browser window that just opened."
-                    }
-                )
-            }
-        } catch (_: Exception) {
-            _uiState.update {
-                it.copy(
-                    isGoogleLoading = false,
-                    showBrowserGoogleFallback = true,
-                    errorMessage = "No web browser found on this device to open Google sign-in."
-                )
             }
         }
     }
@@ -505,8 +469,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 password = "",
                 confirmPassword = "",
                 errorMessage = null,
-                successMessage = null,
-                showBrowserGoogleFallback = false
+                successMessage = null
             )
         }
 
@@ -520,7 +483,6 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
             it.copy(
                 isLoading = false,
                 isGoogleLoading = false,
-                showBrowserGoogleFallback = true,
                 errorMessage = errorDescription
             )
         }

@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import '@/components/landing/landing-spotlight.css';
 import { createClient } from '@/lib/supabase/server';
 import { TransactionAppShell } from '@/features/transactions/TransactionAppShell';
 import { UnauthenticatedHome } from '@/app/UnauthenticatedHome';

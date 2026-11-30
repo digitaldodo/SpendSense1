@@ -22,16 +22,18 @@ class TransactionRepository(
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
+    private fun activeUserId(): String = SecureStorage(context).getUserId().orEmpty()
+
     fun observeAllTransactions(): Flow<List<Transaction>> {
-        return transactionDao.observeAll().map { list -> list.map { it.toDomain() } }
+        return transactionDao.observeAllForUser(activeUserId()).map { list -> list.map { it.toDomain() } }
     }
 
     fun observeRecentTransactions(limit: Int = 10): Flow<List<Transaction>> {
-        return transactionDao.observeRecent(limit).map { list -> list.map { it.toDomain() } }
+        return transactionDao.observeRecentForUser(activeUserId(), limit).map { list -> list.map { it.toDomain() } }
     }
 
     fun searchTransactions(query: String): Flow<List<Transaction>> {
-        return transactionDao.searchTransactions(query).map { list -> list.map { it.toDomain() } }
+        return transactionDao.searchTransactionsForUser(activeUserId(), query).map { list -> list.map { it.toDomain() } }
     }
 
     suspend fun getTransactionById(id: String): Transaction? {
@@ -39,7 +41,10 @@ class TransactionRepository(
     }
 
     suspend fun addTransaction(transaction: Transaction) {
-        val entity = TransactionEntity.fromDomain(transaction.copy(syncStatus = SyncStatus.PENDING))
+        val scopedUserId = transaction.userId.ifBlank { activeUserId() }
+        val entity = TransactionEntity.fromDomain(
+            transaction.copy(userId = scopedUserId, syncStatus = SyncStatus.PENDING)
+        )
         transactionDao.insert(entity)
 
         // Enqueue outbox sync payload formatted exactly to backend CreateTransactionRequest contract
@@ -198,19 +203,21 @@ class TransactionRepository(
      * Baseline Starting Balances + Σ(Inflow post-baseline) - Σ(Outflow post-baseline)
      */
     suspend fun calculateBalances(): AccountBalances {
-        val starting = balancesDao.getPrimary() ?: AccountBalancesEntity()
+        val uid = activeUserId()
+        val balanceId = uid.ifBlank { "primary" }
+        val starting = balancesDao.getById(balanceId) ?: AccountBalancesEntity(id = balanceId)
         val configuredAt = starting.balancesConfiguredAt
 
-        val cashIncome = transactionDao.getPostBaselineIncome("CASH", configuredAt)
-        val cashExpense = transactionDao.getPostBaselineExpense("CASH", configuredAt)
+        val cashIncome = transactionDao.getPostBaselineIncomeForUser(uid, "CASH", configuredAt)
+        val cashExpense = transactionDao.getPostBaselineExpenseForUser(uid, "CASH", configuredAt)
         val currentCash = starting.cashPaise + cashIncome - cashExpense
 
-        val onlineIncome = transactionDao.getPostBaselineIncome("ONLINE", configuredAt)
-        val onlineExpense = transactionDao.getPostBaselineExpense("ONLINE", configuredAt)
+        val onlineIncome = transactionDao.getPostBaselineIncomeForUser(uid, "ONLINE", configuredAt)
+        val onlineExpense = transactionDao.getPostBaselineExpenseForUser(uid, "ONLINE", configuredAt)
         val currentOnline = starting.onlinePaise + onlineIncome - onlineExpense
 
         return AccountBalances(
-            id = "primary",
+            id = balanceId,
             cashPaise = currentCash,
             onlinePaise = currentOnline,
             totalAvailablePaise = currentCash + currentOnline,
@@ -291,17 +298,20 @@ class BalanceRepository(
     private val transactionDao: TransactionDao,
     private val context: Context
 ) {
+    private fun balanceRowId(): String = SecureStorage(context).getUserId()?.takeIf { it.isNotBlank() } ?: "primary"
+
     fun observeBalances(): Flow<AccountBalances> {
-        return balancesDao.observePrimary().map { entity ->
-            entity?.toDomain() ?: AccountBalances()
+        return balancesDao.observeById(balanceRowId()).map { entity ->
+            entity?.toDomain() ?: AccountBalances(id = balanceRowId())
         }
     }
 
     suspend fun setStartingBalances(cashPaise: Long, onlinePaise: Long) {
         val now = System.currentTimeMillis()
+        val rowId = balanceRowId()
         balancesDao.upsert(
             AccountBalancesEntity(
-                id = "primary",
+                id = rowId,
                 cashPaise = cashPaise,
                 onlinePaise = onlinePaise,
                 startingCashPaise = cashPaise,
@@ -318,7 +328,8 @@ class BalanceRepository(
         return try {
             val api = NetworkClient.createArthApi(secureStorage)
             val dto = api.getBalances()
-            val existing = balancesDao.getPrimary()
+            val rowId = balanceRowId()
+            val existing = balancesDao.getById(rowId)
 
             val configuredAtMillis = if (!dto.configuredAt.isNullOrBlank()) {
                 try {
@@ -333,7 +344,7 @@ class BalanceRepository(
             }
 
             val entity = AccountBalancesEntity(
-                id = "primary",
+                id = rowId,
                 cashPaise = dto.cashPaise,
                 onlinePaise = dto.onlinePaise,
                 startingCashPaise = dto.startingCashPaise,
@@ -532,7 +543,7 @@ class SmsSuggestionRepository(
             amountPaise = finalAmount,
             type = suggestion.type,
             paymentMode = finalMode,
-            necessity = if (suggestion.type == TransactionType.EXPENSE) (necessity ?: NecessityTier.ESSENTIAL) else null,
+            necessity = if (suggestion.type == TransactionType.EXPENSE) necessity else null,
             categoryId = categoryId,
             categoryName = categoryName,
             transactionDate = finalDate,
@@ -574,17 +585,29 @@ class SmsSuggestionRepository(
             context = null,
             narration = suggestion.merchant ?: "",
             categories = allCategories,
-            type = suggestion.type
+            type = suggestion.type,
+            amountPaise = suggestion.amountPaise,
+            paymentMode = suggestion.paymentMode
         )
         val targetCategory = suggested?.category
             ?: categoryDao.getById("cat-other-expense")?.toDomain()
             ?: return
+        val suggestedNecessity = if (suggestion.type == TransactionType.EXPENSE) {
+            com.digitaldodo.arth.core.sms.IndianCategorizationEngine.suggestNecessity(
+                context = null,
+                narration = suggestion.merchant ?: "",
+                categoryName = targetCategory.name,
+                type = suggestion.type,
+                amountPaise = suggestion.amountPaise,
+                paymentMode = suggestion.paymentMode
+            )?.necessity
+        } else null
 
         confirmSuggestion(
             suggestion = suggestion,
             categoryId = targetCategory.id,
             categoryName = targetCategory.name,
-            necessity = NecessityTier.ESSENTIAL,
+            necessity = suggestedNecessity,
             customNotes = "Auto-recorded from high-confidence SMS"
         )
     }

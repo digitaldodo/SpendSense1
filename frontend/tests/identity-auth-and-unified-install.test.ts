@@ -98,7 +98,8 @@ describe('Product Identity, Auth Diagnostics & Unified SpendSense Install Experi
     assert.ok(loginKt.includes('SpendSenseBrandLockup('));
     assert.ok(loginKt.includes('isGoogleLoading'));
     assert.ok(loginKt.includes('isConfirmPasswordVisible'));
-    assert.ok(loginKt.includes('showBrowserGoogleFallback'));
+    assert.ok(loginKt.includes('signInWithNativeGoogle'));
+    assert.ok(!loginKt.includes('showBrowserGoogleFallback'));
     assert.ok(loginKt.includes('checkAuthConnectivity()'));
 
     const googleAuthRoute = fs.readFileSync(

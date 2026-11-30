@@ -225,9 +225,10 @@ function computeStringSimilarity(a: string, b: string): number {
 export function reconcileStatementWithLedger(
   statementRows: StatementCandidateRow[],
   existingLedger: ExistingLedgerTransaction[],
-  options?: { userId?: string }
+  options?: { userId?: string; accountId?: string | null }
 ): ReconciledStatementOutcome[] {
   const userId = options?.userId;
+  const accountId = options?.accountId?.trim() || null;
 
   // Track matched ledger IDs to guarantee 1-to-1 pairing and prevent over-matching
   const matchedLedgerIds = new Set<string>();
@@ -239,6 +240,9 @@ export function reconcileStatementWithLedger(
   const ledgerByAmount = new Map<number, ExistingLedgerTransaction[]>();
 
   for (const tx of existingLedger) {
+    if (accountId && tx.account_id && tx.account_id !== accountId) {
+      continue;
+    }
     if (tx.id) ledgerById.set(tx.id, tx);
 
     const ref = (tx.statement_reference || '').trim().toLowerCase();
@@ -356,8 +360,15 @@ export function reconcileStatementWithLedger(
         institution: row.institution,
       });
 
+    const hasConflictingReference = (cand: ExistingLedgerTransaction) => {
+      const candRef = (cand.statement_reference || '').trim().toLowerCase();
+      return Boolean(rowRef && candRef && rowRef !== candRef);
+    };
+
     const fpCandidates = ledgerByFingerprint.get(rowFingerprint) || [];
-    const fpMatch = fpCandidates.find((c) => !matchedLedgerIds.has(c.id || ''));
+    const fpMatch = fpCandidates.find(
+      (c) => !matchedLedgerIds.has(c.id || '') && !hasConflictingReference(c)
+    );
     if (fpMatch) {
       if (fpMatch.id) matchedLedgerIds.add(fpMatch.id);
       outcomes.push({
@@ -395,6 +406,7 @@ export function reconcileStatementWithLedger(
 
     for (const cand of sameAmountCandidates) {
       if (matchedLedgerIds.has(cand.id || '')) continue;
+      if (hasConflictingReference(cand)) continue;
       // Hard gate 1: Direction must match exactly
       if (cand.type !== row.type) continue;
 

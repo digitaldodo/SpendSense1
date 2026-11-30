@@ -55,18 +55,7 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
 
-            <!-- Deep links for SpendSense -->
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data
-                    android:scheme="https"
-                    android:host="arth-9h3f.vercel.app"
-                    android:pathPrefix="/" />
-            </intent-filter>
-
-            <!-- Native OAuth redirect callback (arth://auth/callback) -->
+            <!-- Native auth / confirmation return scheme (arth://auth/callback) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

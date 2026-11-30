@@ -793,7 +793,7 @@ export function DownloadClient({ initialRelease }: DownloadClientProps) {
                   <h3 className="text-xs font-semibold text-[var(--text-primary)]">Android 13+ Restricted Settings</h3>
                   <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                     If you enable optional Notification Capture on Android 13+, unlock it via{' '}
-                    <strong>App Info &rarr; (&vellip;) &rarr; Allow restricted settings</strong>, then toggle only
+                    <strong>App Info &rarr; (⋮) &rarr; Allow restricted settings</strong>, then toggle only
                     desired banking/UPI/SMS sources inside SpendSense.
                   </p>
                 </div>

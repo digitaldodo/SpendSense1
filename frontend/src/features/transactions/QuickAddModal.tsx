@@ -111,11 +111,20 @@ export function QuickAddModal({
     const weak = suggestCategory(description, categories, type, savedMerchantCategoryId);
     if (weak && weak.method === 'user_correction') return weak;
     if (!description.trim() || categories.length === 0) return weak;
+    let parsedAmountPaise: number | undefined;
+    try {
+      if (amount.trim()) {
+        parsedAmountPaise = Number(parseINRToPaise(amount.trim()));
+      }
+    } catch {
+      parsedAmountPaise = undefined;
+    }
     const hybrid = categorizeTransactionHybrid({
       narration: description,
       categories,
       type,
       userId,
+      amountPaise: parsedAmountPaise,
       paymentMethod,
     });
     if (hybrid.categoryId) {
@@ -131,7 +140,7 @@ export function QuickAddModal({
       }
     }
     return weak;
-  }, [description, categories, type, savedMerchantCategoryId, userId, paymentMethod]);
+  }, [description, categories, type, savedMerchantCategoryId, userId, amount, paymentMethod]);
 
   useEffect(() => {
     if (!isOpen) return;

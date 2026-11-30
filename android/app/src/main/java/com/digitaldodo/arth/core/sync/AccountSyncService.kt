@@ -54,16 +54,21 @@ class AccountSyncService private constructor(private val context: Context) {
             val transactionDao = db.transactionDao()
             val arthApi = NetworkClient.createArthApi(secureStorage)
 
+            val currentUserId = secureStorage.getUserId().orEmpty()
             val pending = outboxDao.getPending(limit = 50)
             for (item in pending) {
                 try {
                     if (item.entityType == "TRANSACTION") {
+                        val localTx = transactionDao.getById(item.entityId)
+                        if (localTx != null && localTx.userId.isNotBlank() && localTx.userId != currentUserId) {
+                            continue
+                        }
                         if (item.operation == "INSERT") {
                             val request = json.decodeFromString<CreateTransactionApiRequest>(item.payloadJson)
                             val response = arthApi.createTransaction(request)
                             if (response.transaction != null || response.idempotentReplay) {
                                 outboxDao.deleteById(item.id)
-                                transactionDao.getById(item.entityId)?.let { current ->
+                                localTx?.let { current ->
                                     transactionDao.update(current.copy(syncStatus = SyncStatus.SYNCED.name))
                                 }
                             }
@@ -78,6 +83,20 @@ class AccountSyncService private constructor(private val context: Context) {
 
             // 2. Refresh Categories
             categoryRepo.refreshCategories()
+
+            // 2b. Refresh synced personal merchant rules for offline ML parity
+            try {
+                if (currentUserId.isNotBlank()) {
+                    val rulesRes = arthApi.getMerchantRules()
+                    com.digitaldodo.arth.core.sms.IndianCategorizationEngine.cacheMerchantRules(
+                        context,
+                        currentUserId,
+                        rulesRes.rules
+                    )
+                }
+            } catch (_: Exception) {
+                // Non-fatal: keep cached rules
+            }
 
             // 3. Refresh Transactions (inbound)
             val txResult = transactionRepo.refreshTransactions()

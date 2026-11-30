@@ -280,12 +280,6 @@ fun LoginScreen(
                 AuthStatusAlert(
                     errorMessage = state.errorMessage,
                     successMessage = state.successMessage,
-                    showBrowserFallback = state.showBrowserGoogleFallback,
-                    evergreenAccent = evergreenAccent,
-                    evergreenSoft = evergreenSoft,
-                    onBrowserFallback = {
-                        viewModel.startBrowserGoogleSignIn(context, triggeredByFallback = false)
-                    },
                     onDismiss = { viewModel.clearStatusMessages() }
                 )
 
@@ -425,7 +419,7 @@ fun LoginScreen(
                                 if (activity != null) {
                                     viewModel.signInWithNativeGoogle(activity, onLoginSuccess)
                                 } else {
-                                    viewModel.startBrowserGoogleSignIn(context)
+                                    viewModel.onAuthError("Native Google sign-in requires an active screen context.")
                                 }
                             },
                             enabled = !isBusy,
@@ -433,25 +427,6 @@ fun LoginScreen(
                             borderColor = ArthTheme.colors.border,
                             contentColor = MaterialTheme.colorScheme.onSurface
                         )
-
-                        if (state.showBrowserGoogleFallback) {
-                            Spacer(Modifier.height(10.dp))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                Text(
-                                    text = "Sign in using secure browser instead",
-                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
-                                    color = evergreenAccent,
-                                    modifier = Modifier
-                                        .clickable(enabled = !isBusy) {
-                                            viewModel.startBrowserGoogleSignIn(context)
-                                        }
-                                        .padding(4.dp)
-                                )
-                            }
-                        }
                     }
 
                     AuthMode.SIGN_UP -> {
@@ -880,10 +855,6 @@ private fun DiagnosticConnectionBanner(
 private fun AuthStatusAlert(
     errorMessage: String?,
     successMessage: String?,
-    showBrowserFallback: Boolean,
-    evergreenAccent: Color,
-    evergreenSoft: Color,
-    onBrowserFallback: () -> Unit,
     onDismiss: () -> Unit
 ) {
     if (errorMessage != null) {
@@ -896,53 +867,32 @@ private fun AuthStatusAlert(
                 .border(1.dp, ArthTheme.colors.crimson.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
                 .padding(12.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(
-                    verticalAlignment = Alignment.Top,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Warning,
-                        contentDescription = "Error",
-                        tint = ArthTheme.colors.crimson,
-                        modifier = Modifier
-                            .size(18.dp)
-                            .padding(top = 1.dp)
-                    )
-                    Text(
-                        text = errorMessage,
-                        color = ArthTheme.colors.crimson,
-                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        text = "Dismiss",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = ArthTheme.colors.textSecondary,
-                        modifier = Modifier
-                            .clickable { onDismiss() }
-                            .padding(horizontal = 4.dp, vertical = 2.dp)
-                    )
-                }
-
-                if (showBrowserFallback ||
-                    errorMessage.contains("Google", ignoreCase = true)
-                ) {
-                    Surface(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(4.dp))
-                            .clickable { onBrowserFallback() },
-                        shape = RoundedCornerShape(4.dp),
-                        color = evergreenSoft
-                    ) {
-                        Text(
-                            text = "Try browser Google sign-in →",
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = evergreenAccent,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
-                        )
-                    }
-                }
+            Row(
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Warning,
+                    contentDescription = "Error",
+                    tint = ArthTheme.colors.crimson,
+                    modifier = Modifier
+                        .size(18.dp)
+                        .padding(top = 1.dp)
+                )
+                Text(
+                    text = errorMessage,
+                    color = ArthTheme.colors.crimson,
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = "Dismiss",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ArthTheme.colors.textSecondary,
+                    modifier = Modifier
+                        .clickable { onDismiss() }
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                )
             }
         }
     }

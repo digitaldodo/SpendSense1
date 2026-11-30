@@ -5,6 +5,10 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.digitaldodo.arth.core.database.ArthDatabase
 import com.digitaldodo.arth.core.model.*
+import com.digitaldodo.arth.core.network.NetworkClient
+import com.digitaldodo.arth.core.network.UpsertMerchantRuleApiRequest
+import com.digitaldodo.arth.core.security.SecureStorage
+import com.digitaldodo.arth.core.sms.IndianCategorizationEngine
 import com.digitaldodo.arth.data.repository.CategoryRepository
 import com.digitaldodo.arth.data.repository.TransactionRepository
 import kotlinx.coroutines.flow.*
@@ -16,7 +20,8 @@ data class QuickAddUiState(
     val amountPaise: Long = 0L,
     val type: TransactionType = TransactionType.EXPENSE,
     val paymentMode: PaymentMode = PaymentMode.ONLINE,
-    val necessity: NecessityTier? = NecessityTier.ESSENTIAL,
+    val necessity: NecessityTier? = null,
+    val necessityManuallySelected: Boolean = false,
     val selectedCategory: Category? = null,
     val categories: List<Category> = emptyList(),
     val transactionDate: Long = System.currentTimeMillis(),
@@ -99,7 +104,8 @@ class QuickAddViewModel(application: Application) : AndroidViewModel(application
         _uiState.update { current ->
             current.copy(
                 type = type,
-                necessity = if (type == TransactionType.EXPENSE) (current.necessity ?: NecessityTier.ESSENTIAL) else null,
+                necessity = if (type == TransactionType.EXPENSE) current.necessity else null,
+                necessityManuallySelected = if (type == TransactionType.EXPENSE) current.necessityManuallySelected else false,
                 selectedCategory = null
             )
         }
@@ -111,7 +117,13 @@ class QuickAddViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun setNecessity(tier: NecessityTier) {
-        _uiState.update { it.copy(necessity = tier) }
+        _uiState.update { current ->
+            val toggled = if (current.necessity == tier && current.necessityManuallySelected) null else tier
+            current.copy(
+                necessity = toggled,
+                necessityManuallySelected = toggled != null
+            )
+        }
     }
 
     fun selectCategory(category: Category) {
@@ -123,20 +135,34 @@ class QuickAddViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun onDescriptionChanged(desc: String) {
-        val suggestion = com.digitaldodo.arth.core.sms.IndianCategorizationEngine.suggestCategory(
+        val current = _uiState.value
+        val suggestion = IndianCategorizationEngine.suggestCategory(
             context = getApplication(),
             narration = desc,
-            categories = _uiState.value.categories,
-            type = _uiState.value.type
+            categories = current.categories,
+            type = current.type,
+            amountPaise = current.amountPaise,
+            paymentMode = current.paymentMode
         )
-        _uiState.update { current ->
-            current.copy(
+        val necSuggestion = if (current.type == TransactionType.EXPENSE) {
+            IndianCategorizationEngine.suggestNecessity(
+                context = getApplication(),
+                narration = desc,
+                categoryName = suggestion?.category?.name,
+                type = current.type,
+                amountPaise = current.amountPaise,
+                paymentMode = current.paymentMode
+            )
+        } else null
+        _uiState.update { state ->
+            state.copy(
                 description = desc,
                 suggestedCategory = suggestion?.category,
                 suggestionConfidence = suggestion?.confidence,
                 suggestionEvidence = suggestion?.evidence,
                 suggestionMethod = suggestion?.method,
-                selectedCategory = if (current.selectedCategory == null && suggestion != null) suggestion.category else current.selectedCategory
+                selectedCategory = if (state.selectedCategory == null && suggestion != null) suggestion.category else state.selectedCategory,
+                necessity = if (!state.necessityManuallySelected && state.type == TransactionType.EXPENSE) necSuggestion?.necessity else state.necessity
             )
         }
     }
@@ -162,12 +188,12 @@ class QuickAddViewModel(application: Application) : AndroidViewModel(application
 
         val wasSuggested = state.suggestedCategory != null
         val matchedSuggestion = wasSuggested && (category.id == state.suggestedCategory?.id)
-        val categoryVerified = wasSuggested && matchedSuggestion
+        val categoryVerified = true
         val categoryWasCorrected = wasSuggested && !matchedSuggestion
-        val categorizationMethod = if (categoryWasCorrected) "user_correction" else if (categoryVerified) (state.suggestionMethod ?: "weak_supervision") else "manual"
+        val categorizationMethod = if (categoryWasCorrected) "user_correction" else if (matchedSuggestion) (state.suggestionMethod ?: "weak_supervision") else "manual"
 
         if (categoryWasCorrected && state.description.isNotBlank()) {
-            com.digitaldodo.arth.core.sms.IndianCategorizationEngine.saveCategoryCorrection(
+            IndianCategorizationEngine.saveCategoryCorrection(
                 context = getApplication(),
                 merchantText = state.description,
                 categoryId = category.id
@@ -179,7 +205,7 @@ class QuickAddViewModel(application: Application) : AndroidViewModel(application
             amountPaise = state.amountPaise,
             type = state.type,
             paymentMode = state.paymentMode,
-            necessity = if (state.type == TransactionType.EXPENSE) (state.necessity ?: NecessityTier.ESSENTIAL) else null,
+            necessity = if (state.type == TransactionType.EXPENSE) state.necessity else null,
             categoryId = category.id,
             categoryName = category.name,
             categoryIcon = category.icon,
@@ -200,6 +226,28 @@ class QuickAddViewModel(application: Application) : AndroidViewModel(application
             _uiState.update { it.copy(isSubmitting = true) }
             try {
                 transactionRepo.addTransaction(tx)
+                if (categoryWasCorrected && state.description.isNotBlank()) {
+                    runCatching {
+                        val storage = SecureStorage(getApplication())
+                        if (storage.isLoggedIn()) {
+                            val merchantKey = IndianCategorizationEngine.merchantFingerprint(state.description)
+                            if (merchantKey.isNotBlank()) {
+                                val necKey = if (state.type == TransactionType.EXPENSE) state.necessity?.name?.lowercase() else null
+                                NetworkClient.createArthApi(storage).upsertMerchantRule(
+                                    UpsertMerchantRuleApiRequest(
+                                        merchantKey = merchantKey,
+                                        displayName = state.description.trim(),
+                                        categoryId = category.id,
+                                        transactionType = if (state.type == TransactionType.INCOME) "income" else "expense",
+                                        necessity = necKey,
+                                        isEnabled = true,
+                                        ruleSource = "user_confirmed"
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
                 _uiState.update { it.copy(isSubmitting = false, isSaved = true) }
                 onSuccess()
             } catch (e: Exception) {

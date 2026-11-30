@@ -66,9 +66,10 @@ frontend/AGENTS.md
 # Generated export files
 *.pdf
 
-# Large/external ML datasets (keep manifests and scripts tracked)
+# Large/external ML datasets (keep manifests and parity fixtures tracked)
 ml/transaction-categorization/data/external/
-ml/transaction-categorization/data/processed/
+ml/transaction-categorization/data/processed/*
+!ml/transaction-categorization/data/processed/web_android_parity_fixtures_v1.json
 
 # Python caches
 __pycache__/

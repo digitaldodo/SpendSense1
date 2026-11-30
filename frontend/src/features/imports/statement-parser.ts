@@ -1247,47 +1247,57 @@ export function tagDuplicates(
     sourceFingerprint: r.sourceFingerprint,
   }));
 
-  const reconciliationOutcomes = reconcileStatementWithLedger(candidateRows, existing, { userId });
+  const reconciliationOutcomes = reconcileStatementWithLedger(candidateRows, existing, { userId, accountId });
   const outcomeByRowKey = new Map(reconciliationOutcomes.map((o) => [o.rowKey, o]));
+  const appendWarning = (existingWarning: string | null | undefined, note: string) => {
+    const cleanExisting = typeof existingWarning === 'string' ? existingWarning.trim() : '';
+    if (!cleanExisting) return note;
+    if (cleanExisting.includes(note)) return cleanExisting;
+    return `${cleanExisting} ${note}`;
+  };
 
   return rows.map((row, rowIndex) => {
     if (row.state === 'imported') return row;
 
+    const preserveReviewState = row.state === 'ambiguous' || row.state === 'needs_review';
     const outcome = outcomeByRowKey.get(row.key);
     if (outcome && outcome.match) {
+      const matchWarning = `Possible duplicate: matching ledger row exists (${outcome.match.matchMethod}).`;
       if (outcome.status === 'confirmed_match' || outcome.status === 'likely_match') {
         return {
           ...row,
-          state: 'possible_duplicate',
-          classification: 'already_recorded',
+          state: preserveReviewState ? row.state : 'possible_duplicate',
+          classification: preserveReviewState ? row.classification : 'already_recorded',
           selected: false,
           matchedLedger: outcome.match,
-          warning: outcome.match.matchMethod,
-          exclusionReason: 'Already recorded in active ledger',
+          warning: preserveReviewState ? appendWarning(row.warning, matchWarning) : outcome.match.matchMethod,
+          exclusionReason: preserveReviewState ? row.exclusionReason : 'Already recorded in active ledger',
         };
       }
       if (outcome.status === 'possible_duplicate') {
         return {
           ...row,
-          state: 'possible_duplicate',
-          classification: 'possible_duplicate',
+          state: preserveReviewState ? row.state : 'possible_duplicate',
+          classification: preserveReviewState ? row.classification : 'possible_duplicate',
           selected: false,
           matchedLedger: outcome.match,
-          warning: outcome.match.matchMethod,
-          exclusionReason: 'Possible duplicate — review required',
+          warning: preserveReviewState ? appendWarning(row.warning, matchWarning) : matchWarning,
+          exclusionReason: preserveReviewState ? row.exclusionReason : 'Possible duplicate — review required',
         };
       }
     }
 
     // Intra-statement duplicate check
     if (duplicateIndexes.has(rowIndex)) {
+      const intraWarning =
+        'Another row in this statement has the same reference or exact date, amount, direction and narration; repeated purchases may still be separate events.';
       return {
         ...row,
-        state: 'possible_duplicate',
-        classification: 'possible_duplicate',
+        state: preserveReviewState ? row.state : 'possible_duplicate',
+        classification: preserveReviewState ? row.classification : 'possible_duplicate',
         selected: false,
-        warning: 'Another row in this statement has the same reference or exact date, amount, direction and narration.',
-        exclusionReason: 'Identical statement transaction exists',
+        warning: appendWarning(row.warning, intraWarning),
+        exclusionReason: preserveReviewState ? row.exclusionReason : 'Identical statement transaction exists',
       };
     }
 

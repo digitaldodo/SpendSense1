@@ -1,6 +1,7 @@
 package com.digitaldodo.arth
 
 import com.digitaldodo.arth.core.model.Category
+import com.digitaldodo.arth.core.model.NecessityTier
 import com.digitaldodo.arth.core.model.PaymentMode
 import com.digitaldodo.arth.core.model.TransactionType
 import com.digitaldodo.arth.core.sms.IndianCategorizationEngine
@@ -12,6 +13,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -181,5 +183,51 @@ class IndianCategorizationParityTest {
         )
         assertNotNull(noBroker)
         assertEquals("Housing", noBroker!!.category.name)
+    }
+
+    @Test
+    fun suggestNecessityDistinguishesTiersAndAbstainsOnAmbiguousP2p() {
+        val modelFile = resolveExistingFile(listOf("src/main/assets/spend_model_v2.json", "app/src/main/assets/spend_model_v2.json"))
+        assertTrue(IndianCategorizationEngine.loadModelFromJsonForTest(modelFile.readText(Charsets.UTF_8)))
+
+        val essential = IndianCategorizationEngine.suggestNecessity(
+            context = null,
+            narration = "BESCOM Electricity Bill Payment",
+            type = TransactionType.EXPENSE,
+            amountPaise = 185000L
+        )
+        assertEquals(NecessityTier.ESSENTIAL, essential?.necessity)
+
+        val optional = IndianCategorizationEngine.suggestNecessity(
+            context = null,
+            narration = "ZOMATO ONLINE ORDER BANGALORE",
+            type = TransactionType.EXPENSE,
+            amountPaise = 42900L
+        )
+        assertEquals(NecessityTier.OPTIONAL, optional?.necessity)
+
+        val luxury = IndianCategorizationEngine.suggestNecessity(
+            context = null,
+            narration = "TANISHQ JEWELLERS MUMBAI",
+            type = TransactionType.EXPENSE,
+            amountPaise = 4500000L
+        )
+        assertEquals(NecessityTier.LUXURY, luxury?.necessity)
+
+        val ambiguousP2p = IndianCategorizationEngine.suggestNecessity(
+            context = null,
+            narration = "UPI/P2P/rahulsharma@oksbi/Ref 4920192837",
+            type = TransactionType.EXPENSE,
+            amountPaise = 50000L
+        )
+        assertNull("Ambiguous P2P transfer must abstain rather than forcing Essential", ambiguousP2p)
+
+        val income = IndianCategorizationEngine.suggestNecessity(
+            context = null,
+            narration = "Monthly Salary Credit",
+            type = TransactionType.INCOME,
+            amountPaise = 8500000L
+        )
+        assertNull(income)
     }
 }

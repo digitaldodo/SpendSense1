@@ -148,7 +148,7 @@ export interface TransactionLedgerProps {
   userId?: string;
   initialFilter?: {
     categoryId?: string;
-    necessity?: NecessityClass;
+    necessity?: NecessityClass | 'not_classified';
     startDate: string;
     endDate: string;
     label: string;
@@ -195,7 +195,7 @@ export function TransactionLedger({
   // Filters
   const [selectedType, setSelectedType] = useState<TransactionType | 'all'>(initialFilter ? 'expense' : 'all');
   const [selectedCategory, setSelectedCategory] = useState<string>(initialFilter?.categoryId || 'all');
-  const [selectedNecessity, setSelectedNecessity] = useState<NecessityClass | 'all'>(initialFilter?.necessity || 'all');
+  const [selectedNecessity, setSelectedNecessity] = useState<NecessityClass | 'not_classified' | 'all'>(initialFilter?.necessity || 'all');
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<PaymentMethod | 'all'>('all');
   const [selectedDatePreset, setSelectedDatePreset] = useState<LedgerDatePreset>(initialFilter ? 'custom' : 'all');
   const [dateRangeOverride, setDateRangeOverride] = useState(initialFilter ? {
@@ -605,8 +605,8 @@ export function TransactionLedger({
   const filteredTransactions = useMemo(() => {
     let result = transactions.filter((t) =>
       (selectedType === 'all' || t.type === selectedType) &&
-      (selectedCategory === 'all' || t.category_id === selectedCategory) &&
-      (selectedType === 'income' || selectedNecessity === 'all' || t.necessity === selectedNecessity) &&
+      (selectedCategory === 'all' || t.category_id === selectedCategory || (selectedCategory === 'uncategorized' && !t.category_id)) &&
+      (selectedType === 'income' || selectedNecessity === 'all' || t.necessity === selectedNecessity || (selectedNecessity === 'not_classified' && !t.necessity)) &&
       (selectedPaymentMethod === 'all' || t.payment_method === selectedPaymentMethod) &&
       (!activeDateRange.startDate || t.transaction_date >= activeDateRange.startDate) &&
       (!activeDateRange.endDate || t.transaction_date <= activeDateRange.endDate)
@@ -2108,7 +2108,7 @@ export function TransactionLedger({
           categories={categories}
           initialType={selectedType}
           initialCategoryId={selectedCategory}
-          initialNecessity={selectedNecessity}
+          initialNecessity={selectedNecessity === 'not_classified' ? 'all' : selectedNecessity}
           userProfile={userProfile}
           hasPassword={hasPassword}
           onAccountPasswordVerified={onAccountPasswordVerified}

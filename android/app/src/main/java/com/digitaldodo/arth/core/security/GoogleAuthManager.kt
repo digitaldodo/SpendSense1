@@ -2,6 +2,7 @@ package com.digitaldodo.arth.core.security
 
 import android.app.Activity
 import android.content.Context
+import android.util.Base64
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
@@ -12,83 +13,126 @@ import androidx.credentials.exceptions.GetCredentialUnsupportedException
 import androidx.credentials.exceptions.NoCredentialException
 import com.digitaldodo.arth.BuildConfig
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import java.security.MessageDigest
+import java.security.SecureRandom
 
 sealed class GoogleAuthResult {
-    data class Success(val idToken: String, val email: String?) : GoogleAuthResult()
+    data class Success(val idToken: String, val email: String?, val rawNonce: String) : GoogleAuthResult()
     object Cancelled : GoogleAuthResult()
-    data class DeviceCredentialUnavailable(val reason: String, val cause: Throwable? = null) : GoogleAuthResult()
     data class Failure(val message: String, val cause: Throwable? = null) : GoogleAuthResult()
 }
 
 class GoogleAuthManager(context: Context) {
     private val credentialManager = CredentialManager.create(context)
 
+    private fun generateNoncePair(): Pair<String, String> {
+        val bytes = ByteArray(32)
+        SecureRandom().nextBytes(bytes)
+        val rawNonce = Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
+        val digest = MessageDigest.getInstance("SHA-256").digest(rawNonce.toByteArray(Charsets.UTF_8))
+        val hashedNonce = digest.joinToString("") { "%02x".format(it) }
+        return rawNonce to hashedNonce
+    }
+
     suspend fun signIn(activity: Activity): GoogleAuthResult {
-        val serverClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID
+        val serverClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID.trim()
         if (serverClientId.isBlank()) {
-            return GoogleAuthResult.DeviceCredentialUnavailable(
-                "On-device Google account selection is unavailable; continuing in browser."
+            return GoogleAuthResult.Failure(
+                "Google Sign-In client ID is not configured in this build. Sign in with your email or username and password."
             )
         }
 
+        val (rawNonce, hashedNonce) = generateNoncePair()
+
+        // Primary native flow: explicit Google account picker sheet for button-triggered sign-in.
+        val signInWithGoogleOption = GetSignInWithGoogleOption.Builder(serverClientId)
+            .setNonce(hashedNonce)
+            .build()
+
+        val primaryResult = requestCredential(
+            activity = activity,
+            request = GetCredentialRequest.Builder().addCredentialOption(signInWithGoogleOption).build(),
+            rawNonce = rawNonce
+        )
+        if (primaryResult is GoogleAuthResult.Success || primaryResult is GoogleAuthResult.Cancelled) {
+            return primaryResult
+        }
+
+        // Secondary native flow inside Credential Manager: Google ID One-Tap chooser (still 100% in-app).
         val googleIdOption = GetGoogleIdOption.Builder()
             .setFilterByAuthorizedAccounts(false)
             .setServerClientId(serverClientId)
             .setAutoSelectEnabled(false)
+            .setNonce(hashedNonce)
             .build()
 
-        val request = GetCredentialRequest.Builder()
-            .addCredentialOption(googleIdOption)
-            .build()
+        val secondaryResult = requestCredential(
+            activity = activity,
+            request = GetCredentialRequest.Builder().addCredentialOption(googleIdOption).build(),
+            rawNonce = rawNonce
+        )
+        return when {
+            secondaryResult is GoogleAuthResult.Success || secondaryResult is GoogleAuthResult.Cancelled -> secondaryResult
+            primaryResult is GoogleAuthResult.Failure -> primaryResult
+            else -> secondaryResult
+        }
+    }
 
+    private suspend fun requestCredential(
+        activity: Activity,
+        request: GetCredentialRequest,
+        rawNonce: String
+    ): GoogleAuthResult {
         return try {
             val response = credentialManager.getCredential(
                 request = request,
                 context = activity
             )
-
             val credential = response.credential
-            if (credential is CustomCredential && credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+            if (credential is CustomCredential &&
+                credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+            ) {
                 val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(credential.data)
                 GoogleAuthResult.Success(
                     idToken = googleIdTokenCredential.idToken,
-                    email = googleIdTokenCredential.id
+                    email = googleIdTokenCredential.id,
+                    rawNonce = rawNonce
                 )
             } else {
-                GoogleAuthResult.DeviceCredentialUnavailable(
-                    "Unexpected credential type; continuing in browser."
-                )
+                GoogleAuthResult.Failure("Unexpected credential type returned by Android Credential Manager.")
             }
-        } catch (e: GetCredentialCancellationException) {
+        } catch (_: GetCredentialCancellationException) {
             GoogleAuthResult.Cancelled
         } catch (e: NoCredentialException) {
-            GoogleAuthResult.DeviceCredentialUnavailable(
-                "No Google account is configured on this device. Opening browser Google sign-in.",
+            GoogleAuthResult.Failure(
+                "No Google account is signed in on this device. Add a Google account in Android Settings or sign in with email or username below.",
                 e
             )
         } catch (e: GetCredentialProviderConfigurationException) {
-            GoogleAuthResult.DeviceCredentialUnavailable(
-                "Device Google credential provider is unavailable. Opening browser Google sign-in.",
+            GoogleAuthResult.Failure(
+                "Google Credential Provider is unavailable on this device. Ensure Google Play Services is updated, or sign in with email or username below.",
                 e
             )
         } catch (e: GetCredentialUnsupportedException) {
-            GoogleAuthResult.DeviceCredentialUnavailable(
-                "On-device credential manager is unsupported. Opening browser Google sign-in.",
+            GoogleAuthResult.Failure(
+                "Native Google account selection is unsupported on this Android setup. Sign in with your email or username below.",
                 e
             )
         } catch (e: GetCredentialException) {
             val lower = (e.message ?: "").lowercase()
-            if (lower.contains("no credential") || lower.contains("developer_error") || lower.contains("provider")) {
-                GoogleAuthResult.DeviceCredentialUnavailable(
-                    "Device Google account picker is unavailable. Opening browser Google sign-in.",
-                    e
-                )
-            } else {
-                GoogleAuthResult.Failure(e.message ?: "Google sign-in error (${e.type})", e)
+            val diagnosed = when {
+                lower.contains("developer_error") || lower.contains("10:") || lower.contains("16:") ->
+                    "Google Sign-In app signature or OAuth client mismatch detected. Verify the Android SHA-256 fingerprint in Google Cloud Console."
+                lower.contains("network") ->
+                    "Network error contacting Google Play Services. Check your internet connection and try again."
+                else ->
+                    e.message ?: "Google Sign-In failed (${e.type})."
             }
+            GoogleAuthResult.Failure(diagnosed, e)
         } catch (e: Exception) {
-            GoogleAuthResult.Failure(e.message ?: "Failed to authenticate with Google", e)
+            GoogleAuthResult.Failure(e.message ?: "Failed to authenticate with Google.", e)
         }
     }
 }

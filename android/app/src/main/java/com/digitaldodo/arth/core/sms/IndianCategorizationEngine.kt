@@ -2,8 +2,12 @@ package com.digitaldodo.arth.core.sms
 
 import android.content.Context
 import com.digitaldodo.arth.core.model.Category
+import com.digitaldodo.arth.core.model.NecessityTier
 import com.digitaldodo.arth.core.model.PaymentMode
 import com.digitaldodo.arth.core.model.TransactionType
+import com.digitaldodo.arth.core.network.MerchantRuleApiDto
+import com.digitaldodo.arth.core.security.SecureStorage
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.doubleOrNull
@@ -22,9 +26,16 @@ import kotlin.math.sqrt
 data class CategorySuggestion(
     val category: Category,
     val confidence: Float,
-    val method: String, // "weak_supervision" | "hybrid_ml" | "verified_merchant" | "user_correction"
+    val method: String, // "weak_supervision" | "hybrid_ml" | "verified_merchant" | "user_correction" | "user_rule"
     val evidence: String,
     val needsConfirmation: Boolean = true
+)
+
+data class NecessitySuggestion(
+    val necessity: NecessityTier,
+    val confidence: Float,
+    val method: String, // "user_rule" | "verified_merchant" | "ml_model" | "category_heuristic"
+    val evidence: String
 )
 
 object IndianCategorizationEngine {
@@ -139,7 +150,20 @@ object IndianCategorizationEngine {
         PatternRule(Regex("\\b(?:interest\\s*credited|dividend|cashback\\s*credited|reward\\s*points?)\\b", RegexOption.IGNORE_CASE), "Other Income", "transaction context")
     )
 
-    private class PortableModel(
+    private data class NecessityPatternRule(val pattern: Regex, val necessity: NecessityTier, val reason: String)
+
+    private val verifiedNecessityRules = listOf(
+        NecessityPatternRule(Regex("\\b(?:bescom|bses|tneb|msedcl|cesc|adani\\s*electricity|tata\\s*power|electricity|water\\s*bill|mahanagar\\s*gas|igl|mgl|indane|hp\\s*gas|bharatgas|piped\\s*gas|broadband|jiofiber|act\\s*fibernet|airtel\\s*xstream|airtel\\s*postpaid|jio\\s*recharge)\\b", RegexOption.IGNORE_CASE), NecessityTier.ESSENTIAL, "Essential utility, internet, or household bill"),
+        NecessityPatternRule(Regex("\\b(?:nobroker|mygate|adda\\s*maintenance|house\\s*rent|flat\\s*rent|makan\\s*kiraya|rent\\s*payment|landlord|society\\s*maintenance)\\b", RegexOption.IGNORE_CASE), NecessityTier.ESSENTIAL, "Housing rent or society maintenance"),
+        NecessityPatternRule(Regex("\\b(?:bigbasket|blinkit|zepto|instamart|dmart|jiomart|mother\\s*dairy|r\\s*s\\s*dairy|amul|country\\s*delight|kirana|ration|sabzi|vegetables?|grocer(?:y|ies)|dudh|milk|atta|rice)\\b", RegexOption.IGNORE_CASE), NecessityTier.ESSENTIAL, "Core grocery, dairy, and kitchen staples"),
+        NecessityPatternRule(Regex("\\b(?:apollo\\s*pharmacy|pharmeasy|1mg|tata\\s*1mg|netmeds|medplus|fortis|max\\s*healthcare|manipal|narayana\\s*health|diagnostic|thyrocare|metropolis|lal\\s*pathlabs?|hospital|clinic|doctor|medicine|dawai)\\b", RegexOption.IGNORE_CASE), NecessityTier.ESSENTIAL, "Medical, pharmacy, or healthcare care"),
+        NecessityPatternRule(Regex("\\b(?:hpcl|bpcl|iocl|indian\\s*oil|shell\\s*petrol|metro|dmrc|bmtc|best\\s*bus|irctc|school\\s*fee|college\\s*fee|tuition|exam\\s*fee|home\\s*loan|auto\\s*loan|loan\\s*emi|lic\\s*premium|insurance\\s*premium|health\\s*insurance)\\b", RegexOption.IGNORE_CASE), NecessityTier.ESSENTIAL, "Commute, education, insurance, or scheduled EMI obligation"),
+        NecessityPatternRule(Regex("\\b(?:tanishq|kalyan\\s*jewellers|malabar\\s*gold|caratlane|rolex|omega|tissot|taj\\s*hotels?|taj\\s*fort|oberoi|itc\\s*hotels?|leela\\s*palace|jw\\s*marriott|four\\s*seasons|fine\\s*dining|luxury\\s*resort|business\\s*class|first\\s*class|louis\\s*vuitton|gucci|sephora|apple\\s*store)\\b", RegexOption.IGNORE_CASE), NecessityTier.LUXURY, "Premium hospitality, fine luxury, or jewellery brand"),
+        NecessityPatternRule(Regex("\\b(?:zomato|swiggy|dominos|mcdonalds?|kfc|pizza\\s*hut|starbucks|third\\s*wave|blue\\s*tokai|chaayos|chai\\s*point|bikanervala|haldirams?|barbeque\\s*nation|burger\\s*king|subway|cafe|dining|restaurant|takeaway)\\b", RegexOption.IGNORE_CASE), NecessityTier.OPTIONAL, "Dining out, café, or prepared food delivery"),
+        NecessityPatternRule(Regex("\\b(?:netflix|spotify|jio\\s*hotstar|jiohotstar|disney|prime\\s*video|pvr|inox|bookmyshow|cinema|movie|concert|youtube\\s*premium|myntra|ajio|nykaa|flipkart|amazon\\s*shopping|decathlon|westside|zara|pantaloons|makemytrip|goibibo|yatra|indigo|airbnb|cleartrip|redbus)\\b", RegexOption.IGNORE_CASE), NecessityTier.OPTIONAL, "Entertainment subscription, discretionary retail, or leisure travel")
+    )
+
+    private class PortableHead(
         val classes: List<String>,
         val vocabIndex: Map<String, Int>,
         val idf: DoubleArray,
@@ -149,41 +173,65 @@ object IndianCategorizationEngine {
         val autoAssign: Double,
         val suggestReview: Double,
         val minMargin: Double,
-        val minVocabHits: Int
+        val minVocabHits: Int,
+        val minWordHits: Int
+    )
+
+    private class LoadedModelBundle(
+        val categoryHead: PortableHead,
+        val necessityHead: PortableHead?
     )
 
     @Volatile
-    private var cachedModel: PortableModel? = null
+    private var cachedModel: LoadedModelBundle? = null
+    private val ruleJson = Json { ignoreUnknownKeys = true }
 
-    private fun parseModel(raw: String): PortableModel {
-        val json = Json.parseToJsonElement(raw).jsonObject
-        val clsArr = json.getValue("classes").jsonArray
+    private fun parseHead(
+        obj: kotlinx.serialization.json.JsonObject,
+        defaultAutoAssign: Double,
+        defaultSuggestReview: Double,
+        defaultMinMargin: Double,
+        defaultMinVocabHits: Int,
+        defaultMinWordHits: Int
+    ): PortableHead {
+        val clsArr = obj.getValue("classes").jsonArray
         val classes = clsArr.map { it.jsonPrimitive.content }
-        val vocabArr = json.getValue("vocab").jsonArray
+        val vocabArr = obj.getValue("vocab").jsonArray
         val vocabIndex = HashMap<String, Int>(vocabArr.size * 2)
         for (i in vocabArr.indices) vocabIndex[vocabArr[i].jsonPrimitive.content] = i
-        val idfArr = json.getValue("idf").jsonArray
+        val idfArr = obj.getValue("idf").jsonArray
         val idf = DoubleArray(idfArr.size) { idfArr[it].jsonPrimitive.double }
-        val wArr = json.getValue("weights").jsonArray
+        val wArr = obj.getValue("weights").jsonArray
         val weights = Array(wArr.size) { i ->
             val row = wArr[i].jsonArray
             DoubleArray(row.size) { j -> row[j].jsonPrimitive.double }
         }
-        val bArr = json.getValue("bias").jsonArray
+        val bArr = obj.getValue("bias").jsonArray
         val bias = DoubleArray(bArr.size) { bArr[it].jsonPrimitive.double }
-        val th = json.getValue("thresholds").jsonObject
-        return PortableModel(
+        val th = obj["thresholds"]?.jsonObject
+        val singleTh = obj["threshold"]?.jsonPrimitive?.doubleOrNull
+        return PortableHead(
             classes = classes,
             vocabIndex = vocabIndex,
             idf = idf,
             weights = weights,
             bias = bias,
-            temperature = json["temperature"]?.jsonPrimitive?.doubleOrNull ?: 1.0,
-            autoAssign = th["auto_assign"]?.jsonPrimitive?.doubleOrNull ?: 0.78,
-            suggestReview = th["suggest_review"]?.jsonPrimitive?.doubleOrNull ?: 0.58,
-            minMargin = th["min_margin"]?.jsonPrimitive?.doubleOrNull ?: 0.10,
-            minVocabHits = th["min_vocab_hits"]?.jsonPrimitive?.intOrNull ?: 2
+            temperature = obj["temperature"]?.jsonPrimitive?.doubleOrNull ?: 1.0,
+            autoAssign = th?.get("auto_assign")?.jsonPrimitive?.doubleOrNull ?: singleTh ?: defaultAutoAssign,
+            suggestReview = th?.get("suggest_review")?.jsonPrimitive?.doubleOrNull ?: singleTh ?: defaultSuggestReview,
+            minMargin = th?.get("min_margin")?.jsonPrimitive?.doubleOrNull ?: obj["min_margin"]?.jsonPrimitive?.doubleOrNull ?: defaultMinMargin,
+            minVocabHits = th?.get("min_vocab_hits")?.jsonPrimitive?.intOrNull ?: defaultMinVocabHits,
+            minWordHits = th?.get("min_vocab_hits")?.jsonPrimitive?.intOrNull ?: defaultMinWordHits
         )
+    }
+
+    private fun parseModel(raw: String): LoadedModelBundle {
+        val json = Json.parseToJsonElement(raw).jsonObject
+        val categoryHead = parseHead(json, 0.78, 0.58, 0.10, 2, 2)
+        val necessityHead = json["necessity_model"]?.jsonObject?.let { nm ->
+            parseHead(nm, 0.56, 0.56, 0.10, 2, 1)
+        }
+        return LoadedModelBundle(categoryHead = categoryHead, necessityHead = necessityHead)
     }
 
     internal fun clearCachedModelForTest() {
@@ -197,7 +245,7 @@ object IndianCategorizationEngine {
         }.getOrDefault(false)
     }
 
-    private fun getOrLoadModel(context: Context?): PortableModel? {
+    private fun getOrLoadModel(context: Context?): LoadedModelBundle? {
         cachedModel?.let { return it }
         if (context == null) return null
         return runCatching {
@@ -254,18 +302,70 @@ object IndianCategorizationEngine {
         return digest.joinToString("") { "%02x".format(it) }
     }
 
-    fun saveCategoryCorrection(context: Context, merchantText: String, categoryId: String) {
+    private fun resolveUserScope(context: Context, userId: String?): String {
+        return userId?.takeIf { it.isNotBlank() }
+            ?: runCatching { SecureStorage(context).getUserId()?.takeIf { it.isNotBlank() } }.getOrNull()
+            ?: "default"
+    }
+
+    fun saveCategoryCorrection(
+        context: Context,
+        merchantText: String,
+        categoryId: String,
+        userId: String? = null
+    ) {
         val fp = merchantFingerprint(merchantText)
         if (fp.isBlank()) return
-        val prefs = context.getSharedPreferences("spendsense_category_feedback_v1", Context.MODE_PRIVATE)
+        val scope = resolveUserScope(context, userId)
+        val prefs = context.getSharedPreferences("spendsense_category_feedback_v1_$scope", Context.MODE_PRIVATE)
         prefs.edit().putString(sha256(fp), categoryId).apply()
     }
 
-    fun getCategoryCorrection(context: Context, merchantText: String): String? {
+    fun getCategoryCorrection(
+        context: Context,
+        merchantText: String,
+        userId: String? = null
+    ): String? {
         val fp = merchantFingerprint(merchantText)
         if (fp.isBlank()) return null
-        val prefs = context.getSharedPreferences("spendsense_category_feedback_v1", Context.MODE_PRIVATE)
+        val scope = resolveUserScope(context, userId)
+        val prefs = context.getSharedPreferences("spendsense_category_feedback_v1_$scope", Context.MODE_PRIVATE)
         return prefs.getString(sha256(fp), null)
+    }
+
+    fun cacheMerchantRules(context: Context, userId: String, rules: List<MerchantRuleApiDto>) {
+        if (userId.isBlank()) return
+        val prefs = context.getSharedPreferences("spendsense_merchant_rules_v1_$userId", Context.MODE_PRIVATE)
+        runCatching {
+            prefs.edit().putString("rules_json", ruleJson.encodeToString(rules)).apply()
+        }
+    }
+
+    fun getCachedMerchantRules(context: Context, userId: String? = null): List<MerchantRuleApiDto> {
+        val scope = resolveUserScope(context, userId)
+        if (scope == "default") return emptyList()
+        val prefs = context.getSharedPreferences("spendsense_merchant_rules_v1_$scope", Context.MODE_PRIVATE)
+        val raw = prefs.getString("rules_json", null) ?: return emptyList()
+        return runCatching { ruleJson.decodeFromString<List<MerchantRuleApiDto>>(raw) }.getOrDefault(emptyList())
+    }
+
+    private fun matchSyncedMerchantRule(
+        context: Context?,
+        narration: String,
+        type: TransactionType,
+        userId: String?
+    ): MerchantRuleApiDto? {
+        if (context == null) return null
+        val fp = merchantFingerprint(narration)
+        if (fp.isBlank()) return null
+        val fullKey = normalizeNarration(narration)
+        val rules = getCachedMerchantRules(context, userId)
+        val expectedType = if (type == TransactionType.INCOME) "income" else "expense"
+        return rules.firstOrNull { rule ->
+            if (!rule.isEnabled || rule.transactionType != expectedType) return@firstOrNull false
+            val rk = merchantFingerprint(rule.merchantKey)
+            rk.isNotBlank() && (fp == rk || (rk.length >= 3 && (fp.contains(rk) || fullKey.contains(rk))))
+        }
     }
 
     fun suggestCategory(
@@ -274,14 +374,15 @@ object IndianCategorizationEngine {
         categories: List<Category>,
         type: TransactionType,
         amountPaise: Long = 25000L,
-        paymentMode: PaymentMode = PaymentMode.ONLINE
+        paymentMode: PaymentMode = PaymentMode.ONLINE,
+        userId: String? = null
     ): CategorySuggestion? {
         val normalized = normalizeNarration(narration)
         if (normalized.isBlank()) return null
 
-        // 1. Explicit user-confirmed historical correction
+        // 1. Explicit user-confirmed historical correction (user-scoped)
         if (context != null) {
-            val correctedCatId = getCategoryCorrection(context, narration)
+            val correctedCatId = getCategoryCorrection(context, narration, userId)
             if (!correctedCatId.isNullOrBlank()) {
                 val found = categories.find { it.id == correctedCatId && it.type == type }
                 if (found != null) {
@@ -290,6 +391,22 @@ object IndianCategorizationEngine {
                         confidence = 1.0f,
                         method = "user_correction",
                         evidence = "You previously assigned this merchant to ${found.name}",
+                        needsConfirmation = false
+                    )
+                }
+            }
+
+            // 1b. Cross-device synced user merchant rules
+            val syncedRule = matchSyncedMerchantRule(context, narration, type, userId)
+            if (syncedRule != null) {
+                val found = categories.find { it.id == syncedRule.categoryId && it.type == type }
+                    ?: syncedRule.categoryName?.let { resolveCategoryForUser(it, categories, type) }
+                if (found != null) {
+                    return CategorySuggestion(
+                        category = found,
+                        confidence = 1.0f,
+                        method = "user_rule",
+                        evidence = "Saved personal merchant rule \"${syncedRule.merchantKey}\" → ${found.name}",
                         needsConfirmation = false
                     )
                 }
@@ -333,7 +450,7 @@ object IndianCategorizationEngine {
         // 3. Stage 4 Portable calibrated linear model (spend_model_v2.json)
         val model = getOrLoadModel(context)
         if (model != null && !ambiguousP2p) {
-            scorePortableModel(model, normalized, categories, type, amountPaise, paymentMode)?.let { return it }
+            scoreCategoryHead(model.categoryHead, normalized, categories, type, amountPaise, paymentMode)?.let { return it }
         }
 
         // 4. Conservative weak-supervision keyword fallback (when ML abstains and counterparty isn't P2P)
@@ -374,14 +491,21 @@ object IndianCategorizationEngine {
         return null
     }
 
-    private fun scorePortableModel(
-        model: PortableModel,
+    private data class HeadPrediction(
+        val topIndex: Int,
+        val topProb: Double,
+        val margin: Double,
+        val vocabHits: Int,
+        val wordOrVpaHits: Int
+    )
+
+    private fun scoreLinearHead(
+        head: PortableHead,
         normalized: String,
-        categories: List<Category>,
-        type: TransactionType,
         amountPaise: Long,
+        type: TransactionType,
         paymentMode: PaymentMode
-    ): CategorySuggestion? {
+    ): HeadPrediction? {
         val rawWords = normalized.split(Regex("[\\s/._-]+")).filter { it.isNotEmpty() && !it.all { ch -> ch.isDigit() } }
         val infoWords = rawWords.filter {
             it.length >= 3 && !boilerplateTokens.contains(it) && !it.matches(Regex("[a-z]{0,3}\\d+[a-z]*")) && !it.contains("xxxx")
@@ -409,28 +533,28 @@ object IndianCategorizationEngine {
         var wordOrVpaHits = 0
 
         for ((tok, tf) in counts) {
-            val idx = model.vocabIndex[tok] ?: continue
+            val idx = head.vocabIndex[tok] ?: continue
             vocabHits += 1
             if (tok.startsWith("w:") || tok.startsWith("vpa:")) wordOrVpaHits += 1
             val tfW = if (tok.startsWith("w:") || tok.startsWith("vpa:") || tok.startsWith("b:")) 1.35 else 0.75
-            val v = tfW * (1.0 + ln(tf.toDouble())) * model.idf[idx]
+            val v = tfW * (1.0 + ln(tf.toDouble())) * head.idf[idx]
             activeIdx.add(idx)
             rawVals.add(v)
             sumSq += v * v
         }
-        if (vocabHits < model.minVocabHits || wordOrVpaHits < model.minVocabHits) return null
+        if (vocabHits < head.minVocabHits || wordOrVpaHits < head.minWordHits) return null
 
         val norm = if (sumSq > 0) sqrt(sumSq) else 1.0
-        val logits = model.bias.copyOf()
+        val logits = head.bias.copyOf()
         for (i in activeIdx.indices) {
             val v = rawVals[i] / norm
-            val row = model.weights[activeIdx[i]]
+            val row = head.weights[activeIdx[i]]
             for (c in logits.indices) logits[c] += v * row[c]
         }
 
         val amtInr = (amountPaise.coerceAtLeast(100L)).toDouble() / 100.0
         val logAmt = (log10(amtInr) / 5.0).coerceAtMost(1.0)
-        val dimText = model.vocabIndex.size
+        val dimText = head.vocabIndex.size
         val structVals = doubleArrayOf(
             logAmt,
             if (type == TransactionType.INCOME) 1.0 else 0.0,
@@ -440,12 +564,12 @@ object IndianCategorizationEngine {
             0.0
         )
         for (s in 0 until 6) {
-            if (structVals[s] == 0.0) continue
-            val row = model.weights[dimText + s]
+            if (structVals[s] == 0.0 || dimText + s >= head.weights.size) continue
+            val row = head.weights[dimText + s]
             for (c in logits.indices) logits[c] += structVals[s] * row[c]
         }
 
-        val invTemp = 1.0 / model.temperature.coerceAtLeast(0.1)
+        val invTemp = 1.0 / head.temperature.coerceAtLeast(0.1)
         var maxScaled = Double.NEGATIVE_INFINITY
         for (c in logits.indices) {
             logits[c] *= invTemp
@@ -472,15 +596,98 @@ object IndianCategorizationEngine {
         }
         val topProb = probs[best]
         val margin = topProb - second
-        if (topProb < model.suggestReview || margin < model.minMargin) return null
+        if (topProb < head.suggestReview || margin < head.minMargin) return null
 
-        val matchedCategory = resolveCategoryForUser(model.classes[best], categories, type) ?: return null
+        return HeadPrediction(best, topProb, margin, vocabHits, wordOrVpaHits)
+    }
+
+    private fun scoreCategoryHead(
+        model: PortableHead,
+        normalized: String,
+        categories: List<Category>,
+        type: TransactionType,
+        amountPaise: Long,
+        paymentMode: PaymentMode
+    ): CategorySuggestion? {
+        val pred = scoreLinearHead(model, normalized, amountPaise, type, paymentMode) ?: return null
+        val matchedCategory = resolveCategoryForUser(model.classes[pred.topIndex], categories, type) ?: return null
         return CategorySuggestion(
             category = matchedCategory,
-            confidence = topProb.toFloat(),
+            confidence = pred.topProb.toFloat(),
             method = "hybrid_ml",
-            evidence = "Calibrated offline model (${(topProb * 100).toInt()}%) → ${matchedCategory.name}",
-            needsConfirmation = topProb < model.autoAssign
+            evidence = "Calibrated offline model (${(pred.topProb * 100).toInt()}%) → ${matchedCategory.name}",
+            needsConfirmation = pred.topProb < model.autoAssign
         )
+    }
+
+    /**
+     * Independent necessity predictor mirroring Web's `classifyNecessity`:
+     * User rules -> Independent merchant/Hinglish rules -> Calibrated `necessity_model`
+     * -> Category heuristic -> Honest abstention (`null`). Never forces everything to Essential.
+     */
+    fun suggestNecessity(
+        context: Context?,
+        narration: String,
+        cleanMerchant: String? = null,
+        categoryName: String? = null,
+        type: TransactionType = TransactionType.EXPENSE,
+        amountPaise: Long = 25000L,
+        paymentMode: PaymentMode = PaymentMode.ONLINE,
+        userId: String? = null
+    ): NecessitySuggestion? {
+        if (type == TransactionType.INCOME) return null
+        val combinedRaw = listOfNotNull(cleanMerchant, narration).joinToString(" ").trim()
+        val normalized = normalizeNarration(combinedRaw)
+        if (normalized.isBlank() && categoryName.isNullOrBlank()) return null
+
+        // 1. Explicit synced user merchant rule
+        matchSyncedMerchantRule(context, combinedRaw, type, userId)?.necessity?.let { necStr ->
+            NecessityTier.fromString(necStr)?.let { tier ->
+                return NecessitySuggestion(tier, 1.0f, "user_rule", "Saved personal merchant rule")
+            }
+        }
+
+        // 2. Independent verified merchant & Hinglish rules
+        val preprocessed = preprocessIndianNarration(combinedRaw).lowercase(Locale.ROOT)
+        for (rule in verifiedNecessityRules) {
+            if (rule.pattern.containsMatchIn(preprocessed) || rule.pattern.containsMatchIn(normalized)) {
+                return NecessitySuggestion(rule.necessity, 0.85f, "verified_merchant", rule.reason)
+            }
+        }
+
+        // 3. Independent calibrated necessity ML head (zero category leakage)
+        val bundle = getOrLoadModel(context)
+        val necHead = bundle?.necessityHead
+        if (necHead != null && normalized.isNotBlank() && !isLikelyAmbiguousP2p(normalized)) {
+            val pred = scoreLinearHead(necHead, normalized, amountPaise, TransactionType.EXPENSE, paymentMode)
+            if (pred != null) {
+                NecessityTier.fromString(necHead.classes[pred.topIndex])?.let { tier ->
+                    return NecessitySuggestion(
+                        necessity = tier,
+                        confidence = pred.topProb.toFloat(),
+                        method = "ml_model",
+                        evidence = "Calibrated necessity model (${(pred.topProb * 100).toInt()}%)"
+                    )
+                }
+            }
+        }
+
+        // 4. Category heuristic fallback only when category is known
+        val catLower = categoryName?.lowercase(Locale.ROOT).orEmpty()
+        if (catLower.isNotBlank()) {
+            when {
+                listOf("grocer", "utilit", "health", "rent", "emi", "loan", "insurance", "transport", "commute", "education", "bill")
+                    .any { catLower.contains(it) } ->
+                    return NecessitySuggestion(NecessityTier.ESSENTIAL, 0.65f, "category_heuristic", "Essential category heuristic")
+                listOf("dining", "food", "entertainment", "shopping", "personal", "fitness", "hobby", "travel")
+                    .any { catLower.contains(it) } ->
+                    return NecessitySuggestion(NecessityTier.OPTIONAL, 0.65f, "category_heuristic", "Optional category heuristic")
+                listOf("luxury", "indulgence", "jewel").any { catLower.contains(it) } ->
+                    return NecessitySuggestion(NecessityTier.LUXURY, 0.65f, "category_heuristic", "Luxury category heuristic")
+            }
+        }
+
+        // 5. Honest abstention -> stays Not classified (`null`)
+        return null
     }
 }

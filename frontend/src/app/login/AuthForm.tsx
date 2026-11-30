@@ -61,9 +61,7 @@ export function AuthForm({
   const [isGooglePending, startGoogleTransition] = useTransition();
   const isSubmitting = isPending || isGooglePending;
 
-  const [isOfflineBrowser, setIsOfflineBrowser] = useState<boolean>(() =>
-    typeof navigator !== 'undefined' ? !navigator.onLine : false
-  );
+  const [isOfflineBrowser, setIsOfflineBrowser] = useState<boolean>(false);
   const [authHealth, setAuthHealth] = useState<AuthHealthSnapshot | null>(null);
   const [isCheckingHealth, setIsCheckingHealth] = useState(false);
 

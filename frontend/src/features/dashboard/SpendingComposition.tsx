@@ -4,11 +4,18 @@ import React, { useMemo, useState } from 'react';
 import type { CategorySpendingDTO } from '@arth/contracts';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { InteractiveDonutChart, type DonutSegment } from '@/components/ui/InteractiveDonutChart';
+import {
+  DashboardSegmentTransactions,
+  type DashboardSegmentSelection,
+} from './DashboardSegmentTransactions';
 
 interface SpendingCompositionProps {
   categories: CategorySpendingDTO[];
   totalExpensesPaise: number;
   expanded: boolean;
+  userId?: string;
+  isPwa?: boolean;
+  dateRange?: { start_date?: string; end_date?: string };
   onSelectCategory: (category: CategorySpendingDTO) => void;
   onToggleExpanded: (expanded: boolean) => void;
 }
@@ -36,6 +43,9 @@ export function SpendingComposition({
   categories,
   totalExpensesPaise,
   expanded,
+  userId,
+  isPwa = false,
+  dateRange = {},
   onSelectCategory,
   onToggleExpanded,
 }: SpendingCompositionProps) {
@@ -79,6 +89,27 @@ export function SpendingComposition({
 
   const uncategorizedItem = categories.find(isUncategorizedEntry);
   const activeFocusSegment = donutSegments.find((s) => s.id === selectedSliceId) ?? null;
+  const selectedCategory =
+    selectedSliceId && selectedSliceId !== '__other_tail__'
+      ? categories.find((c) => c.category_id === selectedSliceId) ?? null
+      : null;
+
+  const openCategoryInLedger = (cat: CategorySpendingDTO) => {
+    onSelectCategory(cat);
+  };
+
+  const activeSelection: DashboardSegmentSelection | null = selectedCategory
+    ? {
+        kind: 'category',
+        id: selectedCategory.category_id,
+        label: isUncategorizedEntry(selectedCategory) ? 'Uncategorized' : selectedCategory.category_name,
+        amountPaise: selectedCategory.amount_paise,
+        transactionCount: selectedCategory.transaction_count,
+        color: isUncategorizedEntry(selectedCategory)
+          ? '#94A3B8'
+          : selectedCategory.category_color || FALLBACK_PALETTE[0],
+      }
+    : null;
 
   return (
     <div className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-xl p-5 flex flex-col justify-between h-full">
@@ -117,10 +148,6 @@ export function SpendingComposition({
                     return;
                   }
                   setSelectedSliceId((prev) => (prev === seg.id ? null : seg.id));
-                  const target = categories.find((c) => c.category_id === seg.id);
-                  if (target && selectedSliceId === seg.id) {
-                    onSelectCategory(target);
-                  }
                 }}
                 size={112}
                 strokeWidth={15}
@@ -133,10 +160,10 @@ export function SpendingComposition({
                     <p className="font-semibold text-[var(--text-primary)] truncate">
                       {activeFocusSegment.label}
                     </p>
-                    <p className="font-mono text-xs font-bold text-[var(--text-primary)]">
+                    <p className="font-mono tabular-nums text-xs font-bold text-[var(--text-primary)]">
                       {activeFocusSegment.formattedValue}
                     </p>
-                    <p className="text-[11px] text-[var(--text-muted)]">
+                    <p className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
                       {activeFocusSegment.percentage}% of expenses
                       {typeof activeFocusSegment.transactionCount === 'number' ? ` · ${activeFocusSegment.transactionCount} tx` : ''}
                     </p>
@@ -151,14 +178,14 @@ export function SpendingComposition({
                     </div>
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] text-[var(--text-muted)]">Categorized</span>
-                      <span className="font-mono font-semibold text-[var(--text-primary)]">
+                      <span className="font-mono tabular-nums font-semibold text-[var(--text-primary)]">
                         {uncategorizedItem ? `${Math.max(0, Math.round((100 - uncategorizedItem.share_percentage) * 10) / 10)}%` : '100%'}
                       </span>
                     </div>
                     {uncategorizedItem && (
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] text-amber-600 dark:text-amber-400">Needs review</span>
-                        <span className="font-mono text-[11px] text-amber-600 dark:text-amber-400">
+                        <span className="text-[11px] text-[var(--text-muted)]">Uncategorized</span>
+                        <span className="font-mono tabular-nums text-[11px] text-[var(--text-secondary)]">
                           {uncategorizedItem.share_percentage}%
                         </span>
                       </div>
@@ -169,7 +196,7 @@ export function SpendingComposition({
             </div>
 
             {/* Full-Width Readable Category Progress List */}
-            <div className="space-y-3">
+            <div className="space-y-1">
               {visibleCategories.map((cat, idx) => {
                 const uncat = isUncategorizedEntry(cat);
                 const barColor = uncat
@@ -184,10 +211,11 @@ export function SpendingComposition({
                   <button
                     key={cat.category_id}
                     type="button"
-                    onClick={() => onSelectCategory(cat)}
+                    onClick={() => setSelectedSliceId((prev) => (prev === cat.category_id ? null : cat.category_id))}
                     aria-label={`View ${cat.category_name} transactions, ${cat.formatted_inr}, ${cat.share_percentage}% of expenses`}
-                    className={`group block w-full rounded-lg p-1.5 -m-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer ${
-                      isHighlighted ? 'bg-[var(--bg-surface-subtle)]' : 'hover:bg-[var(--bg-surface-subtle)]'
+                    aria-expanded={isHighlighted}
+                    className={`group block w-full rounded-lg px-2.5 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer ${
+                      isHighlighted ? 'bg-[var(--bg-surface-subtle)]' : 'hover:bg-[var(--bg-surface-subtle)]/70'
                     }`}
                   >
                     <div className="flex items-center justify-between text-xs mb-1.5 gap-2">
@@ -203,21 +231,21 @@ export function SpendingComposition({
                           {cat.category_name}
                         </span>
                         {uncat && (
-                          <span className="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                          <span className="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-medium bg-[var(--bg-surface-subtle)] text-[var(--text-secondary)] border border-[var(--border-hairline)]">
                             Needs review
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
+                      <div className="flex items-center gap-2.5 shrink-0 whitespace-nowrap font-mono tabular-nums">
                         {typeof cat.transaction_count === 'number' && (
-                          <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                          <span className="text-[11px] text-[var(--text-muted)]">
                             {cat.transaction_count} tx
                           </span>
                         )}
-                        <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                        <span className="text-[11px] text-[var(--text-muted)]">
                           {cat.share_percentage}%
                         </span>
-                        <span className="font-mono font-semibold text-[var(--text-primary)]">
+                        <span className="text-xs font-semibold text-[var(--text-primary)]">
                           {cat.formatted_inr}
                         </span>
                       </div>
@@ -236,6 +264,17 @@ export function SpendingComposition({
                 );
               })}
             </div>
+
+            {activeSelection && selectedCategory && (
+              <DashboardSegmentTransactions
+                selection={activeSelection}
+                userId={userId}
+                isPwa={isPwa}
+                dateRange={dateRange}
+                onClose={() => setSelectedSliceId(null)}
+                onOpenInLedger={() => openCategoryInLedger(selectedCategory)}
+              />
+            )}
           </div>
         )}
       </div>

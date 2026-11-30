@@ -215,4 +215,33 @@ describe('Arth PWA Automatic Updates & Financial Data Safety Suite', () => {
       'Must maintain transactions cache store'
     );
   });
+
+  // ─── 8. Prebuild Stamp Alignment, Manifest Freshness & Update Banner ────────
+  it('8. prebuild stamps version pre-snapshot, manifest stays network-first, and update banner preserves user flow', () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'frontend/package.json'), 'utf8')) as {
+      scripts: { prebuild?: string; build?: string };
+    };
+    const buildSwContent = fs.readFileSync(buildSwScriptPath, 'utf8');
+    const swTemplate = fs.readFileSync(swTemplatePath, 'utf8');
+    const managerContent = fs.readFileSync(path.join(rootDir, 'frontend/src/app/PwaRuntimeManager.tsx'), 'utf8');
+    const nextConfigContent = fs.readFileSync(nextConfigPath, 'utf8');
+
+    assert.ok(
+      pkg.scripts.prebuild?.includes('build-sw.cjs --prebuild'),
+      'prebuild must stamp sw.js and version.json before next build freezes static files'
+    );
+    assert.ok(buildSwContent.includes('--prebuild') && buildSwContent.includes('.vercel/output/static'));
+    assert.ok(
+      swTemplate.includes("url.pathname === '/manifest.webmanifest'") && swTemplate.includes("CACHE_SHELL_ASSETS"),
+      'Service worker must keep manifest network-first and support warming active shell assets'
+    );
+    assert.ok(
+      nextConfigContent.includes('source: "/version.json"'),
+      'next.config.ts must disable stale caching for /version.json'
+    );
+    assert.ok(
+      managerContent.includes('SpendSense has been updated.') && managerContent.includes('Refresh now'),
+      'PwaRuntimeManager must present the non-disruptive update notification with Refresh now action'
+    );
+  });
 });

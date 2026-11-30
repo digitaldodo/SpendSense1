@@ -148,10 +148,38 @@ fun SmsSuggestionCard(
     onDismiss: () -> Unit,
     onMarkDuplicate: () -> Unit
 ) {
-    var selectedCat by remember {
-        mutableStateOf(categories.firstOrNull { it.type == suggestion.type } ?: categories.firstOrNull())
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val initialSuggestion = remember(suggestion.id, categories) {
+        com.digitaldodo.arth.core.sms.IndianCategorizationEngine.suggestCategory(
+            context = context,
+            narration = suggestion.merchant ?: "",
+            categories = categories,
+            type = suggestion.type,
+            amountPaise = suggestion.amountPaise,
+            paymentMode = suggestion.paymentMode
+        )
     }
-    var selectedNecessity by remember { mutableStateOf(NecessityTier.ESSENTIAL) }
+    var selectedCat by remember(suggestion.id, categories) {
+        mutableStateOf(
+            initialSuggestion?.category
+                ?: categories.firstOrNull { it.type == suggestion.type }
+                ?: categories.firstOrNull()
+        )
+    }
+    var selectedNecessity by remember(suggestion.id) {
+        mutableStateOf(
+            if (suggestion.type == TransactionType.EXPENSE) {
+                com.digitaldodo.arth.core.sms.IndianCategorizationEngine.suggestNecessity(
+                    context = context,
+                    narration = suggestion.merchant ?: "",
+                    categoryName = initialSuggestion?.category?.name,
+                    type = suggestion.type,
+                    amountPaise = suggestion.amountPaise,
+                    paymentMode = suggestion.paymentMode
+                )?.necessity
+            } else null
+        )
+    }
 
     val sdf = SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault())
     val dateStr = sdf.format(Date(suggestion.smsTimestamp))
@@ -307,19 +335,25 @@ fun SmsSuggestionCard(
                     text = "Essential",
                     selected = selectedNecessity == NecessityTier.ESSENTIAL,
                     modifier = Modifier.weight(1f),
-                    onClick = { selectedNecessity = NecessityTier.ESSENTIAL }
+                    onClick = {
+                        selectedNecessity = if (selectedNecessity == NecessityTier.ESSENTIAL) null else NecessityTier.ESSENTIAL
+                    }
                 )
                 SelectablePill(
                     text = "Optional",
                     selected = selectedNecessity == NecessityTier.OPTIONAL,
                     modifier = Modifier.weight(1f),
-                    onClick = { selectedNecessity = NecessityTier.OPTIONAL }
+                    onClick = {
+                        selectedNecessity = if (selectedNecessity == NecessityTier.OPTIONAL) null else NecessityTier.OPTIONAL
+                    }
                 )
                 SelectablePill(
                     text = "Luxury",
                     selected = selectedNecessity == NecessityTier.LUXURY,
                     modifier = Modifier.weight(1f),
-                    onClick = { selectedNecessity = NecessityTier.LUXURY }
+                    onClick = {
+                        selectedNecessity = if (selectedNecessity == NecessityTier.LUXURY) null else NecessityTier.LUXURY
+                    }
                 )
             }
         }
@@ -378,10 +412,38 @@ fun EditSmsCandidateSheet(
     var notes by remember { mutableStateOf("") }
     var selectedMode by remember { mutableStateOf(suggestion.paymentMode) }
     var selectedType by remember { mutableStateOf(suggestion.type) }
-    var selectedCat by remember {
-        mutableStateOf(categories.firstOrNull { it.type == suggestion.type } ?: categories.firstOrNull())
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val initialSuggestion = remember(suggestion.id, categories) {
+        com.digitaldodo.arth.core.sms.IndianCategorizationEngine.suggestCategory(
+            context = context,
+            narration = suggestion.merchant ?: "",
+            categories = categories,
+            type = suggestion.type,
+            amountPaise = suggestion.amountPaise,
+            paymentMode = suggestion.paymentMode
+        )
     }
-    var selectedNecessity by remember { mutableStateOf(NecessityTier.ESSENTIAL) }
+    var selectedCat by remember(suggestion.id, categories) {
+        mutableStateOf(
+            initialSuggestion?.category
+                ?: categories.firstOrNull { it.type == suggestion.type }
+                ?: categories.firstOrNull()
+        )
+    }
+    var selectedNecessity by remember(suggestion.id) {
+        mutableStateOf(
+            if (suggestion.type == TransactionType.EXPENSE) {
+                com.digitaldodo.arth.core.sms.IndianCategorizationEngine.suggestNecessity(
+                    context = context,
+                    narration = suggestion.merchant ?: "",
+                    categoryName = initialSuggestion?.category?.name,
+                    type = suggestion.type,
+                    amountPaise = suggestion.amountPaise,
+                    paymentMode = suggestion.paymentMode
+                )?.necessity
+            } else null
+        )
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,

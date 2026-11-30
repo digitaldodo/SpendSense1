@@ -103,6 +103,25 @@ self.addEventListener('message', (event) => {
       event.waitUntil(storeRuntime('clients', { id: event.source.id, runtimeMode: data.runtimeMode, updatedAt: Date.now() }));
     }
   }
+  if (data.type === 'CACHE_SHELL_ASSETS' && Array.isArray(data.urls)) {
+    const safeUrls = data.urls
+      .filter((u) => typeof u === 'string' && u.startsWith('/_next/static/'))
+      .slice(0, 60);
+    if (safeUrls.length > 0) {
+      event.waitUntil(
+        caches.open(CACHE_NAME).then((cache) =>
+          Promise.allSettled(
+            safeUrls.map(async (assetUrl) => {
+              const existing = await cache.match(assetUrl);
+              if (existing) return;
+              const res = await fetch(assetUrl);
+              if (res.ok) await cache.put(assetUrl, res);
+            })
+          )
+        )
+      );
+    }
+  }
   if (data.type === 'PWA_PREPARED') event.waitUntil(storeRuntime('state', { key: 'pwa-prepared', value: true }));
   if (data.type === 'PWA_SIGNED_OUT') event.waitUntil(storeRuntime('state', { key: 'pwa-prepared', value: false }));
 });
@@ -120,6 +139,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || request.method !== 'GET') return;
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/auth/') || url.pathname.startsWith('/login')) return;
+  if (url.pathname === '/sw.js' || url.pathname === '/version.json') return;
 
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
@@ -164,10 +184,25 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Manifest stays network-first so updated app metadata/icons arrive immediately when online.
+  if (url.pathname === '/manifest.webmanifest') {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const response = await fetch(request, { cache: 'no-cache' });
+        if (response.ok) void cache.put(request, response.clone());
+        return response;
+      } catch {
+        const cached = await cache.match(request);
+        return cached || Response.error();
+      }
+    })());
+    return;
+  }
+
   if (
     url.pathname.startsWith('/_next/static/') ||
     url.pathname.startsWith('/icons/') ||
-    url.pathname === '/manifest.webmanifest' ||
     url.pathname.startsWith('/fonts/')
   ) {
     event.respondWith((async () => {

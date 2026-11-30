@@ -78,7 +78,10 @@ describe('Landing Page Interactive Flashlight Spotlight', () => {
   });
 
   test('Spotlight CSS uses radial gradients, Obsidian/Warm Paper themes, reduced-motion, and mask fallbacks', () => {
-    const css = fs.readFileSync(path.join(projectRoot, 'src/app/globals.css'), 'utf8');
+    const css = fs.readFileSync(
+      path.join(projectRoot, 'src/components/landing/landing-spotlight.css'),
+      'utf8'
+    );
 
     assert.ok(css.includes('.landing-spotlight-host'));
     assert.ok(css.includes('.landing-spotlight-layer'));

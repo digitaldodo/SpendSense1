@@ -1,1 +1,1 @@
-{"total_cases":28,"normalization_matches":28,"category_web_android_parity":28,"expected_accuracy":28,"model_bytes":183231,"cold_model_load_ms":8.8362,"latency_ms":{"p50":0.0816,"p95":0.1969,"iterations":5600}}
+{"total_cases":28,"normalization_matches":28,"category_web_android_parity":28,"expected_accuracy":28,"model_bytes":183231,"cold_model_load_ms":9.6706,"latency_ms":{"p50":0.0901,"p95":0.2385,"iterations":5600}}

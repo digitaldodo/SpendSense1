@@ -7,10 +7,25 @@ import kotlinx.coroutines.flow.Flow
 interface TransactionDao {
     @Query("""
         SELECT * FROM transactions 
+        WHERE isDeleted = 0 AND userId = :userId
+        ORDER BY transactionDate DESC, createdAt DESC, id DESC
+    """)
+    fun observeAllForUser(userId: String): Flow<List<TransactionEntity>>
+
+    @Query("""
+        SELECT * FROM transactions 
         WHERE isDeleted = 0 
         ORDER BY transactionDate DESC, createdAt DESC, id DESC
     """)
     fun observeAll(): Flow<List<TransactionEntity>>
+
+    @Query("""
+        SELECT * FROM transactions 
+        WHERE isDeleted = 0 AND userId = :userId
+        ORDER BY transactionDate DESC, createdAt DESC, id DESC 
+        LIMIT :limit
+    """)
+    fun observeRecentForUser(userId: String, limit: Int): Flow<List<TransactionEntity>>
 
     @Query("""
         SELECT * FROM transactions 
@@ -28,6 +43,16 @@ interface TransactionDao {
         ORDER BY transactionDate DESC, createdAt DESC, id DESC
     """)
     fun observeByDateRange(startDate: Long, endDate: Long): Flow<List<TransactionEntity>>
+
+    @Query("""
+        SELECT * FROM transactions 
+        WHERE isDeleted = 0 AND userId = :userId
+          AND (categoryName LIKE '%' || :query || '%' 
+               OR notes LIKE '%' || :query || '%' 
+               OR counterparty LIKE '%' || :query || '%')
+        ORDER BY transactionDate DESC, createdAt DESC, id DESC
+    """)
+    fun searchTransactionsForUser(userId: String, query: String): Flow<List<TransactionEntity>>
 
     @Query("""
         SELECT * FROM transactions 
@@ -59,6 +84,26 @@ interface TransactionDao {
 
     // Financial calculations adhering to baseline snapshot rule:
     // Only transactions with transactionDate > balancesConfiguredAt affect current balance!
+    @Query("""
+        SELECT COALESCE(SUM(amountPaise), 0) FROM transactions 
+        WHERE isDeleted = 0 
+          AND userId = :userId
+          AND type = 'INCOME' 
+          AND paymentMode = :paymentMode 
+          AND transactionDate > :configuredAt
+    """)
+    suspend fun getPostBaselineIncomeForUser(userId: String, paymentMode: String, configuredAt: Long): Long
+
+    @Query("""
+        SELECT COALESCE(SUM(amountPaise), 0) FROM transactions 
+        WHERE isDeleted = 0 
+          AND userId = :userId
+          AND type = 'EXPENSE' 
+          AND paymentMode = :paymentMode 
+          AND transactionDate > :configuredAt
+    """)
+    suspend fun getPostBaselineExpenseForUser(userId: String, paymentMode: String, configuredAt: Long): Long
+
     @Query("""
         SELECT COALESCE(SUM(amountPaise), 0) FROM transactions 
         WHERE isDeleted = 0 
@@ -147,6 +192,12 @@ interface CategoryDao {
 
 @Dao
 interface AccountBalancesDao {
+    @Query("SELECT * FROM account_balances WHERE id = :id LIMIT 1")
+    fun observeById(id: String): Flow<AccountBalancesEntity?>
+
+    @Query("SELECT * FROM account_balances WHERE id = :id LIMIT 1")
+    suspend fun getById(id: String): AccountBalancesEntity?
+
     @Query("SELECT * FROM account_balances WHERE id = 'primary' LIMIT 1")
     fun observePrimary(): Flow<AccountBalancesEntity?>
 

@@ -77,7 +77,7 @@ export interface ValidatedTransactionListQuery {
   page_size: number;
   type?: TransactionType;
   category_id?: string;
-  necessity?: NecessityClass;
+  necessity?: NecessityClass | 'not_classified';
   payment_method?: PaymentMethod;
   start_date?: string;
   end_date?: string;
@@ -323,22 +323,26 @@ export function validateTransactionListQuery(
 
   let category_id: string | undefined = undefined;
   if (query.category_id !== undefined) {
-    if (typeof query.category_id !== 'string' || !UUID_REGEX.test(query.category_id)) {
+    if (query.category_id === 'uncategorized') {
+      category_id = 'uncategorized';
+    } else if (typeof query.category_id !== 'string' || !UUID_REGEX.test(query.category_id)) {
       throw new ValidationError('Query category_id must be a valid UUID');
+    } else {
+      category_id = query.category_id.toLowerCase();
     }
-    category_id = query.category_id.toLowerCase();
   }
 
-  let necessity: NecessityClass | undefined = undefined;
+  let necessity: NecessityClass | 'not_classified' | undefined = undefined;
   if (query.necessity !== undefined) {
     if (
       query.necessity !== 'essential' &&
       query.necessity !== 'optional' &&
-      query.necessity !== 'luxury'
+      query.necessity !== 'luxury' &&
+      query.necessity !== 'not_classified'
     ) {
-      throw new ValidationError("Query necessity must be 'essential', 'optional', or 'luxury'");
+      throw new ValidationError("Query necessity must be 'essential', 'optional', 'luxury', or 'not_classified'");
     }
-    necessity = query.necessity as NecessityClass;
+    necessity = query.necessity as NecessityClass | 'not_classified';
   }
 
   let payment_method: PaymentMethod | undefined = undefined;

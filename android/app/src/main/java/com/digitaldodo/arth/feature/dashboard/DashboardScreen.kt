@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material.icons.filled.Refresh
@@ -38,6 +39,7 @@ import java.util.*
 @Composable
 fun DashboardScreen(
     viewModel: DashboardViewModel,
+    onQuickAddClick: () -> Unit,
     onNavigateToLedger: () -> Unit,
     onNavigateToSmsReview: () -> Unit,
     onImportStatementClick: () -> Unit = {},
@@ -46,6 +48,7 @@ fun DashboardScreen(
     val state by viewModel.uiState.collectAsState()
 
     Scaffold(
+        modifier = Modifier.fillMaxSize(),
         topBar = {
             Column(
                 modifier = Modifier
@@ -135,6 +138,11 @@ fun DashboardScreen(
                         )
                     }
                 }
+                Text(
+                    text = "Welcome back · ${SimpleDateFormat("EEEE, d MMMM", Locale("en", "IN")).format(Date())}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ArthTheme.colors.textMuted
+                )
                 Spacer(Modifier.height(8.dp))
                 HorizontalDivider(color = ArthTheme.colors.border, thickness = 1.dp)
             }
@@ -252,24 +260,29 @@ fun DashboardScreen(
                 if (state.recentTransactions.isEmpty()) {
                     item {
                         ArthCard {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 24.dp),
-                                contentAlignment = Alignment.Center
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(
-                                        text = "No transactions in this period",
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                                        color = ArthTheme.colors.textSecondary
-                                    )
-                                    Spacer(Modifier.height(4.dp))
-                                    Text(
-                                        text = "Tap Add below to record income or expenses.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = ArthTheme.colors.textMuted
-                                    )
+                                val isNewLedger = state.dataState is DashboardDataState.EmptyAccount
+                                Text(
+                                    text = if (isNewLedger) "Your financial ledger starts here." else "No transactions in this period",
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = ArthTheme.colors.textSecondary
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    text = if (isNewLedger) "Add a transaction to populate your dashboard with your own financial activity." else "Choose another period or add a transaction to keep tracking.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = ArthTheme.colors.textMuted
+                                )
+                                if (isNewLedger) {
+                                    Spacer(Modifier.height(14.dp))
+                                    Button(onClick = onQuickAddClick) {
+                                        Icon(Icons.Default.Add, contentDescription = null)
+                                        Spacer(Modifier.width(8.dp))
+                                        Text("Add your first transaction")
+                                    }
                                 }
                             }
                         }

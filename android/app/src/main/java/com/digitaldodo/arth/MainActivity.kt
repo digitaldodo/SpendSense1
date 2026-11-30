@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.WindowCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -100,6 +101,11 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+
+        // Android 15 enforces edge-to-edge for targetSdk 35. Keep the window
+        // behavior explicit on older Android versions too; Compose owns the
+        // safe drawing insets for the authenticated shell below.
+        WindowCompat.setDecorFitsSystemWindows(window, false)
 
         ThemePreferenceStore.init(this)
         EnvironmentValidator.validate()
@@ -327,7 +333,8 @@ fun ArthAppNavHost(
 
     NavHost(
         navController = navController,
-        startDestination = startDestination
+        startDestination = startDestination,
+        modifier = Modifier.fillMaxSize()
     ) {
         composable("login") {
             LoginScreen(
@@ -507,6 +514,10 @@ fun MainTabsScaffold(
     }
 
     Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        // Destination scaffolds own their top safe-area insets; NavigationBar
+        // owns the bottom system-bar inset.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (!isPersonDetail) {
                 NavigationBar(
@@ -650,14 +661,16 @@ fun MainTabsScaffold(
             }
         }
     ) { padding ->
-        Box(modifier = Modifier.padding(padding)) {
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             NavHost(
                 navController = tabNavController,
-                startDestination = Screen.Dashboard.route
+                startDestination = Screen.Dashboard.route,
+                modifier = Modifier.fillMaxSize()
             ) {
                 composable(Screen.Dashboard.route) {
                     DashboardScreen(
                         viewModel = dashboardViewModel,
+                        onQuickAddClick = onOpenQuickAdd,
                         onNavigateToLedger = {
                             tabNavController.navigate(Screen.Ledger.route) {
                                 launchSingleTop = true

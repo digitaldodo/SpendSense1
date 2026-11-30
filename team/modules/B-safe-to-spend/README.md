@@ -8,9 +8,9 @@
 
 ## Current Implementation Status
 
-- **UI:** Placeholder only (`TransactionAppShell.tsx` renders `<FeatureComingSoon title="Safe to Spend" ... />`).
-- **Domain:** Scaffold only in `packages/financial-modules/src/modules/safe-to-spend/` and `spending-forecast/` (`financialModuleFlags.safeToSpend = false`, `financialModuleFlags.spendingForecast = false`).
-- **Backend / DB:** Missing. No `cash_flow_commitments` table or Safe-to-Spend API endpoints exist.
+- **UI:** Implemented in `frontend/src/features/safe-to-spend/` and `frontend/src/features/spending-forecast/` with BFF proxies under `frontend/src/app/api/backend/planning/safe-to-spend/` and `spending-forecast/`. (`TransactionAppShell.tsx` still retains `<FeatureComingSoon title="Safe to Spend" ... />` until Integration Lead wires it in Checkpoint 2/3 PR.)
+- **Domain:** Implemented deterministic BigInt paise engines and `Provider` adapters in `packages/financial-modules/src/modules/safe-to-spend/` and `spending-forecast/`. (`financialModuleFlags.safeToSpend` and `financialModuleFlags.spendingForecast` remain `false` until Integration Lead PR review.)
+- **Backend / DB:** Implemented `backend/src/modules/safe-to-spend/` and `backend/src/modules/spending-forecast/` plus RLS-protected `public.cash_flow_commitments` migration in `supabase/migrations/0042_cash_flow_commitments.sql` (`backend/src/app.ts` plugin registration awaits Integration Lead PR).
 
 ---
 
@@ -38,7 +38,7 @@
 - `frontend/src/features/safe-to-spend/**` and `frontend/src/features/spending-forecast/**`
 - `backend/src/modules/safe-to-spend/**` and `backend/src/modules/spending-forecast/**`
 - `frontend/src/app/api/backend/planning/safe-to-spend/**` and `frontend/src/app/api/backend/planning/spending-forecast/**`
-- `supabase/migrations/0041_*.sql`
+- `supabase/migrations/0042_cash_flow_commitments.sql` (used next free slot `0042` because `0041` was already occupied on `main` by `0041_merchant_rules_and_personalization.sql`)
 
 ### Files That Must Not Be Changed
 - `backend/src/modules/balances/**`, `backend/src/modules/transactions/**`, `backend/src/plugins/auth.ts`
@@ -56,9 +56,9 @@
 
 ## Database Ownership & Migration Allocation
 
-- **Tables Owned:** `public.cash_flow_commitments` (planned in `0041`: expected income schedules, recurring/one-off unpaid bills, target cash buffer paise, pay-cycle config with RLS).
+- **Tables Owned:** `public.cash_flow_commitments` (implemented in `0042`: expected income schedules, recurring/one-off unpaid bills, target cash buffer paise, pay-cycle config with RLS).
 - **Read-Only Tables:** `public.transactions`, `public.profiles`, `public.balance_movements`, `public.transaction_links`.
-- **Migration Allocation:** Slot `0041`.
+- **Migration Allocation:** Slot `0042` (originally planned `0041`, adjusted to `0042` due to `0041_merchant_rules_and_personalization.sql` on `main`).
 
 ---
 

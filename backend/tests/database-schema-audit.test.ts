@@ -53,7 +53,8 @@ describe('Database Schema & Migration Integrity Audit', () => {
       '0038_payment_method_upi.sql',
       '0039_consolidated_ledger_balances.sql',
       '0040_admin_portal.sql',
-      '0041_merchant_rules_and_personalization.sql'
+      '0041_merchant_rules_and_personalization.sql',
+      '0042_cash_flow_commitments.sql'
     ];
 
     assert.deepEqual(files, expectedFiles, 'Migrations must strictly follow documented numbered sequence');
@@ -436,5 +437,15 @@ describe('Database Schema & Migration Integrity Audit', () => {
     assert.ok(sql.includes('GRANT EXECUTE ON FUNCTION public.fn_account_balances() TO authenticated;'), 'Must grant execute to authenticated');
     assert.ok(sql.includes('REVOKE ALL ON FUNCTION public.fn_account_balances() FROM PUBLIC;'), 'Must revoke from PUBLIC');
     assert.ok(sql.includes('SECURITY INVOKER'), 'Functions must use SECURITY INVOKER');
+  });
+
+  test('0042_cash_flow_commitments.sql creates RLS-protected cash_flow_commitments with BIGINT paise', () => {
+    const sql = fs.readFileSync(path.join(migrationsDir, '0042_cash_flow_commitments.sql'), 'utf-8');
+    assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS public.cash_flow_commitments'), 'Must create cash_flow_commitments');
+    assert.ok(sql.includes('amount_paise BIGINT NOT NULL CHECK (amount_paise >= 0)'), 'Must store non-negative BIGINT paise');
+    assert.ok(sql.includes('ENABLE ROW LEVEL SECURITY'), 'Must enable RLS on cash_flow_commitments');
+    assert.ok(sql.includes('auth.uid() = user_id'), 'Must scope RLS policies to auth.uid() = user_id');
+    assert.ok(sql.includes('GRANT SELECT, INSERT, UPDATE, DELETE ON public.cash_flow_commitments TO authenticated;'), 'Must grant table CRUD to authenticated');
+    assert.ok(!/DROP\s+(TABLE|COLUMN)|TRUNCATE/i.test(sql), 'Migration must be additive');
   });
 });

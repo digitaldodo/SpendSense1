@@ -105,11 +105,11 @@ class MainTabsScaffoldTest {
         compose.onNodeWithContentDescription("Add Transaction").performClick()
         assertTrue("Quick Add navigation action must open the transaction flow", quickAddOpened)
 
-        compose.onNodeWithText("Ledger").performClick()
+        compose.onNodeWithTag("tab_ledger").performClick()
         compose.onNodeWithText("Search transactions, notes, merchants...").assertExists()
-        compose.onNodeWithText("Categories").performClick()
+        compose.onNodeWithTag("tab_categories").performClick()
         compose.onNodeWithText("Expense Categories").assertExists()
-        compose.onNodeWithText("Settings").performClick()
+        compose.onNodeWithTag("tab_settings").performClick()
         compose.onNodeWithText("More & Settings").assertExists()
     }
 }

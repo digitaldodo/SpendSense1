@@ -686,6 +686,7 @@ fun MainTabsScaffold(
                         },
                         label = { Text(Screen.Ledger.title) },
                         selected = isLedgerSelected,
+                        modifier = Modifier.testTag("tab_ledger"),
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = MaterialTheme.colorScheme.onSurface,
                             selectedTextColor = MaterialTheme.colorScheme.onSurface,
@@ -737,6 +738,7 @@ fun MainTabsScaffold(
                         },
                         label = { Text(Screen.Categories.title) },
                         selected = isCategoriesSelected,
+                        modifier = Modifier.testTag("tab_categories"),
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = MaterialTheme.colorScheme.onSurface,
                             selectedTextColor = MaterialTheme.colorScheme.onSurface,
@@ -764,6 +766,7 @@ fun MainTabsScaffold(
                         },
                         label = { Text(Screen.More.title) },
                         selected = isMoreSelected,
+                        modifier = Modifier.testTag("tab_settings"),
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = MaterialTheme.colorScheme.onSurface,
                             selectedTextColor = MaterialTheme.colorScheme.onSurface,

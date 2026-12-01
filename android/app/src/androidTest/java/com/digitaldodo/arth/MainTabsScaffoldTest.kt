@@ -78,16 +78,16 @@ class MainTabsScaffoldTest {
         val bottomNavigation = compose.onNodeWithTag("main_bottom_navigation").fetchSemanticsNode().boundsInScreen
         val dashboardBounds = compose.onNodeWithTag("home_dashboard_content").fetchSemanticsNode().boundsInScreen
         val oneDpPx = with(compose.density) { 1.dp.toPx() }
-        val rootHeightDp = with(compose.density) { root.height.toDp() }
-        val rootTopDp = with(compose.density) { root.top.toDp() }
-        val bottomTopDp = with(compose.density) { bottomNavigation.top.toDp() }
-        val bottomBottomDp = with(compose.density) { bottomNavigation.bottom.toDp() }
-        val dashboardHeightDp = with(compose.density) { dashboardBounds.height.toDp() }
-        val dashboardBottomDp = with(compose.density) { dashboardBounds.bottom.toDp() }
+        val rootHeightDp = with(compose.density) { root.height.toFloat().toDp() }
+        val rootTopDp = with(compose.density) { root.top.toFloat().toDp() }
+        val bottomTopDp = with(compose.density) { bottomNavigation.top.toFloat().toDp() }
+        val bottomBottomDp = with(compose.density) { bottomNavigation.bottom.toFloat().toDp() }
+        val dashboardHeightDp = with(compose.density) { dashboardBounds.height.toFloat().toDp() }
+        val dashboardBottomDp = with(compose.density) { dashboardBounds.bottom.toFloat().toDp() }
 
-        assertTrue("App shell must occupy the Compose viewport width", kotlin.math.abs(root.width - appWindow.width) <= oneDpPx)
-        assertTrue("App shell must occupy the Compose viewport height", kotlin.math.abs(root.height - appWindow.height) <= oneDpPx)
-        assertTrue("Bottom navigation must stay within the root viewport", bottomNavigation.bottom <= root.bottom + oneDpPx)
+        assertTrue("App shell must occupy the Compose viewport width", kotlin.math.abs(root.width.toFloat() - appWindow.width.toFloat()) <= oneDpPx)
+        assertTrue("App shell must occupy the Compose viewport height", kotlin.math.abs(root.height.toFloat() - appWindow.height.toFloat()) <= oneDpPx)
+        assertTrue("Bottom navigation must stay within the root viewport", bottomNavigation.bottom.toFloat() <= root.bottom.toFloat() + oneDpPx)
         assertTrue(
             "Bottom navigation must sit in the lower portion of the viewport " +
                 "(navTop=$bottomTopDp dp, navBottom=$bottomBottomDp dp, rootTop=$rootTopDp dp, rootHeight=$rootHeightDp dp)",

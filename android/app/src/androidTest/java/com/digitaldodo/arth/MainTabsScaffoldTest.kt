@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.geometry.Rect
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.digitaldodo.arth.core.designsystem.ArthTheme
@@ -40,6 +41,7 @@ class MainTabsScaffoldTest {
         val sms = SmsViewModel(app)
         val statementImport = StatementImportViewModel(app)
         var quickAddOpened = false
+        var measuredBottomNavigation: Rect? = null
 
         compose.setContent {
             ArthTheme(darkTheme = true) {
@@ -52,7 +54,8 @@ class MainTabsScaffoldTest {
                     smsViewModel = sms,
                     statementImportViewModel = statementImport,
                     onOpenQuickAdd = { quickAddOpened = true },
-                    onSignOut = {}
+                    onSignOut = {},
+                    onBottomNavigationBoundsChanged = { measuredBottomNavigation = it }
                 )
             }
         }
@@ -76,7 +79,8 @@ class MainTabsScaffoldTest {
             .boundsInRoot
         val root = compose.onNodeWithTag("spendsense_root", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         compose.onNodeWithTag("main_bottom_navigation", useUnmergedTree = true).assertExists()
-        val bottomNavigation = compose.onNodeWithText("Home").fetchSemanticsNode().boundsInRoot
+        compose.waitForIdle()
+        val bottomNavigation = requireNotNull(measuredBottomNavigation) { "Bottom navigation was not measured" }
         val dashboardBounds = compose.onNodeWithTag("home_dashboard_content", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val oneDpPx = with(compose.density) { 1.dp.toPx() }
         val rootHeightDp = with(compose.density) { root.height.toDp() }

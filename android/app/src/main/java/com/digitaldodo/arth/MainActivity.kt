@@ -29,6 +29,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
@@ -396,7 +399,8 @@ fun MainTabsScaffold(
     pendingRoute: String? = null,
     onPendingRouteConsumed: () -> Unit = {},
     onOpenQuickAdd: () -> Unit,
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    onBottomNavigationBoundsChanged: (Rect) -> Unit = {}
 ) {
     val tabNavController = rememberNavController()
     val navBackStackEntry by tabNavController.currentBackStackEntryAsState()
@@ -641,6 +645,7 @@ fun MainTabsScaffold(
                     tonalElevation = 0.dp,
                     modifier = Modifier
                         .border(BorderStroke(1.dp, ArthTheme.colors.border))
+                        .onGloballyPositioned { onBottomNavigationBoundsChanged(it.boundsInRoot()) }
                         .testTag("main_bottom_navigation")
                 ) {
                     // 1. Dashboard Tab

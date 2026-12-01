@@ -71,7 +71,7 @@ class MainTabsScaffoldTest {
             }
         }
 
-        val appWindow = compose.onRoot(useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val appWindow = compose.onRoot().fetchSemanticsNode().boundsInRoot
         val root = compose.onNodeWithTag("spendsense_root").fetchSemanticsNode().boundsInRoot
         val bottomNavigation = compose.onNodeWithTag("main_bottom_navigation").fetchSemanticsNode().boundsInRoot
         val dashboardBounds = compose.onNodeWithTag("home_dashboard_content").fetchSemanticsNode().boundsInRoot

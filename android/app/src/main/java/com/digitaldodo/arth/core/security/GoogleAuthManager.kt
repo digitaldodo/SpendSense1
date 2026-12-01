@@ -21,6 +21,7 @@ import java.security.SecureRandom
 sealed class GoogleAuthResult {
     data class Success(val idToken: String, val email: String?, val rawNonce: String) : GoogleAuthResult()
     object Cancelled : GoogleAuthResult()
+    object NoCredential : GoogleAuthResult()
     data class Failure(val message: String, val cause: Throwable? = null) : GoogleAuthResult()
 }
 
@@ -44,40 +45,54 @@ class GoogleAuthManager(context: Context) {
             )
         }
 
-        val (rawNonce, hashedNonce) = generateNoncePair()
+        // First offer accounts that have already authorized SpendSense. This gives
+        // returning users the Credential Manager bottom sheet and avoids a browser.
+        val authorizedResult = requestGoogleId(activity, serverClientId, authorizedOnly = true)
+        if (authorizedResult !is GoogleAuthResult.NoCredential) return authorizedResult
 
-        // Primary native flow: explicit Google account picker sheet for button-triggered sign-in.
-        val signInWithGoogleOption = GetSignInWithGoogleOption.Builder(serverClientId)
+        // A first-time user may have a Google account on the device without having
+        // authorized this app. Retry with all device accounts before reporting none.
+        val anyAccountResult = requestGoogleId(activity, serverClientId, authorizedOnly = false)
+        if (anyAccountResult !is GoogleAuthResult.NoCredential) return anyAccountResult
+
+        // Explicit button-driven fallback for account authorization. This remains
+        // native Credential Manager UI and is reached only after both ID-option
+        // account queries report NoCredentialException.
+        val (rawNonce, hashedNonce) = generateNoncePair()
+        val explicitOption = GetSignInWithGoogleOption.Builder(serverClientId)
             .setNonce(hashedNonce)
             .build()
-
-        val primaryResult = requestCredential(
-            activity = activity,
-            request = GetCredentialRequest.Builder().addCredentialOption(signInWithGoogleOption).build(),
-            rawNonce = rawNonce
+        val explicitResult = requestCredential(
+            activity,
+            GetCredentialRequest.Builder().addCredentialOption(explicitOption).build(),
+            rawNonce
         )
-        if (primaryResult is GoogleAuthResult.Success || primaryResult is GoogleAuthResult.Cancelled) {
-            return primaryResult
+        return if (explicitResult is GoogleAuthResult.NoCredential) {
+            GoogleAuthResult.Failure(
+                "No Google account is available to SpendSense through Android Credential Manager. You can sign in with your email or username and password."
+            )
+        } else {
+            explicitResult
         }
+    }
 
-        // Secondary native flow inside Credential Manager: Google ID One-Tap chooser (still 100% in-app).
-        val googleIdOption = GetGoogleIdOption.Builder()
-            .setFilterByAuthorizedAccounts(false)
+    private suspend fun requestGoogleId(
+        activity: Activity,
+        serverClientId: String,
+        authorizedOnly: Boolean
+    ): GoogleAuthResult {
+        val (rawNonce, hashedNonce) = generateNoncePair()
+        val option = GetGoogleIdOption.Builder()
+            .setFilterByAuthorizedAccounts(authorizedOnly)
             .setServerClientId(serverClientId)
             .setAutoSelectEnabled(false)
             .setNonce(hashedNonce)
             .build()
-
-        val secondaryResult = requestCredential(
-            activity = activity,
-            request = GetCredentialRequest.Builder().addCredentialOption(googleIdOption).build(),
-            rawNonce = rawNonce
+        return requestCredential(
+            activity,
+            GetCredentialRequest.Builder().addCredentialOption(option).build(),
+            rawNonce
         )
-        return when {
-            secondaryResult is GoogleAuthResult.Success || secondaryResult is GoogleAuthResult.Cancelled -> secondaryResult
-            primaryResult is GoogleAuthResult.Failure -> primaryResult
-            else -> secondaryResult
-        }
     }
 
     private suspend fun requestCredential(
@@ -106,10 +121,7 @@ class GoogleAuthManager(context: Context) {
         } catch (_: GetCredentialCancellationException) {
             GoogleAuthResult.Cancelled
         } catch (e: NoCredentialException) {
-            GoogleAuthResult.Failure(
-                "No Google account is signed in on this device. Add a Google account in Android Settings or sign in with email or username below.",
-                e
-            )
+            GoogleAuthResult.NoCredential
         } catch (e: GetCredentialProviderConfigurationException) {
             GoogleAuthResult.Failure(
                 "Google Credential Provider is unavailable on this device. Ensure Google Play Services is updated, or sign in with email or username below.",

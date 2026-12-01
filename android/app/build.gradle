@@ -13,10 +13,23 @@ def javaString = { String value -> '"' + value.replace('\\', '\\\\').replace('"'
 
 def rawVersionCode = gradleValue('VERSION_CODE', gradleValue('versionCode', ''))
 def rawVersionName = gradleValue('VERSION_NAME', gradleValue('versionName', ''))
-def buildNumber = (gradleValue('BUILD_NUMBER', gradleValue('GITHUB_RUN_NUMBER', '6'))).toInteger()
+def buildNumber = (gradleValue('BUILD_NUMBER', gradleValue('GITHUB_RUN_NUMBER', '7'))).toInteger()
 def baseVersionName = rawVersionName ?: '1.4.0'
 def finalVersionCode = rawVersionCode ? rawVersionCode.toInteger() : (1000 + buildNumber)
 def finalVersionName = rawVersionName ? (rawVersionName.contains('+build.') ? rawVersionName : "${rawVersionName}+build.${buildNumber}") : "${baseVersionName}+build.${buildNumber}"
+def buildCommit = gradleValue('BUILD_COMMIT', gradleValue('GITHUB_SHA', ''))
+if (!buildCommit) {
+    try {
+        def process = new ProcessBuilder('git', '-C', rootProject.projectDir.parentFile.absolutePath, 'rev-parse', '--short=12', 'HEAD')
+            .redirectErrorStream(true)
+            .start()
+        buildCommit = process.inputStream.getText('UTF-8').trim()
+        if (process.waitFor() != 0) buildCommit = 'unknown'
+    } catch (Exception ignored) {
+        buildCommit = 'unknown'
+    }
+}
+buildCommit = buildCommit.take(12)
 
 def releaseStoreFilePath = System.getenv("ANDROID_KEYSTORE_PATH") ?: System.getenv("KEYSTORE_FILE") ?: "release.keystore"
 def releaseStorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: System.getenv("KEYSTORE_PASSWORD")
@@ -56,6 +69,7 @@ android {
         buildConfigField "String", "API_URL", javaString(gradleValue('ARTH_API_URL', defaultApiUrl))
         buildConfigField "String", "WEB_URL", javaString(gradleValue('ARTH_WEB_URL', defaultWebUrl))
         buildConfigField "String", "GOOGLE_WEB_CLIENT_ID", javaString(gradleValue('GOOGLE_WEB_CLIENT_ID', defaultGoogleClientId))
+        buildConfigField "String", "BUILD_COMMIT", javaString(buildCommit)
 
         resValue "string", "appName", "SpendSense"
     }

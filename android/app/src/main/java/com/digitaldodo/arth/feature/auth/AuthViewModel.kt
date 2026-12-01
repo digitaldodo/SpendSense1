@@ -392,6 +392,14 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                         it.copy(isGoogleLoading = false)
                     }
                 }
+                GoogleAuthResult.NoCredential -> {
+                    _uiState.update {
+                        it.copy(
+                            isGoogleLoading = false,
+                            errorMessage = "No Google account is available through Android Credential Manager. You can sign in with your email or username and password."
+                        )
+                    }
+                }
                 is GoogleAuthResult.Failure -> {
                     _uiState.update {
                         it.copy(

@@ -26,6 +26,7 @@ import com.digitaldodo.arth.core.designsystem.ThemePreferenceStore
 import com.digitaldodo.arth.core.security.SecureStorage
 import com.digitaldodo.arth.core.sync.AccountSyncService
 import com.digitaldodo.arth.core.sync.SyncState
+import com.digitaldodo.arth.BuildConfig
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
@@ -277,6 +278,28 @@ fun SettingsScreen(
             }
 
             // Sign out button matching PWA style
+            item {
+                ArthCard {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = "SpendSense build",
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = ArthTheme.colors.textSecondary
+                        )
+                        Text(
+                            text = "${BuildConfig.VERSION_NAME} · ${BuildConfig.BUILD_COMMIT}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ArthTheme.colors.textMuted
+                        )
+                        Text(
+                            text = "Version code ${BuildConfig.VERSION_CODE}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ArthTheme.colors.textMuted
+                        )
+                    }
+                }
+            }
+
             item {
                 Spacer(Modifier.height(12.dp))
                 ArthOutlinedButton(

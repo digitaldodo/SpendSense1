@@ -157,7 +157,7 @@ fun DashboardScreen(
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             // Initial loading state skeleton
-            if (state.dataState is DashboardDataState.InitialLoading && !state.isRefreshing && state.recentTransactions.isEmpty()) {
+            if (state.dataState is DashboardDataState.InitialLoading && state.recentTransactions.isEmpty()) {
                 item {
                     DashboardLoadingSkeleton()
                 }

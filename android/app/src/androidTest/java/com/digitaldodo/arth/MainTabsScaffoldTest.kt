@@ -6,7 +6,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
@@ -71,7 +71,9 @@ class MainTabsScaffoldTest {
             }
         }
 
-        val appWindow = compose.onRoot().fetchSemanticsNode().boundsInRoot
+        val appWindow = compose.onAllNodes(isRoot()).fetchSemanticsNodes()
+            .maxBy { it.boundsInRoot.width * it.boundsInRoot.height }
+            .boundsInRoot
         val root = compose.onNodeWithTag("spendsense_root").fetchSemanticsNode().boundsInRoot
         val bottomNavigation = compose.onNodeWithTag("main_bottom_navigation").fetchSemanticsNode().boundsInRoot
         val dashboardBounds = compose.onNodeWithTag("home_dashboard_content").fetchSemanticsNode().boundsInRoot

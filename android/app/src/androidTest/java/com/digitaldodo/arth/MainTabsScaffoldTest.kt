@@ -72,11 +72,11 @@ class MainTabsScaffoldTest {
         }
 
         val appWindow = compose.onAllNodes(isRoot()).fetchSemanticsNodes()
-            .maxBy { it.boundsInWindow.width * it.boundsInWindow.height }
-            .boundsInWindow
-        val root = compose.onNodeWithTag("spendsense_root").fetchSemanticsNode().boundsInWindow
-        val bottomNavigation = compose.onNodeWithTag("main_bottom_navigation").fetchSemanticsNode().boundsInWindow
-        val dashboardBounds = compose.onNodeWithTag("home_dashboard_content").fetchSemanticsNode().boundsInWindow
+            .maxBy { it.boundsInScreen.width * it.boundsInScreen.height }
+            .boundsInScreen
+        val root = compose.onNodeWithTag("spendsense_root").fetchSemanticsNode().boundsInScreen
+        val bottomNavigation = compose.onNodeWithTag("main_bottom_navigation").fetchSemanticsNode().boundsInScreen
+        val dashboardBounds = compose.onNodeWithTag("home_dashboard_content").fetchSemanticsNode().boundsInScreen
         val oneDpPx = with(compose.density) { 1.dp.toPx() }
         val rootHeightDp = with(compose.density) { root.height.toDp() }
         val rootTopDp = with(compose.density) { root.top.toDp() }
@@ -90,7 +90,7 @@ class MainTabsScaffoldTest {
         assertTrue("Bottom navigation must stay within the root viewport", bottomNavigation.bottom <= root.bottom + oneDpPx)
         assertTrue(
             "Bottom navigation must sit in the lower portion of the viewport " +
-                "(navTop=$bottomTopDp dp, rootTop=$rootTopDp dp, rootHeight=$rootHeightDp dp)",
+                "(navTop=$bottomTopDp dp, navBottom=$bottomBottomDp dp, rootTop=$rootTopDp dp, rootHeight=$rootHeightDp dp)",
             bottomTopDp > rootTopDp + rootHeightDp * 0.65f
         )
         assertTrue("Bottom navigation must not be vertically centered", bottomBottomDp > rootTopDp + rootHeightDp * 0.8f)

@@ -74,9 +74,9 @@ class MainTabsScaffoldTest {
         val appWindow = compose.onAllNodes(isRoot()).fetchSemanticsNodes()
             .maxBy { it.boundsInRoot.width * it.boundsInRoot.height }
             .boundsInRoot
-        val root = compose.onNodeWithTag("spendsense_root").fetchSemanticsNode().boundsInRoot
-        val bottomNavigation = compose.onNodeWithTag("main_bottom_navigation").fetchSemanticsNode().boundsInRoot
-        val dashboardBounds = compose.onNodeWithTag("home_dashboard_content").fetchSemanticsNode().boundsInRoot
+        val root = compose.onNodeWithTag("spendsense_root", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val bottomNavigation = compose.onNodeWithTag("main_bottom_navigation", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val dashboardBounds = compose.onNodeWithTag("home_dashboard_content", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val oneDpPx = with(compose.density) { 1.dp.toPx() }
         val rootHeightDp = with(compose.density) { root.height.toDp() }
         val rootTopDp = with(compose.density) { root.top.toDp() }

@@ -705,8 +705,7 @@ fun MainTabsScaffold(
                     // 3. Integrated Quick Add Action (+) aligned with Ledger Minimal
                     Box(
                         modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
+                            .weight(1f),
                         contentAlignment = Alignment.Center
                     ) {
                         Box(

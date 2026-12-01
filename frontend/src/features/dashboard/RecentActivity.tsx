@@ -83,7 +83,7 @@ export function RecentActivity({ transactions, expanded, onToggleExpanded }: Rec
                 <div className="shrink-0 text-right flex flex-col items-end gap-1">
                   <span
                     className={`whitespace-nowrap font-mono text-[11px] font-bold ${
-                      isExpense ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'
+                      isExpense ? 'text-[var(--expense-fg)]' : 'text-[var(--income-fg)]'
                     }`}
                   >
                     {isExpense ? '−' : '+'}{tx.formatted_inr}

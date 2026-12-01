@@ -53,7 +53,8 @@ describe('Database Schema & Migration Integrity Audit', () => {
       '0038_payment_method_upi.sql',
       '0039_consolidated_ledger_balances.sql',
       '0040_admin_portal.sql',
-      '0041_merchant_rules_and_personalization.sql'
+      '0041_merchant_rules_and_personalization.sql',
+      '0042_secure_account_deletion_and_reauth.sql'
     ];
 
     assert.deepEqual(files, expectedFiles, 'Migrations must strictly follow documented numbered sequence');
@@ -436,5 +437,20 @@ describe('Database Schema & Migration Integrity Audit', () => {
     assert.ok(sql.includes('GRANT EXECUTE ON FUNCTION public.fn_account_balances() TO authenticated;'), 'Must grant execute to authenticated');
     assert.ok(sql.includes('REVOKE ALL ON FUNCTION public.fn_account_balances() FROM PUBLIC;'), 'Must revoke from PUBLIC');
     assert.ok(sql.includes('SECURITY INVOKER'), 'Functions must use SECURITY INVOKER');
+  });
+
+  test('0042_secure_account_deletion_and_reauth.sql defines deletion challenge/job tables and full reverse-dependency purge', () => {
+    const sql = fs.readFileSync(path.join(migrationsDir, '0042_secure_account_deletion_and_reauth.sql'), 'utf-8');
+    assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS public.account_deletion_challenges'));
+    assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS public.account_deletion_jobs'));
+    assert.ok(sql.includes('ENABLE ROW LEVEL SECURITY'));
+    assert.ok(sql.includes('REVOKE ALL ON public.account_deletion_challenges FROM PUBLIC, anon, authenticated'));
+    assert.ok(sql.includes('GRANT ALL ON public.account_deletion_challenges TO service_role'));
+    assert.ok(sql.includes('CREATE OR REPLACE FUNCTION public.fn_delete_user_account_by_id(p_user_id UUID)'));
+    assert.ok(sql.includes('DELETE FROM public.statement_import_batch_items'));
+    assert.ok(sql.includes('DELETE FROM public.financial_documents'));
+    assert.ok(sql.includes('DELETE FROM public.merchant_rules'));
+    assert.ok(sql.includes('CREATE OR REPLACE FUNCTION public.fn_delete_own_account()'));
+    assert.ok(sql.includes('GRANT EXECUTE ON FUNCTION public.fn_delete_own_account() TO authenticated'));
   });
 });

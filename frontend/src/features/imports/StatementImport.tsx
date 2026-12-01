@@ -1180,13 +1180,13 @@ export function StatementImport({ userId, onImported }: Props) {
 
           {/* Conditional PDF Password Input */}
           {passwordRequired && (
-            <form onSubmit={submitPassword} className="rounded-xl border border-amber-300/60 bg-amber-500/5 p-4 sm:p-5 space-y-3">
+            <form onSubmit={submitPassword} className="rounded-xl border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-4 sm:p-5 space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className="text-base">🔐</span>
                   <h3 className="text-sm font-semibold text-[var(--text-primary)]">Encrypted PDF Statement</h3>
                 </div>
-                <span className="rounded bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                <span className="rounded border border-[var(--status-warning-border)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--status-warning-fg)]">
                   Password required
                 </span>
               </div>
@@ -1253,7 +1253,7 @@ export function StatementImport({ userId, onImported }: Props) {
 
           {/* Error & Message Alerts */}
           {error && (
-            <div role="alert" className="p-3.5 rounded-lg border border-red-300/50 bg-red-50/50 dark:bg-red-950/20 text-xs text-red-700 dark:text-red-300">
+            <div role="alert" className="p-3.5 rounded-lg border border-[var(--status-error-border)] bg-[var(--status-error-bg)] text-xs text-[var(--status-error-fg)]">
               {error}
             </div>
           )}
@@ -1275,7 +1275,7 @@ export function StatementImport({ userId, onImported }: Props) {
                   <h3 className="text-sm font-semibold text-[var(--text-primary)] truncate max-w-xs sm:max-w-md">
                     {file?.name || 'Statement'}
                   </h3>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 shrink-0">
+                  <span className="px-2 py-0.5 rounded border border-[var(--status-success-border)] text-[10px] font-medium bg-[var(--status-success-bg)] text-[var(--status-success-fg)] shrink-0">
                     {result.bank}
                   </span>
                 </div>
@@ -1326,7 +1326,7 @@ export function StatementImport({ userId, onImported }: Props) {
             </div>
             <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3">
               <div className="text-[11px] text-[var(--text-muted)]">Selected to Add</div>
-              <div className="mt-0.5 text-base font-bold text-emerald-600 dark:text-emerald-400">{selectedRows.length}</div>
+              <div className="mt-0.5 text-base font-bold text-[var(--status-success-fg)]">{selectedRows.length}</div>
             </div>
             <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3">
               <div className="text-[11px] text-[var(--text-muted)]">New Records</div>
@@ -1334,11 +1334,11 @@ export function StatementImport({ userId, onImported }: Props) {
             </div>
             <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3">
               <div className="text-[11px] text-[var(--text-muted)]">Already on File</div>
-              <div className="mt-0.5 text-base font-bold text-slate-500">{totals.alreadyRecorded}</div>
+              <div className="mt-0.5 text-base font-bold text-[var(--status-neutral-fg)]">{totals.alreadyRecorded}</div>
             </div>
             <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3">
               <div className="text-[11px] text-[var(--text-muted)]">Duplicates / Review</div>
-              <div className="mt-0.5 text-base font-bold text-amber-600 dark:text-amber-400">{totals.duplicates + totals.review}</div>
+              <div className="mt-0.5 text-base font-bold text-[var(--status-warning-fg)]">{totals.duplicates + totals.review}</div>
             </div>
             <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3">
               <div className="text-[11px] text-[var(--text-muted)]">Total Flow</div>
@@ -1356,10 +1356,10 @@ export function StatementImport({ userId, onImported }: Props) {
                 <h4 className="text-sm font-semibold text-[var(--text-primary)]">Statement Balance &amp; Reconciliation</h4>
               </div>
               {summary?.isReconciled !== null && summary?.isReconciled !== undefined && (
-                <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
                   summary.isReconciled
-                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                    : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                    ? 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success-fg)]'
+                    : 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning-fg)]'
                 }`}>
                   {summary.isReconciled ? '✓ Reconciled (Difference: ₹0.00)' : `Discrepancy: ${formatPaiseToINR(BigInt(summary.reconciliationDifferencePaise || 0))}`}
                 </span>
@@ -1375,13 +1375,13 @@ export function StatementImport({ userId, onImported }: Props) {
               </div>
               <div className="space-y-0.5">
                 <span className="text-[var(--text-muted)]">Total Withdrawals (Debits)</span>
-                <p className="font-mono font-semibold text-rose-600 dark:text-rose-400">
+                <p className="font-mono font-semibold text-[var(--expense-fg)]">
                   -{formatPaiseToINR(totals.debits)}
                 </p>
               </div>
               <div className="space-y-0.5">
                 <span className="text-[var(--text-muted)]">Total Deposits (Credits)</span>
-                <p className="font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+                <p className="font-mono font-semibold text-[var(--income-fg)]">
                   +{formatPaiseToINR(totals.credits)}
                 </p>
               </div>
@@ -1400,7 +1400,7 @@ export function StatementImport({ userId, onImported }: Props) {
 
           {/* Warnings List */}
           {result.warnings.length > 0 && (
-            <ul className="list-disc pl-5 text-xs text-amber-700 dark:text-amber-300 space-y-0.5">
+            <ul className="list-disc pl-5 text-xs text-[var(--status-warning-fg)] space-y-0.5">
               {result.warnings.slice(0, 5).map((w, idx) => <li key={idx}>{w}</li>)}
             </ul>
           )}
@@ -1468,7 +1468,7 @@ export function StatementImport({ userId, onImported }: Props) {
           <div className="space-y-4">
             {/* Remembered Rule Notification Banner */}
             {rememberedSuccessMsg && (
-              <div className="p-3 rounded-lg bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs flex items-center justify-between">
+              <div className="p-3 rounded-lg bg-[var(--status-success-bg)] text-[var(--status-success-fg)] border border-[var(--status-success-border)] text-xs flex items-center justify-between">
                 <span>✓ {rememberedSuccessMsg}</span>
                 <button type="button" onClick={() => setRememberedSuccessMsg(null)} className="text-xs cursor-pointer font-bold ml-2">✕</button>
               </div>
@@ -1481,7 +1481,7 @@ export function StatementImport({ userId, onImported }: Props) {
                 <button
                   type="button"
                   onClick={() => setSectionReviewOpen(!sectionReviewOpen)}
-                  className="px-2.5 py-1 rounded-md bg-[var(--action-primary-bg)]/10 text-[var(--action-primary-bg)] font-semibold hover:bg-[var(--action-primary-bg)]/20 transition-colors cursor-pointer flex items-center gap-1.5"
+                  className="px-2.5 py-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold hover:bg-[var(--state-hover-overlay)] transition-colors cursor-pointer flex items-center gap-1.5"
                 >
                   <span>Section A — To Review</span>
                   <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)]">
@@ -1491,30 +1491,30 @@ export function StatementImport({ userId, onImported }: Props) {
                 <button
                   type="button"
                   onClick={() => setSectionImportedOpen(!sectionImportedOpen)}
-                  className="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 font-semibold hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition-colors cursor-pointer flex items-center gap-1.5"
+                  className="px-2.5 py-1 rounded-md border border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success-fg)] font-semibold hover:opacity-90 transition-opacity cursor-pointer flex items-center gap-1.5"
                 >
                   <span>Section B — Imported</span>
-                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-emerald-600 text-white">
+                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-[var(--status-success-dot)] text-white">
                     {importedRows.length}
                   </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setSectionAlreadyInLedgerOpen(!sectionAlreadyInLedgerOpen)}
-                  className="px-2.5 py-1 rounded-md bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300 font-semibold hover:bg-sky-100 dark:hover:bg-sky-900/40 transition-colors cursor-pointer flex items-center gap-1.5"
+                  className="px-2.5 py-1 rounded-md border border-[var(--status-info-border)] bg-[var(--status-info-bg)] text-[var(--status-info-fg)] font-semibold hover:opacity-90 transition-opacity cursor-pointer flex items-center gap-1.5"
                 >
                   <span>Section C — Already in Ledger</span>
-                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-sky-600 text-white">
+                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-[var(--status-info-dot)] text-white">
                     {alreadyInLedgerRows.length}
                   </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setSectionAttentionOpen(!sectionAttentionOpen)}
-                  className="px-2.5 py-1 rounded-md bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 font-semibold hover:bg-amber-100 dark:hover:bg-amber-900/40 transition-colors cursor-pointer flex items-center gap-1.5"
+                  className="px-2.5 py-1 rounded-md border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning-fg)] font-semibold hover:opacity-90 transition-opacity cursor-pointer flex items-center gap-1.5"
                 >
                   <span>Section D — Skipped &amp; Needs Attention</span>
-                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-600 text-white">
+                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-[var(--status-warning-dot)] text-white">
                     {attentionRows.length}
                   </span>
                 </button>
@@ -1698,16 +1698,16 @@ export function StatementImport({ userId, onImported }: Props) {
                                     </Badge>
                                   </td>
                                   <td className="py-2.5 px-3 align-top text-center whitespace-nowrap">
-                                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full border text-[10px] font-semibold ${
                                       row.type === 'expense'
-                                        ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
-                                        : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                                        ? 'border-[var(--expense-border)] bg-[var(--expense-bg)] text-[var(--expense-fg)]'
+                                        : 'border-[var(--income-border)] bg-[var(--income-bg)] text-[var(--income-fg)]'
                                     }`}>
                                       {row.type === 'expense' ? 'Expense' : 'Income'}
                                     </span>
                                   </td>
                                   <td className="py-2.5 px-3 align-top text-right font-mono font-semibold whitespace-nowrap">
-                                    <span className={row.type === 'expense' ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}>
+                                    <span className={row.type === 'expense' ? 'text-[var(--expense-fg)]' : 'text-[var(--income-fg)]'}>
                                       {row.type === 'expense' ? '-' : '+'}₹{row.amount}
                                     </span>
                                   </td>
@@ -1933,7 +1933,7 @@ export function StatementImport({ userId, onImported }: Props) {
                                     {row.cleanMerchant || row.description || 'Unspecified Transaction'}
                                   </p>
                                   <span className={`font-mono font-bold text-xs shrink-0 ${
-                                    row.type === 'expense' ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'
+                                    row.type === 'expense' ? 'text-[var(--expense-fg)]' : 'text-[var(--income-fg)]'
                                   }`}>
                                     {row.type === 'expense' ? '-' : '+'}₹{row.amount}
                                   </span>
@@ -2081,7 +2081,7 @@ export function StatementImport({ userId, onImported }: Props) {
                   </button>
                   <h3 className="text-sm sm:text-base font-bold text-[var(--text-primary)] flex items-center gap-2">
                     <span>Section B — Imported</span>
-                    <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                    <span className="px-2 py-0.5 rounded-full border border-[var(--status-success-border)] text-xs font-bold bg-[var(--status-success-bg)] text-[var(--status-success-fg)]">
                       {importedRows.length}
                     </span>
                   </h3>
@@ -2090,7 +2090,7 @@ export function StatementImport({ userId, onImported }: Props) {
                 {importedRows.length > 0 && (
                   <a
                     href="/dashboard"
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--status-success-fg)] hover:underline cursor-pointer"
                   >
                     View in Transaction Ledger →
                   </a>
@@ -2099,15 +2099,15 @@ export function StatementImport({ userId, onImported }: Props) {
 
               {sectionImportedOpen && (
                 <div className="p-4 sm:p-5 space-y-4">
-                  <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="p-4 rounded-xl bg-[var(--status-success-bg)] border border-[var(--status-success-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="text-base text-emerald-600 dark:text-emerald-400 font-bold">✓</span>
-                        <h4 className="text-sm font-semibold text-emerald-900 dark:text-emerald-200">
+                        <span className="text-base text-[var(--status-success-fg)] font-bold">✓</span>
+                        <h4 className="text-sm font-semibold text-[var(--status-success-fg)]">
                           {importedRows.length} Transaction{importedRows.length === 1 ? '' : 's'} Committed to Consolidated Ledger
                         </h4>
                       </div>
-                      <p className="text-xs text-emerald-700 dark:text-emerald-300">
+                      <p className="text-xs text-[var(--text-secondary)]">
                         These transactions are permanently persisted on your device and queued for cloud synchronization. They will never appear in Section A (To Review).
                       </p>
                     </div>
@@ -2153,16 +2153,16 @@ export function StatementImport({ userId, onImported }: Props) {
                                   </Badge>
                                 </td>
                                 <td className="py-2 px-3 text-center whitespace-nowrap">
-                                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium ${
+                                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full border text-[10px] font-medium ${
                                     row.type === 'expense'
-                                      ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
-                                      : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                                      ? 'border-[var(--expense-border)] bg-[var(--expense-bg)] text-[var(--expense-fg)]'
+                                      : 'border-[var(--income-border)] bg-[var(--income-bg)] text-[var(--income-fg)]'
                                   }`}>
                                     {row.type === 'expense' ? 'Expense' : 'Income'}
                                   </span>
                                 </td>
                                 <td className="py-2 px-3 text-right font-mono font-semibold whitespace-nowrap">
-                                  <span className={row.type === 'expense' ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}>
+                                  <span className={row.type === 'expense' ? 'text-[var(--expense-fg)]' : 'text-[var(--income-fg)]'}>
                                     {row.type === 'expense' ? '-' : '+'}₹{row.amount}
                                   </span>
                                 </td>
@@ -2170,7 +2170,7 @@ export function StatementImport({ userId, onImported }: Props) {
                                   {category ? category.name : <span className="text-[var(--text-muted)] italic">Uncategorized</span>}
                                 </td>
                                 <td className="py-2 px-3 text-center whitespace-nowrap">
-                                  <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                                  <span className="inline-flex items-center rounded-full border border-[var(--status-success-border)] px-2 py-0.5 text-[10px] font-semibold bg-[var(--status-success-bg)] text-[var(--status-success-fg)]">
                                     ✓ Imported
                                   </span>
                                 </td>
@@ -2199,7 +2199,7 @@ export function StatementImport({ userId, onImported }: Props) {
                   </button>
                   <h3 className="text-sm sm:text-base font-bold text-[var(--text-primary)] flex items-center gap-2">
                     <span>Section C — Already in Ledger</span>
-                    <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300">
+                    <span className="px-2 py-0.5 rounded-full border border-[var(--status-info-border)] text-xs font-bold bg-[var(--status-info-bg)] text-[var(--status-info-fg)]">
                       {alreadyInLedgerRows.length}
                     </span>
                   </h3>
@@ -2208,12 +2208,12 @@ export function StatementImport({ userId, onImported }: Props) {
 
               {sectionAlreadyInLedgerOpen && (
                 <div className="p-4 sm:p-5 space-y-4">
-                  <div className="p-4 rounded-xl bg-sky-50 dark:bg-sky-950/20 border border-sky-200 dark:border-sky-800/60 space-y-1.5 text-xs">
-                    <h4 className="font-semibold text-sky-900 dark:text-sky-200 flex items-center gap-1.5">
+                  <div className="p-4 rounded-xl bg-[var(--status-info-bg)] border border-[var(--status-info-border)] space-y-1.5 text-xs">
+                    <h4 className="font-semibold text-[var(--status-info-fg)] flex items-center gap-1.5">
                       <span>ℹ️</span>
                       <span>Reconciled Transactions on File ({alreadyInLedgerRows.length})</span>
                     </h4>
-                    <p className="text-sky-800 dark:text-sky-300 leading-relaxed">
+                    <p className="text-[var(--text-secondary)] leading-relaxed">
                       These statement transactions match existing records in your ledger. Custom user edits (custom merchant names, user-assigned categories, custom necessity ratings) are completely preserved and will not be overwritten. If an entry is actually a distinct transaction, click &ldquo;Include Anyway&rdquo; to move it to Section A.
                     </p>
                   </div>
@@ -2248,7 +2248,7 @@ export function StatementImport({ userId, onImported }: Props) {
                                     {row.cleanMerchant || row.description || 'Transaction'}
                                   </div>
                                   <div className="font-mono text-[11px] text-[var(--text-secondary)] mt-0.5">
-                                    {row.date} · <span className={row.type === 'expense' ? 'text-rose-600 dark:text-rose-400 font-semibold' : 'text-emerald-600 dark:text-emerald-400 font-semibold'}>{row.type === 'expense' ? '-' : '+'}₹{row.amount}</span>
+                                    {row.date} · <span className={row.type === 'expense' ? 'text-[var(--expense-fg)] font-semibold' : 'text-[var(--income-fg)] font-semibold'}>{row.type === 'expense' ? '-' : '+'}₹{row.amount}</span>
                                   </div>
                                   {row.reference && (
                                     <div className="font-mono text-[10px] text-[var(--text-muted)] mt-0.5">Ref: {row.reference}</div>
@@ -2270,12 +2270,12 @@ export function StatementImport({ userId, onImported }: Props) {
                                           </span>
                                         )}
                                         {ledgerRec.necessity && (
-                                          <span className={`px-1.5 py-0.2 rounded font-medium capitalize ${
+                                          <span className={`px-1.5 py-0.2 rounded border font-medium capitalize ${
                                             ledgerRec.necessity === 'essential'
-                                              ? 'bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300'
+                                              ? 'border-[var(--tag-essential-border)] bg-[var(--tag-essential-bg)] text-[var(--tag-essential-fg)]'
                                               : ledgerRec.necessity === 'optional'
-                                              ? 'bg-purple-50 text-purple-700 dark:bg-purple-950 dark:text-purple-300'
-                                              : 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
+                                              ? 'border-[var(--tag-optional-border)] bg-[var(--tag-optional-bg)] text-[var(--tag-optional-fg)]'
+                                              : 'border-[var(--tag-luxury-border)] bg-[var(--tag-luxury-bg)] text-[var(--tag-luxury-fg)]'
                                           }`}>
                                             {ledgerRec.necessity}
                                           </span>
@@ -2289,12 +2289,12 @@ export function StatementImport({ userId, onImported }: Props) {
                                 <td className="py-3 px-3 align-top">
                                   <div className="flex flex-col gap-1">
                                     <div className="flex items-center gap-1.5">
-                                      <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold ${
+                                      <span className={`inline-flex items-center px-2 py-0.5 rounded border text-[10px] font-semibold ${
                                         isConfirmed
-                                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                                          ? 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success-fg)]'
                                           : isLikely
-                                          ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
-                                          : 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300'
+                                          ? 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning-fg)]'
+                                          : 'border-[var(--tag-luxury-border)] bg-[var(--tag-luxury-bg)] text-[var(--tag-luxury-fg)]'
                                       }`}>
                                         {isConfirmed ? '✓ Confirmed Match' : isLikely ? '⚠️ Likely Match' : '⚠️ Possible Duplicate'} ({scorePct}%)
                                       </span>
@@ -2307,7 +2307,7 @@ export function StatementImport({ userId, onImported }: Props) {
                                 <td className="py-3 px-3 align-top text-right whitespace-nowrap">
                                   {isConfirmed ? (
                                     <div className="flex flex-col items-end gap-1">
-                                      <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                                      <span className="inline-flex items-center rounded-full border border-[var(--status-neutral-border)] px-2 py-0.5 text-[10px] font-medium bg-[var(--status-neutral-bg)] text-[var(--status-neutral-fg)]">
                                         On File
                                       </span>
                                       <button
@@ -2354,7 +2354,7 @@ export function StatementImport({ userId, onImported }: Props) {
                   </button>
                   <h3 className="text-sm sm:text-base font-bold text-[var(--text-primary)] flex items-center gap-2">
                     <span>Section D — Skipped &amp; Needs Attention</span>
-                    <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                    <span className="px-2 py-0.5 rounded-full border border-[var(--status-warning-border)] text-xs font-bold bg-[var(--status-warning-bg)] text-[var(--status-warning-fg)]">
                       {attentionRows.length}
                     </span>
                   </h3>
@@ -2363,12 +2363,12 @@ export function StatementImport({ userId, onImported }: Props) {
 
               {sectionAttentionOpen && (
                 <div className="p-4 sm:p-5 space-y-4">
-                  <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/60 space-y-1 text-xs">
-                    <h4 className="font-semibold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+                  <div className="p-4 rounded-xl bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] space-y-1 text-xs">
+                    <h4 className="font-semibold text-[var(--status-warning-fg)] flex items-center gap-1.5">
                       <span>⚠️</span>
                       <span>Skipped &amp; Attention Rows ({attentionRows.length})</span>
                     </h4>
-                    <p className="text-amber-800 dark:text-amber-300 leading-relaxed">
+                    <p className="text-[var(--text-secondary)] leading-relaxed">
                       Transactions listed below are excluded from automatic ledger import because they have ambiguous dates, unresolvable amounts, conflicting debit/credit indicators, or were skipped. Every row shows an explicit reason and recovery actions.
                     </p>
                   </div>
@@ -2394,17 +2394,17 @@ export function StatementImport({ userId, onImported }: Props) {
                             const isMissingDate = !row.date || row.classification === 'extraction_problem';
                             const isDirectionConflict = /conflict|ambiguous direction/i.test(row.warning || '') || /direction/i.test(row.exclusionReason || '');
                             let reasonLabel = 'Review Needed';
-                            let reasonClass = 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300';
+                            let reasonClass = 'border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning-fg)]';
 
                             if (isMissingDate) {
                               reasonLabel = 'Ambiguous Date';
-                              reasonClass = 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300';
+                              reasonClass = 'border border-[var(--status-error-border)] bg-[var(--status-error-bg)] text-[var(--status-error-fg)]';
                             } else if (isDirectionConflict) {
                               reasonLabel = 'Ambiguous Direction';
-                              reasonClass = 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300';
+                              reasonClass = 'border border-[var(--status-error-border)] bg-[var(--status-error-bg)] text-[var(--status-error-fg)]';
                             } else if (row.userSkipped || row.state === 'skipped') {
                               reasonLabel = 'User Skipped';
-                              reasonClass = 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-300';
+                              reasonClass = 'border border-[var(--status-neutral-border)] bg-[var(--status-neutral-bg)] text-[var(--status-neutral-fg)]';
                             } else if (row.classification === 'internal_transfer') {
                               reasonLabel = 'Candidate Transfer';
                             } else if (row.classification === 'credit_card_settlement') {
@@ -2418,14 +2418,14 @@ export function StatementImport({ userId, onImported }: Props) {
                                 <td className="py-2.5 px-3 align-top whitespace-nowrap">
                                   {isMissingDate ? (
                                     <div className="space-y-1.5">
-                                      <span className="text-[10px] text-rose-600 dark:text-rose-400 font-medium block">
+                                      <span className="text-[10px] text-[var(--status-error-fg)] font-medium block">
                                         {row.rawDate ? `Raw: "${row.rawDate}"` : 'Date needed'}
                                       </span>
                                       <input
                                         type="date"
                                         value={dateCorrectionMap[row.key] || ''}
                                         onChange={(e) => setDateCorrectionMap((prev) => ({ ...prev, [row.key]: e.target.value }))}
-                                        className="w-32 rounded border border-amber-400 bg-[var(--bg-canvas)] px-2 py-1 text-xs font-mono text-[var(--text-primary)]"
+                                        className="w-32 rounded border border-[var(--status-warning-border)] bg-[var(--input-bg)] px-2 py-1 text-xs font-mono text-[var(--text-primary)]"
                                       />
                                     </div>
                                   ) : (
@@ -2438,12 +2438,12 @@ export function StatementImport({ userId, onImported }: Props) {
                                   </div>
                                   <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[10px] text-[var(--text-muted)]">
                                     {row.reference && <span className="font-mono">Ref: {row.reference}</span>}
-                                    {row.warning && <span className="text-amber-700 dark:text-amber-300">Note: {row.warning}</span>}
+                                    {row.warning && <span className="text-[var(--status-warning-fg)]">Note: {row.warning}</span>}
                                   </div>
                                 </td>
                                 <td className="py-2.5 px-3 align-top text-right whitespace-nowrap">
                                   <div className="font-mono font-semibold text-xs">
-                                    <span className={row.type === 'expense' ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}>
+                                    <span className={row.type === 'expense' ? 'text-[var(--expense-fg)]' : 'text-[var(--income-fg)]'}>
                                       {row.type === 'expense' ? '-' : '+'}₹{row.amount}
                                     </span>
                                   </div>
@@ -2452,14 +2452,14 @@ export function StatementImport({ userId, onImported }: Props) {
                                       <button
                                         type="button"
                                         onClick={() => resolveAmbiguousDirection(row.key, 'expense')}
-                                        className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 hover:bg-rose-200 cursor-pointer"
+                                        className="rounded border border-[var(--expense-border)] px-1.5 py-0.5 text-[10px] font-semibold bg-[var(--expense-bg)] text-[var(--expense-fg)] hover:opacity-85 cursor-pointer"
                                       >
                                         Expense
                                       </button>
                                       <button
                                         type="button"
                                         onClick={() => resolveAmbiguousDirection(row.key, 'income')}
-                                        className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 hover:bg-emerald-200 cursor-pointer"
+                                        className="rounded border border-[var(--income-border)] px-1.5 py-0.5 text-[10px] font-semibold bg-[var(--income-bg)] text-[var(--income-fg)] hover:opacity-85 cursor-pointer"
                                       >
                                         Income
                                       </button>
@@ -2527,20 +2527,20 @@ export function StatementImport({ userId, onImported }: Props) {
                     <div className="flex flex-wrap items-center gap-2">
                       <strong className="text-sm font-medium text-[var(--text-primary)]">{item.source}</strong>
                       {isUndone ? (
-                        <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-300">
+                        <span className="inline-flex items-center rounded border border-[var(--status-neutral-border)] px-1.5 py-0.5 text-[10px] font-medium bg-[var(--status-neutral-bg)] text-[var(--status-neutral-fg)]">
                           Undone
                         </span>
                       ) : (
                         <>
-                          <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                          <span className="inline-flex items-center rounded border border-[var(--status-success-border)] px-1.5 py-0.5 text-[10px] font-medium bg-[var(--status-success-bg)] text-[var(--status-success-fg)]">
                             Imported
                           </span>
                           {pendingCount === 0 ? (
-                            <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300">
+                            <span className="inline-flex items-center rounded border border-[var(--status-info-border)] px-1.5 py-0.5 text-[10px] font-medium bg-[var(--status-info-bg)] text-[var(--status-info-fg)]">
                               Synced ({item.imported_ids.length}/{item.imported_ids.length})
                             </span>
                           ) : (
-                            <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                            <span className="inline-flex items-center rounded border border-[var(--status-warning-border)] px-1.5 py-0.5 text-[10px] font-medium bg-[var(--status-warning-bg)] text-[var(--status-warning-fg)]">
                               {syncedCount} of {item.imported_ids.length} Synced · {pendingCount} Pending Sync
                             </span>
                           )}
@@ -2553,7 +2553,7 @@ export function StatementImport({ userId, onImported }: Props) {
                     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--text-muted)]">
                       <span>Detected: <strong className="text-[var(--text-primary)]">{item.detected_count}</strong></span>
                       <span>·</span>
-                      <span>Imported to Ledger: <strong className="text-emerald-600 dark:text-emerald-400">{item.imported_ids.length}</strong></span>
+                      <span>Imported to Ledger: <strong className="text-[var(--status-success-fg)]">{item.imported_ids.length}</strong></span>
                       <span>·</span>
                       <span>Skipped / Attn: <strong className="text-[var(--text-primary)]">{skippedCount}</strong></span>
                     </div>
@@ -2574,21 +2574,21 @@ export function StatementImport({ userId, onImported }: Props) {
                     )}
 
                     {confirmUndoId === item.id && (
-                      <div className="mt-2.5 flex items-center gap-2 p-2 rounded-lg bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/40 text-xs">
-                        <span className="text-rose-700 dark:text-rose-300">
+                      <div className="mt-2.5 flex items-center gap-2 p-2 rounded-lg bg-[var(--danger-surface-bg)] border border-[var(--status-error-border)] text-xs">
+                        <span className="text-[var(--status-error-fg)]">
                           Remove all {item.imported_ids.length} transactions in this batch from your active ledger?
                         </span>
                         <button
                           type="button"
                           onClick={() => void undoBatchFor(item)}
-                          className="rounded-md bg-rose-700 hover:bg-rose-800 text-white px-2.5 py-1 font-medium cursor-pointer"
+                          className="rounded-md bg-[var(--danger-solid-bg)] hover:bg-[var(--danger-solid-hover)] text-[var(--danger-solid-fg)] px-2.5 py-1 font-medium cursor-pointer"
                         >
                           Confirm Undo
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmUndoId(null)}
-                          className="rounded-md border border-[var(--border-subtle)] px-2 py-1 text-[var(--text-secondary)] cursor-pointer"
+                          className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 text-[var(--text-secondary)] cursor-pointer"
                         >
                           Cancel
                         </button>
@@ -2609,11 +2609,11 @@ export function StatementImport({ userId, onImported }: Props) {
                         type="button"
                         disabled={isRetrying}
                         onClick={() => void retryBatchSync(item)}
-                        className="rounded-md bg-amber-600 hover:bg-amber-700 text-white dark:bg-amber-500 dark:hover:bg-amber-400 dark:text-neutral-950 px-3 py-1.5 text-xs font-semibold shadow-xs cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-hidden transition-colors"
+                        className="rounded-md border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning-fg)] hover:opacity-90 px-3 py-1.5 text-xs font-semibold shadow-xs cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:outline-hidden transition-opacity"
                       >
                         {isRetrying ? (
                           <>
-                            <span className="w-3 h-3 border-2 border-white dark:border-neutral-950 border-t-transparent rounded-full animate-spin" />
+                            <span className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" />
                             <span>Syncing…</span>
                           </>
                         ) : (
@@ -2628,7 +2628,7 @@ export function StatementImport({ userId, onImported }: Props) {
                       <button
                         type="button"
                         onClick={() => setConfirmUndoId(item.id)}
-                        className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/20 cursor-pointer"
+                        className="rounded-md border border-[var(--danger-btn-border)] bg-[var(--danger-btn-bg)] px-2.5 py-1.5 text-xs font-medium text-[var(--danger-btn-fg)] hover:bg-[var(--danger-btn-hover-bg)] cursor-pointer"
                       >
                         Undo Batch
                       </button>
@@ -2686,11 +2686,11 @@ export function StatementImport({ userId, onImported }: Props) {
                 </div>
                 <div className="p-2 rounded bg-[var(--bg-canvas)] border border-[var(--border-hairline)]">
                   <span className="text-[10px] text-[var(--text-muted)] block">Committed to Ledger</span>
-                  <strong className="text-emerald-600 dark:text-emerald-400 text-sm">{inspectedBatch.imported_ids.length}</strong>
+                  <strong className="text-[var(--status-success-fg)] text-sm">{inspectedBatch.imported_ids.length}</strong>
                 </div>
                 <div className="p-2 rounded bg-[var(--bg-canvas)] border border-[var(--border-hairline)]">
                   <span className="text-[10px] text-[var(--text-muted)] block">Pending Cloud Sync</span>
-                  <strong className="text-amber-600 dark:text-amber-400 text-sm">{pendingCountByBatch[inspectedBatch.id] ?? 0}</strong>
+                  <strong className="text-[var(--status-warning-fg)] text-sm">{pendingCountByBatch[inspectedBatch.id] ?? 0}</strong>
                 </div>
                 <div className="p-2 rounded bg-[var(--bg-canvas)] border border-[var(--border-hairline)]">
                   <span className="text-[10px] text-[var(--text-muted)] block">Skipped / Attn</span>
@@ -2732,7 +2732,7 @@ export function StatementImport({ userId, onImported }: Props) {
                           <td className="py-1.5 px-3 text-[var(--text-secondary)]">{row.transaction_date || '—'}</td>
                           <td className="py-1.5 px-3 text-right text-[var(--text-primary)]">{formatPaiseToINR(BigInt(row.amount_paise))}</td>
                           <td className="py-1.5 px-3 text-[11px] text-[var(--text-muted)]">{row.state.replace('_', ' ')}</td>
-                          <td className="py-1.5 px-3 text-[11px] text-amber-700 dark:text-amber-300 font-sans">{skipReasonLabel(row.reason)}</td>
+                          <td className="py-1.5 px-3 text-[11px] text-[var(--status-warning-fg)] font-sans">{skipReasonLabel(row.reason)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -2792,10 +2792,10 @@ export function StatementImport({ userId, onImported }: Props) {
                     <td className="px-3 py-2 capitalize">{item.accountType.replace(/_/g, ' ')}</td>
                     <td className="px-3 py-2 uppercase text-[10px] font-mono">{item.supportedFormats.join(', ')}</td>
                     <td className="px-3 py-2">
-                      <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                      <span className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-medium ${
                         item.validation === 'fixture_verified'
-                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                          : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                          ? 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success-fg)]'
+                          : 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning-fg)]'
                       }`}>
                         {item.validation.replace(/_/g, ' ')}
                       </span>

@@ -446,11 +446,11 @@ export function PeoplePage({ userId, onRefreshShell }: PeoplePageProps) {
 
       {/* Notifications */}
       {successBanner && (
-        <div className="p-3 text-xs bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 text-emerald-800 dark:text-emerald-200 rounded-md flex items-center justify-between">
+        <div role="status" className="p-3 text-xs bg-[var(--status-success-bg)] border border-[var(--status-success-border)] text-[var(--status-success-fg)] rounded-md flex items-center justify-between">
           <span>✓ {successBanner}</span>
           <button
             onClick={() => setSuccessBanner(null)}
-            className="text-emerald-600 dark:text-emerald-400 font-bold ml-2"
+            className="text-[var(--status-success-fg)] font-bold ml-2 cursor-pointer"
           >
             ✕
           </button>
@@ -458,11 +458,11 @@ export function PeoplePage({ userId, onRefreshShell }: PeoplePageProps) {
       )}
 
       {errorMessage && (
-        <div className="p-3 text-xs bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-red-800 dark:text-red-200 rounded-md flex items-center justify-between">
+        <div role="alert" className="p-3 text-xs bg-[var(--status-error-bg)] border border-[var(--status-error-border)] text-[var(--status-error-fg)] rounded-md flex items-center justify-between">
           <span>⚠ {errorMessage}</span>
           <button
             onClick={() => setErrorMessage(null)}
-            className="text-red-600 dark:text-red-400 font-bold ml-2"
+            className="text-[var(--status-error-fg)] font-bold ml-2 cursor-pointer"
           >
             ✕
           </button>
@@ -510,9 +510,9 @@ export function PeoplePage({ userId, onRefreshShell }: PeoplePageProps) {
           <button
             type="button"
             onClick={() => setDirectionFilter('they_owe_me')}
-            className={`px-3 py-1 text-xs font-semibold rounded-xs transition-colors ${
+            className={`px-3 py-1 text-xs font-semibold rounded-xs transition-colors cursor-pointer ${
               directionFilter === 'they_owe_me'
-                ? 'bg-[var(--bg-surface)] text-emerald-700 dark:text-emerald-400 shadow-2xs'
+                ? 'bg-[var(--bg-surface)] text-[var(--income-fg)] shadow-2xs'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -521,9 +521,9 @@ export function PeoplePage({ userId, onRefreshShell }: PeoplePageProps) {
           <button
             type="button"
             onClick={() => setDirectionFilter('i_owe_them')}
-            className={`px-3 py-1 text-xs font-semibold rounded-xs transition-colors ${
+            className={`px-3 py-1 text-xs font-semibold rounded-xs transition-colors cursor-pointer ${
               directionFilter === 'i_owe_them'
-                ? 'bg-[var(--bg-surface)] text-red-700 dark:text-red-400 shadow-2xs'
+                ? 'bg-[var(--bg-surface)] text-[var(--expense-fg)] shadow-2xs'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -591,14 +591,14 @@ export function PeoplePage({ userId, onRefreshShell }: PeoplePageProps) {
               amountClass = 'text-[var(--text-secondary)]';
             } else if (isIOweThem) {
               cardAccentClass =
-                'border-red-200 dark:border-red-900/60 bg-red-50/20 dark:bg-red-950/10 hover:border-red-300 dark:hover:border-red-800';
-              labelClass = 'text-red-700 dark:text-red-400 font-medium';
-              amountClass = 'text-red-700 dark:text-red-400 font-bold';
+                'border-[var(--expense-border)] bg-[var(--expense-bg)] hover:border-[var(--expense-fg)]/40';
+              labelClass = 'text-[var(--expense-fg)] font-medium';
+              amountClass = 'text-[var(--expense-fg)] font-bold';
             } else {
               cardAccentClass =
-                'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/20 dark:bg-emerald-950/10 hover:border-emerald-300 dark:hover:border-emerald-800';
-              labelClass = 'text-emerald-700 dark:text-emerald-400 font-medium';
-              amountClass = 'text-emerald-700 dark:text-emerald-400 font-bold';
+                'border-[var(--income-border)] bg-[var(--income-bg)] hover:border-[var(--income-fg)]/40';
+              labelClass = 'text-[var(--income-fg)] font-medium';
+              amountClass = 'text-[var(--income-fg)] font-bold';
             }
 
             return (
@@ -668,7 +668,7 @@ export function PeoplePage({ userId, onRefreshShell }: PeoplePageProps) {
             </div>
 
             {addPersonError && (
-              <div className="p-2.5 text-xs bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 text-red-700 dark:text-red-300 rounded-md">
+              <div role="alert" className="p-2.5 text-xs bg-[var(--status-error-bg)] border border-[var(--status-error-border)] text-[var(--status-error-fg)] rounded-md">
                 {addPersonError}
               </div>
             )}
@@ -702,16 +702,16 @@ export function PeoplePage({ userId, onRefreshShell }: PeoplePageProps) {
                   <button
                     type="button"
                     onClick={() => setNewPersonDirection('they_owe_me')}
-                    className={`p-3 text-left border rounded-md transition-all flex flex-col gap-1 ${
+                    className={`p-3 text-left border rounded-md transition-all flex flex-col gap-1 cursor-pointer ${
                       newPersonDirection === 'they_owe_me'
-                        ? 'border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/30 ring-1 ring-emerald-500'
+                        ? 'border-[var(--income-border)] bg-[var(--income-bg)] ring-1 ring-[var(--income-dot)]'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
                     }`}
                   >
-                    <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                    <span className="text-xs font-bold text-[var(--income-fg)]">
                       They owe me
                     </span>
-                    <span className="text-[10px] text-[var(--text-muted)] leading-tight">
+                    <span className="text-[10px] text-[var(--text-secondary)] leading-tight">
                       Green accent • Money this person borrowed from me
                     </span>
                   </button>
@@ -719,16 +719,16 @@ export function PeoplePage({ userId, onRefreshShell }: PeoplePageProps) {
                   <button
                     type="button"
                     onClick={() => setNewPersonDirection('i_owe_them')}
-                    className={`p-3 text-left border rounded-md transition-all flex flex-col gap-1 ${
+                    className={`p-3 text-left border rounded-md transition-all flex flex-col gap-1 cursor-pointer ${
                       newPersonDirection === 'i_owe_them'
-                        ? 'border-red-500 bg-red-50/40 dark:bg-red-950/30 ring-1 ring-red-500'
+                        ? 'border-[var(--expense-border)] bg-[var(--expense-bg)] ring-1 ring-[var(--expense-dot)]'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
                     }`}
                   >
-                    <span className="text-xs font-bold text-red-700 dark:text-red-400">
+                    <span className="text-xs font-bold text-[var(--expense-fg)]">
                       I owe them
                     </span>
-                    <span className="text-[10px] text-[var(--text-muted)] leading-tight">
+                    <span className="text-[10px] text-[var(--text-secondary)] leading-tight">
                       Red accent • Money I borrowed from this person
                     </span>
                   </button>
@@ -769,8 +769,8 @@ export function PeoplePage({ userId, onRefreshShell }: PeoplePageProps) {
               <div
                 className={`p-4 sm:p-5 border-b flex flex-col gap-3 ${
                   personDetail.direction === 'i_owe_them'
-                    ? 'border-red-200 dark:border-red-900/50 bg-red-50/20 dark:bg-red-950/20'
-                    : 'border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/20 dark:bg-emerald-950/20'
+                    ? 'border-[var(--expense-border)] bg-[var(--expense-bg)]'
+                    : 'border-[var(--income-border)] bg-[var(--income-bg)]'
                 }`}
               >
                 <div className="flex items-center justify-between">
@@ -843,8 +843,8 @@ export function PeoplePage({ userId, onRefreshShell }: PeoplePageProps) {
                     <span
                       className={`text-xs font-bold ${
                         personDetail.direction === 'i_owe_them'
-                          ? 'text-red-700 dark:text-red-400'
-                          : 'text-emerald-700 dark:text-emerald-400'
+                          ? 'text-[var(--expense-fg)]'
+                          : 'text-[var(--income-fg)]'
                       }`}
                     >
                       {personDetail.status_label}
@@ -858,8 +858,8 @@ export function PeoplePage({ userId, onRefreshShell }: PeoplePageProps) {
                     <span
                       className={`text-2xl font-mono font-bold ${
                         personDetail.direction === 'i_owe_them'
-                          ? 'text-red-700 dark:text-red-400'
-                          : 'text-emerald-700 dark:text-emerald-400'
+                          ? 'text-[var(--expense-fg)]'
+                          : 'text-[var(--income-fg)]'
                       }`}
                     >
                       {personDetail.formatted_outstanding}
@@ -1077,7 +1077,7 @@ export function PeoplePage({ userId, onRefreshShell }: PeoplePageProps) {
             </div>
 
             {recordError && (
-              <div className="p-2.5 text-xs bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 text-red-700 dark:text-red-300 rounded-md">
+              <div role="alert" className="p-2.5 text-xs bg-[var(--status-error-bg)] border border-[var(--status-error-border)] text-[var(--status-error-fg)] rounded-md">
                 {recordError}
               </div>
             )}
@@ -1221,7 +1221,7 @@ export function PeoplePage({ userId, onRefreshShell }: PeoplePageProps) {
             </div>
 
             {settlementError && (
-              <div className="p-2.5 text-xs bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 text-red-700 dark:text-red-300 rounded-md">
+              <div role="alert" className="p-2.5 text-xs bg-[var(--status-error-bg)] border border-[var(--status-error-border)] text-[var(--status-error-fg)] rounded-md">
                 {settlementError}
               </div>
             )}
@@ -1321,7 +1321,7 @@ export function PeoplePage({ userId, onRefreshShell }: PeoplePageProps) {
             </h3>
 
             {renameError && (
-              <div className="p-2 text-xs bg-red-50 text-red-700 rounded-md">
+              <div role="alert" className="p-2 text-xs bg-[var(--status-error-bg)] border border-[var(--status-error-border)] text-[var(--status-error-fg)] rounded-md">
                 {renameError}
               </div>
             )}
@@ -1390,7 +1390,7 @@ export function PeoplePage({ userId, onRefreshShell }: PeoplePageProps) {
             </div>
 
             {changeDirError && (
-              <div className="p-2 text-xs bg-red-50 text-red-700 rounded-md">
+              <div role="alert" className="p-2 text-xs bg-[var(--status-error-bg)] border border-[var(--status-error-border)] text-[var(--status-error-fg)] rounded-md">
                 {changeDirError}
               </div>
             )}
@@ -1445,8 +1445,8 @@ export function PeoplePage({ userId, onRefreshShell }: PeoplePageProps) {
               <button
                 type="button"
                 onClick={handleArchiveToggle}
-                className={`px-4 py-1.5 text-xs font-semibold text-white rounded-md ${
-                  personDetail.is_archived ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-amber-600 hover:bg-amber-700'
+                className={`px-4 py-1.5 text-xs font-semibold text-white rounded-md cursor-pointer ${
+                  personDetail.is_archived ? 'bg-emerald-700 hover:bg-emerald-800' : 'bg-amber-800 hover:bg-amber-900'
                 }`}
               >
                 {personDetail.is_archived ? 'Confirm Restore' : 'Confirm Archive'}

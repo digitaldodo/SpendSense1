@@ -244,7 +244,7 @@ export function ChangePasswordModal({
                 htmlFor="current-password-input"
                 className="text-xs font-medium text-[var(--text-primary)] block"
               >
-                Current Password <span className="text-red-500">*</span>
+                Current Password <span className="text-[var(--status-error-fg)]">*</span>
               </label>
               <div className="relative">
                 <input
@@ -279,7 +279,7 @@ export function ChangePasswordModal({
                 htmlFor="new-password-input"
                 className="text-xs font-medium text-[var(--text-primary)] block"
               >
-                New Password <span className="text-red-500">*</span>
+                New Password <span className="text-[var(--status-error-fg)]">*</span>
               </label>
               {newPassword.length > 0 && (
                 <span
@@ -332,7 +332,7 @@ export function ChangePasswordModal({
                 htmlFor="confirm-password-input"
                 className="text-xs font-medium text-[var(--text-primary)] block"
               >
-                Confirm New Password <span className="text-red-500">*</span>
+                Confirm New Password <span className="text-[var(--status-error-fg)]">*</span>
               </label>
               {confirmPassword.length > 0 && (
                 <span

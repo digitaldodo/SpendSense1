@@ -105,7 +105,7 @@ export function AdjustBalanceModal({
         </div>
 
         {errorMsg && (
-          <div className="mt-4 p-3 text-xs bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300 rounded-md">
+          <div role="alert" className="mt-4 p-3 text-xs bg-[var(--status-error-bg)] border border-[var(--status-error-border)] text-[var(--status-error-fg)] rounded-md">
             {errorMsg}
           </div>
         )}
@@ -221,7 +221,7 @@ export function AdjustBalanceModal({
               htmlFor="adjustment-reason"
               className="block text-xs font-medium text-[var(--text-secondary)] mb-1"
             >
-              Reason for Adjustment <span className="text-red-500">*</span>
+              Reason for Adjustment <span className="text-[var(--status-error-fg)]">*</span>
             </label>
             <input
               id="adjustment-reason"

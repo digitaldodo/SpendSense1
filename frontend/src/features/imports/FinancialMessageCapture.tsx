@@ -116,7 +116,7 @@ export function FinancialMessageCapture({ userId, onImported, onManualEntry }: P
     <label className="block text-sm font-medium">Financial message<textarea value={raw} onChange={(event) => { setRaw(event.target.value.slice(0, 10_000)); setStatus(''); }} maxLength={10_000} rows={4} placeholder="Paste one bank or UPI notification" className="mt-2 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-sm" /></label>
     <div className="flex flex-wrap gap-2"><button type="button" disabled={!raw.trim()} onClick={() => void prepareReview()} className="min-h-11 rounded-lg bg-[var(--text-primary)] px-4 py-2 text-sm font-semibold text-[var(--bg-canvas)] disabled:opacity-50">Parse and review</button><button type="button" onClick={onManualEntry} className="min-h-11 rounded-lg border border-[var(--border-subtle)] px-4 py-2 text-sm">Enter manually</button></div>
     {status && <p role="status" className="rounded-lg border border-[var(--border-subtle)] p-3 text-sm">{status}</p>}
-    {error && <p role="alert" className="rounded-lg border border-red-300 p-3 text-sm text-red-700">{error}</p>}
+    {error && <p role="alert" className="rounded-lg border border-[var(--status-error-border)] bg-[var(--status-error-bg)] p-3 text-sm text-[var(--status-error-fg)]">{error}</p>}
     {(parsed.status === 'ready' || parsed.status === 'uncertain') && parsed.amountPaise !== null && categories.length > 0 && (status.includes('Review each field') || status.includes('Verify its direction')) && <div className="grid gap-3 rounded-lg border border-[var(--border-subtle)] p-3 sm:grid-cols-2">
       <label className="text-xs">Amount (INR)<input inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} className="mt-1 w-full rounded border bg-[var(--bg-canvas)] p-2 text-sm" /></label>
       <label className="text-xs">Transaction date<input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="mt-1 w-full rounded border bg-[var(--bg-canvas)] p-2 text-sm" /></label>
@@ -186,7 +186,7 @@ export function FinancialMessageCapture({ userId, onImported, onManualEntry }: P
         </div>
       )}
       {parsed.reference && <p className="sm:col-span-2 text-xs text-[var(--text-muted)]">Reference: {parsed.reference}</p>}
-      <button type="button" disabled={saving || !categoryId} onClick={() => void confirm()} className="min-h-11 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 sm:col-span-2">{saving ? 'Saving…' : 'Confirm and add to ledger'}</button>
+      <button type="button" disabled={saving || !categoryId} onClick={() => void confirm()} className="min-h-11 rounded-lg bg-[var(--income-dot)] px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50 sm:col-span-2">{saving ? 'Saving…' : 'Confirm and add to ledger'}</button>
     </div>}
 
     <ConfirmDialog

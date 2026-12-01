@@ -961,53 +961,104 @@ export async function setCachedDashboardSummary(
 export async function clearUserOfflineData(userId: string): Promise<void> {
   try {
     const db = await openDB();
-    const tx = db.transaction(
-      ['transactions', 'pending_mutations', 'balances', 'categories', 'dashboard_cache', 'sync_meta', 'people', 'person_details', 'pwa_users', 'pwa_context'],
-      'readwrite'
-    );
-
-    // Delete user transactions
-    const txnStore = tx.objectStore('transactions');
-    if (txnStore.indexNames.contains('user_id')) {
-      const index = txnStore.index('user_id');
-      const req = index.getAllKeys(userId);
-      req.onsuccess = () => {
-        for (const key of req.result) {
-          txnStore.delete(key);
-        }
-      };
+    const storeNames = [
+      'transactions',
+      'pending_mutations',
+      'balances',
+      'categories',
+      'dashboard_cache',
+      'sync_meta',
+      'people',
+      'person_details',
+      'pwa_users',
+      'pwa_context',
+    ];
+    if (db.objectStoreNames.contains('statement_import_batches')) {
+      storeNames.push('statement_import_batches');
     }
 
-    // Delete user pending mutations
-    const mutStore = tx.objectStore('pending_mutations');
-    const reqMut = mutStore.getAll();
-    reqMut.onsuccess = () => {
-      for (const mut of (reqMut.result || []) as PendingMutation[]) {
-        if (mut.userId === userId) {
-          mutStore.delete(mut.id);
+    await new Promise<void>((resolve) => {
+      const tx = db.transaction(storeNames, 'readwrite');
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+      tx.onabort = () => resolve();
+
+      // Delete user transactions
+      const txnStore = tx.objectStore('transactions');
+      if (txnStore.indexNames.contains('user_id')) {
+        const index = txnStore.index('user_id');
+        const req = index.getAllKeys(userId);
+        req.onsuccess = () => {
+          for (const key of req.result) {
+            txnStore.delete(key);
+          }
+        };
+      }
+
+      // Delete user pending mutations
+      const mutStore = tx.objectStore('pending_mutations');
+      const reqMut = mutStore.getAll();
+      reqMut.onsuccess = () => {
+        for (const mut of (reqMut.result || []) as PendingMutation[]) {
+          if (mut.userId === userId) {
+            mutStore.delete(mut.id);
+          }
+        }
+      };
+
+      // Delete user statement import batches
+      if (db.objectStoreNames.contains('statement_import_batches')) {
+        const batchStore = tx.objectStore('statement_import_batches');
+        if (batchStore.indexNames.contains('user_id')) {
+          const batchKeys = batchStore.index('user_id').getAllKeys(userId);
+          batchKeys.onsuccess = () => {
+            for (const key of batchKeys.result) {
+              batchStore.delete(key);
+            }
+          };
         }
       }
-    };
 
-    // Delete user balances & meta
-    tx.objectStore('balances').delete(balanceKey(userId));
-    const categories = tx.objectStore('categories');
-    const catReq = categories.index('user_id').getAllKeys(userId);
-    catReq.onsuccess = () => { for (const key of catReq.result) categories.delete(key); };
-    const dashboards = tx.objectStore('dashboard_cache');
-    const dashboardReq = dashboards.getAllKeys();
-    dashboardReq.onsuccess = () => { for (const key of dashboardReq.result) if (String(key).startsWith(`${userId}:`)) dashboards.delete(key); };
-    const people = tx.objectStore('people');
-    const peopleKeys = people.index('user_id').getAllKeys(userId);
-    peopleKeys.onsuccess = () => { for (const key of peopleKeys.result) people.delete(key); };
-    const details = tx.objectStore('person_details');
-    const detailKeys = details.index('user_id').getAllKeys(userId);
-    detailKeys.onsuccess = () => { for (const key of detailKeys.result) details.delete(key); };
-    tx.objectStore('pwa_users').delete(userId);
-    const contextStore = tx.objectStore('pwa_context');
-    const contextReq = contextStore.get('current');
-    contextReq.onsuccess = () => { if (contextReq.result?.userId === userId) contextStore.delete('current'); };
-    tx.objectStore('sync_meta').delete(userId);
+      // Delete user balances & meta
+      tx.objectStore('balances').delete(balanceKey(userId));
+      const categories = tx.objectStore('categories');
+      const catReq = categories.index('user_id').getAllKeys(userId);
+      catReq.onsuccess = () => { for (const key of catReq.result) categories.delete(key); };
+      const dashboards = tx.objectStore('dashboard_cache');
+      const dashboardReq = dashboards.getAllKeys();
+      dashboardReq.onsuccess = () => { for (const key of dashboardReq.result) if (String(key).startsWith(`${userId}:`)) dashboards.delete(key); };
+      const people = tx.objectStore('people');
+      const peopleKeys = people.index('user_id').getAllKeys(userId);
+      peopleKeys.onsuccess = () => { for (const key of peopleKeys.result) people.delete(key); };
+      const details = tx.objectStore('person_details');
+      const detailKeys = details.index('user_id').getAllKeys(userId);
+      detailKeys.onsuccess = () => { for (const key of detailKeys.result) details.delete(key); };
+      tx.objectStore('pwa_users').delete(userId);
+      const contextStore = tx.objectStore('pwa_context');
+      const contextReq = contextStore.get('current');
+      contextReq.onsuccess = () => { if (contextReq.result?.userId === userId) contextStore.delete('current'); };
+      tx.objectStore('sync_meta').delete(userId);
+    });
+
+    if (typeof window !== 'undefined') {
+      const userScopedKeys = [
+        `arth_app_lock_v2:${userId}`,
+        `arth_app_lock_v1:${userId}`,
+        `spendsense_merchant_rules_v1:${userId}`,
+        `spendsense_category_feedback_v1:${userId}`,
+        `spendsense_locale_v1:${userId}`,
+        'arth_last_payment_method',
+        'arth_last_category_expense',
+        'arth_last_category_income',
+      ];
+      for (const k of userScopedKeys) {
+        try {
+          window.localStorage.removeItem(k);
+        } catch {
+          // Ignore storage removal errors
+        }
+      }
+    }
   } catch {
     // Best effort
   }

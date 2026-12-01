@@ -42,7 +42,7 @@ export function FeatureComingSoon({
             <span className="text-[10px] uppercase font-mono tracking-wider font-semibold px-2 py-0.5 rounded-md bg-[var(--bg-surface-subtle)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
               {phase}
             </span>
-            <span className="text-[10px] uppercase font-mono tracking-wider font-semibold px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400">
+            <span className="text-[10px] uppercase font-mono tracking-wider font-semibold px-2 py-0.5 rounded-md bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] text-[var(--status-warning-fg)]">
               Scaffolded Specification
             </span>
           </div>
@@ -82,7 +82,7 @@ export function FeatureComingSoon({
                 key={i}
                 className="p-3 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] rounded-lg flex items-start gap-2.5"
               >
-                <span className="text-emerald-500 font-bold leading-none mt-0.5">•</span>
+                <span className="text-[var(--status-success-fg)] font-bold leading-none mt-0.5">•</span>
                 <span className="leading-snug">{cap}</span>
               </li>
             ))}

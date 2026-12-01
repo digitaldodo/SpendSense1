@@ -29,30 +29,34 @@ export function StatusBanner({
 
   // Archival theme-aware styling tokens:
   // Low saturation, warm paper/obsidian contrast, hairline borders.
-  const variantStyles: Record<StatusBannerVariant, { container: string; icon: string; iconColor: string }> = {
+  const variantStyles: Record<StatusBannerVariant, { container: string; icon: string; iconColor: string; textColor: string }> = {
     info: {
       container:
-        'bg-[var(--bg-surface-subtle)] border-[var(--border-hairline)] text-[var(--text-secondary)]',
+        'bg-[var(--status-info-bg)] border-[var(--status-info-border)] text-[var(--text-primary)]',
       icon: 'ℹ',
-      iconColor: 'text-[var(--text-muted)]',
+      iconColor: 'text-[var(--status-info-fg)]',
+      textColor: 'text-[var(--text-secondary)]',
     },
     warning: {
       container:
-        'bg-amber-500/10 dark:bg-amber-500/10 border-amber-600/25 dark:border-amber-400/20 text-[var(--text-primary)]',
+        'bg-[var(--status-warning-bg)] border-[var(--status-warning-border)] text-[var(--text-primary)]',
       icon: '▲',
-      iconColor: 'text-amber-600 dark:text-amber-400',
+      iconColor: 'text-[var(--status-warning-fg)]',
+      textColor: 'text-[var(--status-warning-fg)]',
     },
     error: {
       container:
-        'bg-rose-500/10 dark:bg-rose-500/10 border-rose-600/25 dark:border-rose-400/20 text-[var(--text-primary)]',
+        'bg-[var(--status-error-bg)] border-[var(--status-error-border)] text-[var(--text-primary)]',
       icon: '✕',
-      iconColor: 'text-rose-600 dark:text-rose-400',
+      iconColor: 'text-[var(--status-error-fg)]',
+      textColor: 'text-[var(--status-error-fg)]',
     },
     success: {
       container:
-        'bg-emerald-500/10 dark:bg-emerald-500/10 border-emerald-600/25 dark:border-emerald-400/20 text-[var(--text-primary)]',
+        'bg-[var(--status-success-bg)] border-[var(--status-success-border)] text-[var(--text-primary)]',
       icon: '✓',
-      iconColor: 'text-emerald-600 dark:text-emerald-400',
+      iconColor: 'text-[var(--status-success-fg)]',
+      textColor: 'text-[var(--status-success-fg)]',
     },
   };
 
@@ -77,7 +81,7 @@ export function StatusBanner({
               {title}
             </div>
           )}
-          <div className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
+          <div className={`text-[11px] leading-relaxed ${style.textColor}`}>
             {children}
           </div>
         </div>

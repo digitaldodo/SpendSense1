@@ -208,7 +208,7 @@ export function DateRangeSelector({
           </div>
 
           {validationError && (
-            <p className="text-xs text-rose-600 dark:text-rose-400 font-medium">
+            <p className="text-xs text-[var(--status-error-fg)] font-medium">
               {validationError}
             </p>
           )}

@@ -76,15 +76,27 @@ export default function RootLayout({
               (function() {
                 try {
                   var saved = localStorage.getItem('theme');
-                  if (saved === 'light') {
-                    document.documentElement.classList.remove('dark');
-                    document.documentElement.classList.add('light');
+                  var root = document.documentElement;
+                  var resolvedTheme = saved === 'light' ? 'light' : 'dark';
+                  if (resolvedTheme === 'light') {
+                    root.classList.remove('dark');
+                    root.classList.add('light');
                   } else {
-                    document.documentElement.classList.remove('light');
-                    document.documentElement.classList.add('dark');
+                    root.classList.remove('light');
+                    root.classList.add('dark');
                   }
+                  root.setAttribute('data-theme', resolvedTheme);
+                  root.style.colorScheme = resolvedTheme;
+                  var themeColor = resolvedTheme === 'light' ? '#FBFBF9' : '#0C0A09';
+                  var metaTags = document.querySelectorAll('meta[name="theme-color"]');
+                  metaTags.forEach(function(tag) {
+                    tag.removeAttribute('media');
+                    tag.setAttribute('content', themeColor);
+                  });
                 } catch (e) {
                   document.documentElement.classList.add('dark');
+                  document.documentElement.setAttribute('data-theme', 'dark');
+                  document.documentElement.style.colorScheme = 'dark';
                 }
                 try {
                   window.addEventListener('beforeinstallprompt', function(e) {

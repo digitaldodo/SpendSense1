@@ -38,7 +38,7 @@ export function AppLockScreen({ isInitializing = false, supportsPlatformAuth, on
         <h1 id="app-lock-title" className="text-lg font-semibold">{isInitializing ? 'Preparing SpendSense…' : 'Unlock SpendSense'}</h1>
         <p className="mt-2 text-sm text-[var(--text-secondary)]">{isInitializing ? 'Checking this device…' : 'Verify with your device biometric to continue.'}</p>
         <p className="mt-2 text-xs text-[var(--text-muted)]">The operating system selects the available biometric. Fingerprint-only authentication is not guaranteed.</p>
-        {error && <p role="alert" className="mt-4 rounded-lg border border-rose-300 p-3 text-sm text-rose-700 dark:text-rose-300">{error}</p>}
+        {error && <p role="alert" className="mt-4 rounded-lg border border-[var(--status-error-border)] bg-[var(--status-error-bg)] p-3 text-sm text-[var(--status-error-fg)]">{error}</p>}
         {!isInitializing && <div className="mt-5 flex flex-col gap-3">
           {supportsPlatformAuth ? <button type="button" onClick={() => void runPrompt()} disabled={busy} className="min-h-11 rounded-lg bg-[var(--action-primary-bg)] px-4 text-sm font-semibold text-[var(--action-primary-fg)] disabled:opacity-60">{busy ? 'Waiting for device…' : 'Unlock with device biometric'}</button> : <p className="text-sm text-[var(--text-secondary)]">Device biometric verification is unavailable in this browser.</p>}
           <button type="button" disabled={recovering} onClick={async () => {

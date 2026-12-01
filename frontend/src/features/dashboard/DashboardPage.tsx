@@ -450,11 +450,11 @@ export function DashboardPage({
 
       {/* Authentication / Session Expired State */}
       {isAuthError && (
-        <div className="p-5 sm:p-6 bg-[var(--bg-surface)] border border-amber-300 dark:border-amber-800/60 rounded-xl space-y-3">
+        <div className="p-5 sm:p-6 bg-[var(--bg-surface)] border border-[var(--status-warning-border)] rounded-xl space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
-              <span className="text-[10px] font-mono font-semibold text-amber-900 dark:text-amber-200 uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-[var(--status-warning-dot)] shrink-0" />
+              <span className="text-[10px] font-mono font-semibold text-[var(--status-warning-fg)] uppercase tracking-wider">
                 Session Expired
               </span>
             </div>
@@ -503,9 +503,9 @@ export function DashboardPage({
       )}
 
       {error && !isAuthError && !summary && !isPwa && (
-        <div role="alert" className="rounded-xl border border-rose-300 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200">
+        <div role="alert" className="rounded-xl border border-[var(--status-error-border)] bg-[var(--status-error-bg)] p-4 text-sm text-[var(--status-error-fg)]">
           Dashboard could not be loaded: {sanitizeUserFacingError(error.message, 'Unable to load dashboard data. Please try again.')}
-          <button type="button" onClick={handleRetry} className="ml-3 underline">Retry</button>
+          <button type="button" onClick={handleRetry} className="ml-3 underline font-semibold cursor-pointer">Retry</button>
         </div>
       )}
 
@@ -520,18 +520,14 @@ export function DashboardPage({
       )}
 
       {summary && (
-        <div
-          className={`space-y-6 transition-opacity duration-150 ${
-            isRefreshing ? 'opacity-75' : 'opacity-100'
-          }`}
-        >
+        <div className="space-y-6">
           {/* Case A: Brand New Account (0 lifetime transactions across entire account) */}
           {summary.total_active_transaction_count === 0 && (
             <div className="p-6 sm:p-8 bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-xl space-y-4">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                 <div className="space-y-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-mono uppercase tracking-wider font-semibold px-2 py-0.5 rounded-sm bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/60">
+                    <span className="text-[11px] font-mono uppercase tracking-wider font-semibold px-2 py-0.5 rounded-sm bg-[var(--brand-evergreen-soft)] text-[var(--brand-evergreen-fg)] border border-[var(--brand-evergreen-border)]">
                       Welcome to SpendSense
                     </span>
                   </div>
@@ -724,7 +720,7 @@ export function DashboardPage({
                         />
                         <span className="truncate">{category.category_name}</span>
                         {category.category_id === 'uncategorized' && (
-                          <span className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                          <span className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium bg-[var(--status-warning-bg)] text-[var(--status-warning-fg)] border border-[var(--status-warning-border)]">
                             Needs review
                           </span>
                         )}
@@ -753,7 +749,7 @@ export function DashboardPage({
                           {formatDateHuman(transaction.transaction_date)} · {transaction.category_name || 'Uncategorized'} · {transaction.payment_method}
                         </p>
                       </div>
-                      <span className={`shrink-0 whitespace-nowrap font-mono font-semibold ${transaction.type === 'expense' ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'}`}>
+                      <span className={`shrink-0 whitespace-nowrap font-mono font-semibold ${transaction.type === 'expense' ? 'text-[var(--expense-fg)]' : 'text-[var(--income-fg)]'}`}>
                         {transaction.type === 'expense' ? '−' : '+'}{transaction.formatted_inr}
                       </span>
                     </div>

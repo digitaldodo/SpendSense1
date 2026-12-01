@@ -32,9 +32,9 @@ export function ConfirmDialog({
 
   const confirmToneClass =
     tone === 'danger'
-      ? 'bg-red-600 hover:bg-red-700 text-white'
+      ? 'bg-[var(--danger-solid-bg)] hover:bg-[var(--danger-solid-hover)] text-[var(--danger-solid-fg)]'
       : tone === 'warning'
-        ? 'bg-amber-700 hover:bg-amber-800 text-white'
+        ? 'bg-amber-800 hover:bg-amber-900 text-white'
         : 'bg-[var(--action-primary-bg)] hover:bg-[var(--action-primary-hover)] text-[var(--action-primary-fg)]';
 
   return (

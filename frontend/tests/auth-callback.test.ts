@@ -330,5 +330,39 @@ describe('OAuth Callback & Environment URL Resolution', () => {
       );
       assert.ok(!result.url.includes('next='), 'Must not contain trailing next= query param');
     });
+
+    test('Google OAuth explicitly requests prompt=select_account without silent auto-selection hints', async () => {
+      (process.env as Record<string, string | undefined>).NODE_ENV = 'development';
+      const result = await signInWithGoogleAction('http://localhost:3000');
+
+      assert.ok(result.url, 'Expected OAuth URL to be generated');
+      const parsed = new URL(result.url);
+      assert.equal(parsed.searchParams.get('provider'), 'google');
+      assert.equal(parsed.searchParams.get('prompt'), 'select_account');
+      assert.equal(parsed.searchParams.get('login_hint'), null);
+      assert.ok(!result.url.includes('auto_select'));
+    });
+
+    test('login page and app shell support non-destructive account switching with session preservation on cancel', async () => {
+      const fs = await import('node:fs');
+      const path = await import('node:path');
+      const loginPageSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/app/login/page.tsx'),
+        'utf8'
+      );
+      const shellSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/features/transactions/TransactionAppShell.tsx'),
+        'utf8'
+      );
+
+      assert.ok(
+        loginPageSrc.includes('account_switch_cancelled'),
+        'Cancelling OAuth while already authenticated must preserve session and notify user'
+      );
+      assert.ok(
+        shellSrc.includes('Switch Google account') && shellSrc.includes('signInWithGoogleAction'),
+        'Authenticated desktop web & PWA shell must expose non-destructive Google account switching'
+      );
+    });
   });
 });

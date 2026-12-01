@@ -13,6 +13,7 @@ export type BadgeVariant =
   | 'expense'
   | 'connected'
   | 'disconnected'
+  | 'info'
   | 'success'
   | 'warning'
   | 'error'
@@ -86,20 +87,25 @@ const VARIANT_STYLES: Record<
       'bg-[var(--tag-disconnected-bg)] text-[var(--tag-disconnected-fg)] border-[var(--tag-disconnected-border)]',
     dot: 'bg-[var(--tag-disconnected-dot)]',
   },
+  info: {
+    container:
+      'bg-[var(--status-info-bg)] text-[var(--status-info-fg)] border-[var(--status-info-border)]',
+    dot: 'bg-[var(--status-info-dot)]',
+  },
   success: {
     container:
       'bg-[var(--status-success-bg)] text-[var(--status-success-fg)] border-[var(--status-success-border)]',
-    dot: 'bg-[var(--income-dot)]',
+    dot: 'bg-[var(--status-success-dot)]',
   },
   warning: {
     container:
       'bg-[var(--status-warning-bg)] text-[var(--status-warning-fg)] border-[var(--status-warning-border)]',
-    dot: 'bg-[var(--status-warning-fg)]',
+    dot: 'bg-[var(--status-warning-dot)]',
   },
   error: {
     container:
       'bg-[var(--status-error-bg)] text-[var(--status-error-fg)] border-[var(--status-error-border)]',
-    dot: 'bg-[var(--status-error-fg)]',
+    dot: 'bg-[var(--status-error-dot)]',
   },
   neutral: {
     container:

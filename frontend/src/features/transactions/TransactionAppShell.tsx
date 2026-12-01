@@ -24,6 +24,8 @@ import { AuthProvider, useAuth } from '@/features/auth/AuthContext';
 import { FeatureComingSoon } from '@/features/scaffold/FeatureComingSoon';
 import { HeaderSyncIndicator } from '@/features/sync/HeaderSyncIndicator';
 import { AnchoredOverlay, useMediaQueryMatch } from '@/components/ui/overlay';
+import { signInWithGoogleAction } from '@/app/login/actions';
+import type { DeleteAccountInitialState } from '@/features/profile/DeleteAccountModal';
 
 interface TransactionAppShellProps {
   user: {
@@ -144,6 +146,7 @@ function TransactionAppShellContent({ user }: TransactionAppShellProps) {
   const [saveSuccessBanner, setSaveSuccessBanner] = useState<string | null>(null);
   const [currentUsername, setCurrentUsername] = useState<string | undefined>(user?.username);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState<boolean>(false);
+  const [deleteModalInitialState, setDeleteModalInitialState] = useState<DeleteAccountInitialState | null>(null);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState<boolean>(false);
   const [isStartingBalancesModalOpen, setIsStartingBalancesModalOpen] = useState<boolean>(false);
   const [shellBalances, setShellBalances] = useState<AccountBalancesDTO | null>(null);
@@ -153,6 +156,7 @@ function TransactionAppShellContent({ user }: TransactionAppShellProps) {
   const mobilePlanningBtnRef = useRef<HTMLButtonElement | null>(null);
   const accountTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
+  const [isSwitchingAccount, setIsSwitchingAccount] = useState(false);
   const isDesktopPlanningViewport = useMediaQueryMatch('(min-width: 1024px)');
 
   const isPlanningViewActive = ['safe-to-spend', 'emi-planner', 'goal-planner', 'fire-planning', 'insights'].includes(activeView);
@@ -282,6 +286,82 @@ function TransactionAppShellContent({ user }: TransactionAppShellProps) {
   const handleSignOut = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     await signOut();
+  };
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    const notice = url.searchParams.get('auth_notice');
+    const deleteReauth = url.searchParams.get('delete_reauth');
+    const challengeId = url.searchParams.get('challengeId');
+    if (!notice && !deleteReauth) return;
+
+    url.searchParams.delete('auth_notice');
+    url.searchParams.delete('delete_reauth');
+    url.searchParams.delete('challengeId');
+    const cleanUrl = url.pathname + (url.searchParams.toString() ? `?${url.searchParams.toString()}` : '') + url.hash;
+    window.history.replaceState({}, '', cleanUrl);
+
+    const timerId = window.setTimeout(() => {
+      if (notice === 'account_switch_cancelled') {
+        setSaveSuccessBanner('Account switch was cancelled. Your current session remains active.');
+      } else if (notice === 'account_switch_failed') {
+        setSaveSuccessBanner('Unable to switch Google accounts right now. Your current session remains active.');
+      }
+
+      if (deleteReauth) {
+        if (deleteReauth === 'verified' && challengeId) {
+          setDeleteModalInitialState({
+            step: 'confirm',
+            challengeId,
+            verifiedMethod: 'google_oauth',
+            error: null,
+          });
+        } else if (deleteReauth === 'identity_mismatch') {
+          setDeleteModalInitialState({
+            step: 'verify',
+            error: 'The selected Google account does not match your signed-in SpendSense account. Deletion was rejected and your existing session remains active.',
+          });
+        } else if (deleteReauth === 'cancelled') {
+          setDeleteModalInitialState({
+            step: 'verify',
+            error: 'Google verification was cancelled. Your account has not been deleted.',
+          });
+        } else {
+          setDeleteModalInitialState({
+            step: 'verify',
+            error: 'Unable to complete Google verification. Please try again or use Email OTP.',
+          });
+        }
+        setIsDeleteModalOpen(true);
+      }
+    }, 0);
+    return () => window.clearTimeout(timerId);
+  }, []);
+
+  const handleSwitchGoogleAccount = async () => {
+    if (isSwitchingAccount) return;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setIsAccountMenuOpen(false);
+      setSaveSuccessBanner('Reconnect to the internet to switch Google accounts. Your current session remains signed in.');
+      return;
+    }
+    setIsSwitchingAccount(true);
+    try {
+      const origin = typeof window !== 'undefined' && window.location.origin ? window.location.origin : undefined;
+      const res = await signInWithGoogleAction(origin);
+      if (res.url) {
+        window.location.href = res.url;
+        return;
+      }
+      setIsAccountMenuOpen(false);
+      setSaveSuccessBanner(res.error || 'Unable to start Google account chooser right now. Your current session remains active.');
+    } catch {
+      setIsAccountMenuOpen(false);
+      setSaveSuccessBanner('Unable to start Google account chooser right now. Your current session remains active.');
+    } finally {
+      setIsSwitchingAccount(false);
+    }
   };
 
   // Guard critical operations: defer PWA updates while user is entering/saving transactions, importing statements, or syncing
@@ -527,6 +607,12 @@ function TransactionAppShellContent({ user }: TransactionAppShellProps) {
                     onClick={() => { setIsAccountMenuOpen(false); navigateToView('more'); }}
                     className="mt-1 flex min-h-10 w-full items-center rounded-md px-3 text-left text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer"
                   >Account settings</button>
+                  <button
+                    type="button"
+                    disabled={isSwitchingAccount}
+                    onClick={() => void handleSwitchGoogleAccount()}
+                    className="flex min-h-10 w-full items-center rounded-md px-3 text-left text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer disabled:opacity-50"
+                  >{isSwitchingAccount ? 'Opening Google account chooser…' : 'Switch Google account'}</button>
                   <form action="/auth/logout" method="POST" onSubmit={handleSignOut}>
                     <button type="submit" className="flex min-h-10 w-full items-center rounded-md px-3 text-left text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer">Sign Out</button>
                   </form>
@@ -673,7 +759,7 @@ function TransactionAppShellContent({ user }: TransactionAppShellProps) {
             aria-live="polite"
             className="fixed bottom-20 lg:bottom-8 left-1/2 -translate-x-1/2 z-50 max-w-[calc(100vw-2rem)] px-4 py-2.5 rounded-lg bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)] shadow-xl text-xs font-medium flex items-center gap-2 transition-all"
           >
-            <span className="text-emerald-500 font-bold shrink-0">✓</span>
+            <span className="text-[var(--status-success-fg)] font-bold shrink-0">✓</span>
             <span className="truncate">{saveSuccessBanner}</span>
             <button
               type="button"
@@ -867,13 +953,18 @@ function TransactionAppShellContent({ user }: TransactionAppShellProps) {
                         : 'Password Settings'
                   }
                   onOpenPasswordModal={() => setIsPasswordModalOpen(true)}
-                  onOpenDeleteModal={() => setIsDeleteModalOpen(true)}
+                  onOpenDeleteModal={() => {
+                    setDeleteModalInitialState(null);
+                    setIsDeleteModalOpen(true);
+                  }}
                   onOpenStartingBalancesModal={() => setIsStartingBalancesModalOpen(true)}
                   onOpenCategories={() => {
                     setOpenedCategoriesFromMore(true);
                     navigateToView('categories');
                   }}
                   onOpenDataSync={() => navigateToView('data-sync')}
+                  onSwitchGoogleAccount={() => void handleSwitchGoogleAccount()}
+                  isSwitchingAccount={isSwitchingAccount}
                   shellBalances={shellBalances}
                   pendingSyncCount={pendingSyncCount}
                   isSyncing={isSyncing}
@@ -892,7 +983,7 @@ function TransactionAppShellContent({ user }: TransactionAppShellProps) {
                           Switch between Archival Light and Obsidian Dark themes.
                         </p>
                       </div>
-                      <ThemeToggle className="w-full sm:w-64" />
+                      <ThemeToggle className="w-full sm:w-auto sm:min-w-[336px]" />
                     </div>
                   }
                   androidDownloadSlot={
@@ -1081,8 +1172,15 @@ function TransactionAppShellContent({ user }: TransactionAppShellProps) {
       {isDeleteModalOpen && (
         <DeleteAccountModal
           isOpen={true}
-          onClose={() => setIsDeleteModalOpen(false)}
+          onClose={() => {
+            setIsDeleteModalOpen(false);
+            setDeleteModalInitialState(null);
+          }}
+          userId={user?.id}
           userEmail={user?.email}
+          providers={user?.providers}
+          passwordStatus={passwordStatus}
+          initialState={deleteModalInitialState}
         />
       )}
 

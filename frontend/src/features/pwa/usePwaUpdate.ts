@@ -205,6 +205,17 @@ export function usePwaUpdate(options: PwaUpdateOptions = {}) {
                     activateWaitingWorker(reg.waiting);
                     return;
                   }
+                  const installing = reg.installing;
+                  if (installing) {
+                    installing.addEventListener('statechange', () => {
+                      if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+                        const readyWorker = reg.waiting || installing;
+                        waitingWorkerRef.current = readyWorker;
+                        surfaceUpdateBanner(data.buildId);
+                        activateWaitingWorker(readyWorker);
+                      }
+                    });
+                  }
                 }
                 if (controllerLagging) {
                   surfaceUpdateBanner(data.buildId);

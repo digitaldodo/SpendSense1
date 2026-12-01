@@ -477,13 +477,13 @@ export function ExportPdfDialog({
       <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-5 py-4 space-y-4">
         {/* Error Banners */}
         {exportError && (
-          <div className="p-2.5 text-xs bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300 rounded-lg">
+          <div role="alert" className="p-2.5 text-xs bg-[var(--status-error-bg)] border border-[var(--status-error-border)] text-[var(--status-error-fg)] rounded-lg">
             <span className="font-semibold">Export Error:</span> {exportError}
           </div>
         )}
 
         {previewError && (
-          <div className="p-2.5 text-xs bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300 rounded-lg">
+          <div role="alert" className="p-2.5 text-xs bg-[var(--status-error-bg)] border border-[var(--status-error-border)] text-[var(--status-error-fg)] rounded-lg">
             <span className="font-semibold">Preview Error:</span> {previewError}
           </div>
         )}
@@ -581,7 +581,7 @@ export function ExportPdfDialog({
 
               {/* Range Validation Warning */}
               {!isRangeValid && (
-                <div className="mt-2 text-[11px] text-red-600 dark:text-red-400 font-medium">
+                <div className="mt-2 text-[11px] text-[var(--status-error-fg)] font-medium">
                   ⚠️ Start date cannot be later than end date.
                 </div>
               )}
@@ -753,7 +753,7 @@ export function ExportPdfDialog({
                           Use my SpendSense account password
                         </label>
                         {!hasPassword && passwordOption === 'account' && (
-                          <div className="p-2 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 text-amber-800 dark:text-amber-200 rounded text-[10px] leading-snug">
+                          <div className="p-2 bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] text-[var(--status-warning-fg)] rounded text-[10px] leading-snug">
                             Enter your existing SpendSense password. If you do not have one, choose a separate PDF password below.
                           </div>
                         )}
@@ -779,7 +779,7 @@ export function ExportPdfDialog({
                                 {showAccountPassword ? '🙈' : '👁️'}
                               </button>
                             </div>
-                            <div className="p-1.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 rounded text-[10px] text-amber-900 dark:text-amber-200 leading-snug">
+                            <div className="p-1.5 bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] rounded text-[10px] text-[var(--status-warning-fg)] leading-snug">
                               ⚠️ <strong>Important Security Guidance:</strong> Anyone who knows your SpendSense account password may also be able to access your SpendSense account.
                             </div>
                           </div>
@@ -847,14 +847,14 @@ export function ExportPdfDialog({
                               className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-md px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-hidden"
                             />
                             {separatePasswordError && (
-                              <div className="text-[10px] text-red-600 dark:text-red-400 font-medium">
+                              <div className="text-[10px] text-[var(--status-error-fg)] font-medium">
                                 ⚠️ {separatePasswordError}
                               </div>
                             )}
                             {!separatePasswordError &&
                               separatePassword.trim().length >= 6 &&
                               separatePassword === separateConfirmPassword && (
-                                <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
+                                <div className="text-[10px] text-[var(--status-success-fg)] font-medium flex items-center gap-1">
                                   <span>✓</span>
                                   <span>AES-256 encryption ready</span>
                                 </div>
@@ -899,9 +899,9 @@ export function ExportPdfDialog({
                       <span
                         className={`text-[11px] font-mono font-semibold block truncate ${
                           summaryMetrics.isNetPositive
-                            ? 'text-emerald-600 dark:text-emerald-400'
+                            ? 'text-[var(--income-fg)]'
                             : summaryMetrics.isNetNegative
-                              ? 'text-red-600 dark:text-red-400'
+                              ? 'text-[var(--expense-fg)]'
                               : 'text-[var(--text-primary)]'
                         }`}
                       >

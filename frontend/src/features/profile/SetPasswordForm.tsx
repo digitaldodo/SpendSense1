@@ -91,7 +91,7 @@ export function SetPasswordForm({
                 {isPasswordConfigured ? 'Account Password' : passwordStatus === 'unknown' ? 'Password Settings' : 'Set Account Password'}
               </h4>
               {isGoogleUser && (
-                <span className="text-[10px] text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 px-1.5 py-0.2 rounded-xs font-medium">
+                <span className="text-[10px] text-[var(--status-warning-fg)] bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] px-1.5 py-0.2 rounded-xs font-medium">
                   Google Account
                 </span>
               )}

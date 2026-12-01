@@ -518,8 +518,129 @@ fun MainTabsScaffold(
         modifier = Modifier.fillMaxSize().testTag("spendsense_root"),
         // Destination scaffolds own their top safe-area insets; NavigationBar
         // owns the bottom system-bar inset.
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        bottomBar = {
+        contentWindowInsets = WindowInsets(0, 0, 0, 0)
+    ) { padding ->
+        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            NavHost(
+                navController = tabNavController,
+                startDestination = Screen.Dashboard.route,
+                modifier = Modifier.weight(1f).fillMaxWidth()
+            ) {
+                composable(Screen.Dashboard.route) {
+                    DashboardScreen(
+                        viewModel = dashboardViewModel,
+                        onQuickAddClick = onOpenQuickAdd,
+                        onNavigateToLedger = {
+                            tabNavController.navigate(Screen.Ledger.route) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onNavigateToSmsReview = {
+                            tabNavController.navigate("sms_review") {
+                                launchSingleTop = true
+                            }
+                        },
+                        onImportStatementClick = {
+                            tabNavController.navigate("statement_import") {
+                                launchSingleTop = true
+                            }
+                        },
+                        onTransactionClick = { _ ->
+                            tabNavController.navigate(Screen.Ledger.route) {
+                                launchSingleTop = true
+                            }
+                        }
+                    )
+                }
+
+                composable(Screen.Ledger.route) {
+                    LedgerScreen(
+                        viewModel = ledgerViewModel,
+                        onAddTransactionClick = onOpenQuickAdd,
+                        onImportStatementClick = { tabNavController.navigate("statement_import") }
+                    )
+                }
+
+                composable(Screen.Categories.route) {
+                    CategoriesScreen(
+                        viewModel = categoriesViewModel
+                    )
+                }
+
+                composable(Screen.More.route) {
+                    SettingsScreen(
+                        onNavigateToBalances = { tabNavController.navigate("balances") },
+                        onNavigateToPeople = { tabNavController.navigate("people") },
+                        onNavigateToReports = { tabNavController.navigate("reports") },
+                        onNavigateToSmsSettings = { tabNavController.navigate("sms_settings") },
+                        onNavigateToSecurity = { tabNavController.navigate("security_settings") },
+                        onSignOut = onSignOut
+                    )
+                }
+
+                composable("sms_settings") {
+                    SmsSettingsScreen(
+                        viewModel = smsViewModel,
+                        onNavigateToReview = { tabNavController.navigate("sms_review") },
+                        onBack = { tabNavController.popBackStack() }
+                    )
+                }
+
+                composable("balances") {
+                    BalancesScreen(
+                        viewModel = balancesViewModel,
+                        onBack = { tabNavController.popBackStack() }
+                    )
+                }
+
+                composable("people") {
+                    PeopleScreen(
+                        viewModel = peopleViewModel,
+                        onPersonClick = { person ->
+                            tabNavController.navigate("person_detail/${person.id}")
+                        }
+                    )
+                }
+
+                composable("person_detail/{personId}") { backStackEntry ->
+                    val personId = backStackEntry.arguments?.getString("personId")
+                    val person = peopleViewModel.uiState.collectAsState().value.people.find { it.id == personId }
+                    if (person != null) {
+                        PersonDetailScreen(
+                            person = person,
+                            viewModel = peopleViewModel,
+                            onBack = { tabNavController.popBackStack() }
+                        )
+                    }
+                }
+
+                composable("reports") {
+                    ReportsScreen(
+                        onBack = { tabNavController.popBackStack() }
+                    )
+                }
+
+                composable("sms_review") {
+                    SmsReviewScreen(
+                        viewModel = smsViewModel,
+                        onBack = { tabNavController.popBackStack() }
+                    )
+                }
+
+                composable("security_settings") {
+                    SecuritySettingsScreen(
+                        onBack = { tabNavController.popBackStack() }
+                    )
+                }
+
+                composable("statement_import") {
+                    StatementImportScreen(
+                        viewModel = statementImportViewModel,
+                        onBack = { tabNavController.popBackStack() }
+                    )
+                }
+            }
+
             if (!isPersonDetail) {
                 NavigationBar(
                     containerColor = MaterialTheme.colorScheme.surface,
@@ -659,128 +780,6 @@ fun MainTabsScaffold(
                                 restoreState = true
                             }
                         }
-                    )
-                }
-            }
-        }
-    ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            NavHost(
-                navController = tabNavController,
-                startDestination = Screen.Dashboard.route,
-                modifier = Modifier.fillMaxSize()
-            ) {
-                composable(Screen.Dashboard.route) {
-                    DashboardScreen(
-                        viewModel = dashboardViewModel,
-                        onQuickAddClick = onOpenQuickAdd,
-                        onNavigateToLedger = {
-                            tabNavController.navigate(Screen.Ledger.route) {
-                                launchSingleTop = true
-                            }
-                        },
-                        onNavigateToSmsReview = {
-                            tabNavController.navigate("sms_review") {
-                                launchSingleTop = true
-                            }
-                        },
-                        onImportStatementClick = {
-                            tabNavController.navigate("statement_import") {
-                                launchSingleTop = true
-                            }
-                        },
-                        onTransactionClick = { _ ->
-                            tabNavController.navigate(Screen.Ledger.route) {
-                                launchSingleTop = true
-                            }
-                        }
-                    )
-                }
-
-                composable(Screen.Ledger.route) {
-                    LedgerScreen(
-                        viewModel = ledgerViewModel,
-                        onAddTransactionClick = onOpenQuickAdd,
-                        onImportStatementClick = { tabNavController.navigate("statement_import") }
-                    )
-                }
-
-                composable(Screen.Categories.route) {
-                    CategoriesScreen(
-                        viewModel = categoriesViewModel
-                    )
-                }
-
-                composable(Screen.More.route) {
-                    SettingsScreen(
-                        onNavigateToBalances = { tabNavController.navigate("balances") },
-                        onNavigateToPeople = { tabNavController.navigate("people") },
-                        onNavigateToReports = { tabNavController.navigate("reports") },
-                        onNavigateToSmsSettings = { tabNavController.navigate("sms_settings") },
-                        onNavigateToSecurity = { tabNavController.navigate("security_settings") },
-                        onSignOut = onSignOut
-                    )
-                }
-
-                composable("sms_settings") {
-                    SmsSettingsScreen(
-                        viewModel = smsViewModel,
-                        onNavigateToReview = { tabNavController.navigate("sms_review") },
-                        onBack = { tabNavController.popBackStack() }
-                    )
-                }
-
-                composable("balances") {
-                    BalancesScreen(
-                        viewModel = balancesViewModel,
-                        onBack = { tabNavController.popBackStack() }
-                    )
-                }
-
-                composable("people") {
-                    PeopleScreen(
-                        viewModel = peopleViewModel,
-                        onPersonClick = { person ->
-                            tabNavController.navigate("person_detail/${person.id}")
-                        }
-                    )
-                }
-
-                composable("person_detail/{personId}") { backStackEntry ->
-                    val personId = backStackEntry.arguments?.getString("personId")
-                    val person = peopleViewModel.uiState.collectAsState().value.people.find { it.id == personId }
-                    if (person != null) {
-                        PersonDetailScreen(
-                            person = person,
-                            viewModel = peopleViewModel,
-                            onBack = { tabNavController.popBackStack() }
-                        )
-                    }
-                }
-
-                composable("reports") {
-                    ReportsScreen(
-                        onBack = { tabNavController.popBackStack() }
-                    )
-                }
-
-                composable("sms_review") {
-                    SmsReviewScreen(
-                        viewModel = smsViewModel,
-                        onBack = { tabNavController.popBackStack() }
-                    )
-                }
-
-                composable("security_settings") {
-                    SecuritySettingsScreen(
-                        onBack = { tabNavController.popBackStack() }
-                    )
-                }
-
-                composable("statement_import") {
-                    StatementImportScreen(
-                        viewModel = statementImportViewModel,
-                        onBack = { tabNavController.popBackStack() }
                     )
                 }
             }

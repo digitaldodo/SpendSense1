@@ -514,13 +514,7 @@ fun MainTabsScaffold(
         }
     }
 
-    Scaffold(
-        modifier = Modifier.fillMaxSize().testTag("spendsense_root"),
-        // Destination scaffolds own their top safe-area insets; NavigationBar
-        // owns the bottom system-bar inset.
-        contentWindowInsets = WindowInsets(0, 0, 0, 0)
-    ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+    Column(modifier = Modifier.fillMaxSize().testTag("spendsense_root")) {
             NavHost(
                 navController = tabNavController,
                 startDestination = Screen.Dashboard.route,
@@ -783,6 +777,5 @@ fun MainTabsScaffold(
                     )
                 }
             }
-        }
     }
 }

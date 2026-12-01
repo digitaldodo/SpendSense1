@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
@@ -514,7 +515,7 @@ fun MainTabsScaffold(
     }
 
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().testTag("spendsense_root"),
         // Destination scaffolds own their top safe-area insets; NavigationBar
         // owns the bottom system-bar inset.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -523,7 +524,9 @@ fun MainTabsScaffold(
                 NavigationBar(
                     containerColor = MaterialTheme.colorScheme.surface,
                     tonalElevation = 0.dp,
-                    modifier = Modifier.border(BorderStroke(1.dp, ArthTheme.colors.border))
+                    modifier = Modifier
+                        .border(BorderStroke(1.dp, ArthTheme.colors.border))
+                        .testTag("main_bottom_navigation")
                 ) {
                     // 1. Dashboard Tab
                     val isDashboardSelected = currentRoute == Screen.Dashboard.route

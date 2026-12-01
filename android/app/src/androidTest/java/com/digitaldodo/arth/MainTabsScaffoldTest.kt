@@ -1,9 +1,14 @@
 package com.digitaldodo.arth
 
 import android.app.Application
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.digitaldodo.arth.core.designsystem.ArthTheme
@@ -17,6 +22,7 @@ import com.digitaldodo.arth.feature.statement.StatementImportViewModel
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.junit.Assert.assertTrue
 
 @RunWith(AndroidJUnit4::class)
 class MainTabsScaffoldTest {
@@ -33,6 +39,7 @@ class MainTabsScaffoldTest {
         val balances = BalancesViewModel(app)
         val sms = SmsViewModel(app)
         val statementImport = StatementImportViewModel(app)
+        var quickAddOpened = false
 
         compose.setContent {
             ArthTheme(darkTheme = true) {
@@ -44,13 +51,49 @@ class MainTabsScaffoldTest {
                     balancesViewModel = balances,
                     smsViewModel = sms,
                     statementImportViewModel = statementImport,
-                    onOpenQuickAdd = {},
+                    onOpenQuickAdd = { quickAddOpened = true },
                     onSignOut = {}
                 )
             }
         }
 
         compose.onNodeWithText("Financial Overview").assertExists()
+
+        val expectedDashboardStates = listOf(
+            "TOTAL AVAILABLE BALANCE",
+            "Retrieving financial records…",
+            "Unable to retrieve financial data",
+            "Your financial ledger starts here."
+        )
+        compose.waitUntil(timeoutMillis = 10_000) {
+            expectedDashboardStates.any { text ->
+                compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+            }
+        }
+
+        val appWindow = compose.onRoot(useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val root = compose.onNodeWithTag("spendsense_root").fetchSemanticsNode().boundsInRoot
+        val bottomNavigation = compose.onNodeWithTag("main_bottom_navigation").fetchSemanticsNode().boundsInRoot
+        val dashboardBounds = compose.onNodeWithTag("home_dashboard_content").fetchSemanticsNode().boundsInRoot
+        val oneDpPx = with(compose.density) { 1.dp.toPx() }
+        val rootHeightDp = with(compose.density) { root.height.toDp() }
+        val rootTopDp = with(compose.density) { root.top.toDp() }
+        val bottomTopDp = with(compose.density) { bottomNavigation.top.toDp() }
+        val bottomBottomDp = with(compose.density) { bottomNavigation.bottom.toDp() }
+        val dashboardHeightDp = with(compose.density) { dashboardBounds.height.toDp() }
+        val dashboardBottomDp = with(compose.density) { dashboardBounds.bottom.toDp() }
+
+        assertTrue("App shell must occupy the Compose viewport width", kotlin.math.abs(root.width - appWindow.width) <= oneDpPx)
+        assertTrue("App shell must occupy the Compose viewport height", kotlin.math.abs(root.height - appWindow.height) <= oneDpPx)
+        assertTrue("Bottom navigation must stay within the root viewport", bottomNavigation.bottom <= root.bottom + oneDpPx)
+        assertTrue("Bottom navigation must sit in the lower portion of the viewport", bottomTopDp > rootTopDp + rootHeightDp * 0.65f)
+        assertTrue("Bottom navigation must not be vertically centered", bottomBottomDp > rootTopDp + rootHeightDp * 0.8f)
+        assertTrue("Home content must occupy a substantial area above navigation", dashboardHeightDp > rootHeightDp * 0.35f)
+        assertTrue("Home content must end above the bottom navigation", dashboardBottomDp <= bottomTopDp + 1.dp)
+
+        compose.onNodeWithContentDescription("Add Transaction").performClick()
+        assertTrue("Quick Add navigation action must open the transaction flow", quickAddOpened)
+
         compose.onNodeWithText("Ledger").performClick()
         compose.onNodeWithText("Search transactions, notes, merchants...").assertExists()
         compose.onNodeWithText("Categories").performClick()

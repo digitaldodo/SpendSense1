@@ -5,6 +5,7 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.digitaldodo.arth.BuildConfig
@@ -448,6 +449,11 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
                         onSuccess()
                     } catch (e: Exception) {
+                        val httpStatus = (e as? retrofit2.HttpException)?.code()
+                        Log.w(
+                            "AuthViewModel",
+                            "Native Google token exchange failed with ${e.javaClass.simpleName} (http=$httpStatus)"
+                        )
                         _uiState.update {
                             it.copy(
                                 isGoogleLoading = false,

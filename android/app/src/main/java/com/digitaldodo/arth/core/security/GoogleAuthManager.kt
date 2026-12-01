@@ -3,6 +3,7 @@ package com.digitaldodo.arth.core.security
 import android.app.Activity
 import android.content.Context
 import android.util.Base64
+import android.util.Log
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
@@ -13,7 +14,6 @@ import androidx.credentials.exceptions.GetCredentialUnsupportedException
 import androidx.credentials.exceptions.NoCredentialException
 import com.digitaldodo.arth.BuildConfig
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
-import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -55,25 +55,9 @@ class GoogleAuthManager(context: Context) {
         val anyAccountResult = requestGoogleId(activity, serverClientId, authorizedOnly = false)
         if (anyAccountResult !is GoogleAuthResult.NoCredential) return anyAccountResult
 
-        // Explicit button-driven fallback for account authorization. This remains
-        // native Credential Manager UI and is reached only after both ID-option
-        // account queries report NoCredentialException.
-        val (rawNonce, hashedNonce) = generateNoncePair()
-        val explicitOption = GetSignInWithGoogleOption.Builder(serverClientId)
-            .setNonce(hashedNonce)
-            .build()
-        val explicitResult = requestCredential(
-            activity,
-            GetCredentialRequest.Builder().addCredentialOption(explicitOption).build(),
-            rawNonce
+        return GoogleAuthResult.Failure(
+            "Android Credential Manager found no Google account available for SpendSense on this device. Add a Google account or update Google Play services, then try again. You can also sign in with your email or username and password."
         )
-        return if (explicitResult is GoogleAuthResult.NoCredential) {
-            GoogleAuthResult.Failure(
-                "No Google account is available to SpendSense through Android Credential Manager. You can sign in with your email or username and password."
-            )
-        } else {
-            explicitResult
-        }
     }
 
     private suspend fun requestGoogleId(
@@ -91,14 +75,16 @@ class GoogleAuthManager(context: Context) {
         return requestCredential(
             activity,
             GetCredentialRequest.Builder().addCredentialOption(option).build(),
-            rawNonce
+            rawNonce,
+            attempt = if (authorizedOnly) "authorized_accounts" else "all_accounts"
         )
     }
 
     private suspend fun requestCredential(
         activity: Activity,
         request: GetCredentialRequest,
-        rawNonce: String
+        rawNonce: String,
+        attempt: String
     ): GoogleAuthResult {
         return try {
             val response = credentialManager.getCredential(
@@ -118,21 +104,26 @@ class GoogleAuthManager(context: Context) {
             } else {
                 GoogleAuthResult.Failure("Unexpected credential type returned by Android Credential Manager.")
             }
-        } catch (_: GetCredentialCancellationException) {
+        } catch (e: GetCredentialCancellationException) {
+            logCredentialFailure(attempt, e)
             GoogleAuthResult.Cancelled
         } catch (e: NoCredentialException) {
+            logCredentialFailure(attempt, e)
             GoogleAuthResult.NoCredential
         } catch (e: GetCredentialProviderConfigurationException) {
+            logCredentialFailure(attempt, e)
             GoogleAuthResult.Failure(
                 "Google Credential Provider is unavailable on this device. Ensure Google Play Services is updated, or sign in with email or username below.",
                 e
             )
         } catch (e: GetCredentialUnsupportedException) {
+            logCredentialFailure(attempt, e)
             GoogleAuthResult.Failure(
                 "Native Google account selection is unsupported on this Android setup. Sign in with your email or username below.",
                 e
             )
         } catch (e: GetCredentialException) {
+            logCredentialFailure(attempt, e)
             val lower = (e.message ?: "").lowercase()
             val diagnosed = when {
                 lower.contains("developer_error") || lower.contains("10:") || lower.contains("16:") ->
@@ -144,7 +135,16 @@ class GoogleAuthManager(context: Context) {
             }
             GoogleAuthResult.Failure(diagnosed, e)
         } catch (e: Exception) {
+            Log.w("GoogleAuthManager", "Credential Manager attempt=$attempt failed with ${e.javaClass.simpleName}")
             GoogleAuthResult.Failure(e.message ?: "Failed to authenticate with Google.", e)
         }
+    }
+
+    private fun logCredentialFailure(attempt: String, exception: GetCredentialException) {
+        // Keep diagnostics useful without ever logging Google ID or session tokens.
+        Log.w(
+            "GoogleAuthManager",
+            "Credential Manager attempt=$attempt failed with ${exception.javaClass.simpleName} (type=${exception.type})"
+        )
     }
 }

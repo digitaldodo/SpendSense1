@@ -96,6 +96,16 @@ jobs:
         working-directory: android
         run: bash ./gradlew testLocalDebugUnitTest testDirectSmsDebugUnitTest :installer:testDebugUnitTest --no-daemon --stacktrace
 
+      - name: Run Compose UI tests on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          working-directory: android
+          script: ./gradlew :app:connectedLocalDebugAndroidTest --no-daemon --stacktrace
+
       - name: Build signed Android release packages
         working-directory: android
         env:
@@ -203,6 +213,15 @@ jobs:
           cp "$RUNNER_TEMP/SpendSense-Installer.apk" "$RUNNER_TEMP/spendsense-release/SpendSense-Installer.apk"
           cp SpendSense.apk.sha256 SpendSense-SMS.apk.sha256 SpendSense-Installer.apk.sha256 release.json "$RUNNER_TEMP/spendsense-release/"
           echo "apk_sha256=$APK_SHA256" >> "$GITHUB_OUTPUT"
+
+      - name: Retain verified build for QA
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: spendsense-android-verified-${{ github.run_number }}
+          path: ${{ runner.temp }}/spendsense-release/*
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Publish stable download channel
         if: github.event_name == 'workflow_dispatch'

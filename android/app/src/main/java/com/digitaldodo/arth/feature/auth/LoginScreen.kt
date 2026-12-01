@@ -1,6 +1,8 @@
 package com.digitaldodo.arth.feature.auth
 
 import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -55,7 +57,7 @@ fun LoginScreen(
     val themeMode by ThemePreferenceStore.themeMode.collectAsState()
     val focusManager = LocalFocusManager.current
     val context = LocalContext.current
-    val activity = context as? Activity
+    val activity = remember(context) { context.findActivity() }
     val scrollState = rememberScrollState()
     val isDark = when (themeMode) {
         ThemeMode.DARK -> true
@@ -669,6 +671,15 @@ fun LoginScreen(
             }
         }
     }
+}
+
+private fun Context.findActivity(): Activity? {
+    var current: Context? = this
+    while (current != null) {
+        if (current is Activity) return current
+        current = (current as? ContextWrapper)?.baseContext
+    }
+    return null
 }
 
 @Composable

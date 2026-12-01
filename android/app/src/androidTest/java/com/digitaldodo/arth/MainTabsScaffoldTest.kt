@@ -88,7 +88,11 @@ class MainTabsScaffoldTest {
         assertTrue("App shell must occupy the Compose viewport width", kotlin.math.abs(root.width - appWindow.width) <= oneDpPx)
         assertTrue("App shell must occupy the Compose viewport height", kotlin.math.abs(root.height - appWindow.height) <= oneDpPx)
         assertTrue("Bottom navigation must stay within the root viewport", bottomNavigation.bottom <= root.bottom + oneDpPx)
-        assertTrue("Bottom navigation must sit in the lower portion of the viewport", bottomTopDp > rootTopDp + rootHeightDp * 0.65f)
+        assertTrue(
+            "Bottom navigation must sit in the lower portion of the viewport " +
+                "(navTop=$bottomTopDp dp, rootTop=$rootTopDp dp, rootHeight=$rootHeightDp dp)",
+            bottomTopDp > rootTopDp + rootHeightDp * 0.65f
+        )
         assertTrue("Bottom navigation must not be vertically centered", bottomBottomDp > rootTopDp + rootHeightDp * 0.8f)
         assertTrue("Home content must occupy a substantial area above navigation", dashboardHeightDp > rootHeightDp * 0.35f)
         assertTrue("Home content must end above the bottom navigation", dashboardBottomDp <= bottomTopDp + 1.dp)

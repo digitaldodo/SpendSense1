@@ -113,7 +113,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           working-directory: android
-          script: ./gradlew :app:connectedLocalDebugAndroidTest --no-daemon --stacktrace
+          script: bash ./gradlew :app:connectedLocalDebugAndroidTest --no-daemon --stacktrace
 
       - name: Build signed Android release packages
         working-directory: android

@@ -110,6 +110,6 @@ class MainTabsScaffoldTest {
         compose.onNodeWithTag("tab_categories").performClick()
         compose.onNodeWithText("Expense Categories").assertExists()
         compose.onNodeWithTag("tab_settings").performClick()
-        compose.onNodeWithText("Settings").assertExists()
+        compose.onNodeWithText("Tools, Preferences, Security & Sync").assertExists()
     }
 }

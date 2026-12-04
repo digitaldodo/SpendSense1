@@ -46,6 +46,24 @@ describe('Backend Authentication & JWT Verification', () => {
     jwtAudience: TEST_AUDIENCE,
   };
 
+  test('Public / endpoint returns running status and configured port without token', async () => {
+    const app = await buildApp({ ...appConfig, port: 4001 });
+
+    const res = await app.inject({
+      method: 'GET',
+      url: '/',
+    });
+
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(JSON.parse(res.body), {
+      success: true,
+      message: 'Server is running on port 4001',
+      port: 4001,
+    });
+
+    await app.close();
+  });
+
   test('Public /health endpoint accessible without token', async () => {
     const app = await buildApp(appConfig);
 

@@ -18,8 +18,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -33,20 +31,21 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.digitaldodo.arth.core.designsystem.ArthButton
 import com.digitaldodo.arth.core.designsystem.ArthCard
-import com.digitaldodo.arth.core.designsystem.ArthOutlinedButton
 import com.digitaldodo.arth.core.designsystem.ArthTheme
 import com.digitaldodo.arth.core.designsystem.BrandCopper
 import com.digitaldodo.arth.core.designsystem.BrandEvergreen
+import com.digitaldodo.arth.core.designsystem.DelayedPasswordTextField
+import com.digitaldodo.arth.core.designsystem.GoogleSignInButton
 import com.digitaldodo.arth.core.designsystem.SpendSenseBrandLockup
 import com.digitaldodo.arth.core.designsystem.ThemeMode
 import com.digitaldodo.arth.core.designsystem.ThemePreferenceStore
+import com.digitaldodo.arth.core.designsystem.arthBottomBarInsets
+import com.digitaldodo.arth.core.designsystem.arthTopBarInsets
 
 @Composable
 fun LoginScreen(
@@ -101,13 +100,14 @@ fun LoginScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .arthTopBarInsets()
+                .arthBottomBarInsets()
+                .imePadding()
                 .verticalScroll(scrollState)
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 20.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Top Utility Bar: Service indicator + Obsidian/Warm Paper Theme Switcher
+            // Top Utility Bar: Single clear connectivity indicator + Paper/Obsidian Theme Switcher
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -116,9 +116,11 @@ fun LoginScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 ConnectionBadge(
-                    connectionState = state.connectionState,
+                    state = state,
                     onRetry = { viewModel.checkAuthConnectivity() }
                 )
+
+                Spacer(Modifier.width(8.dp))
 
                 ThemePillToggle(
                     isDark = isDark,
@@ -266,24 +268,33 @@ fun LoginScreen(
                     }
                 }
 
-                // Connectivity diagnostic notice (never masquerades as bad password)
-                if (state.connectionState == ConnectionState.DEGRADED ||
-                    state.connectionState == ConnectionState.UNAVAILABLE
-                ) {
-                    Spacer(Modifier.height(14.dp))
-                    DiagnosticConnectionBanner(
-                        connectionState = state.connectionState,
-                        notice = state.connectionNotice,
-                        onRetry = { viewModel.checkAuthConnectivity() }
-                    )
+                // Prioritized single status feedback slot (avoids competing warning cards)
+                when {
+                    state.errorMessage != null -> {
+                        Spacer(Modifier.height(14.dp))
+                        AuthErrorAlert(
+                            message = state.errorMessage!!,
+                            showBrowserGoogleFallback = state.canOfferBrowserGoogleFallback,
+                            onContinueInBrowser = { viewModel.launchBrowserGoogleSignIn(context) },
+                            onDismiss = { viewModel.clearStatusMessages() }
+                        )
+                    }
+                    state.successMessage != null -> {
+                        Spacer(Modifier.height(14.dp))
+                        AuthSuccessAlert(
+                            message = state.successMessage!!,
+                            onDismiss = { viewModel.clearStatusMessages() }
+                        )
+                    }
+                    !state.isDeviceOnline || (!state.isAuthServiceReady && state.connectionState == ConnectionState.UNAVAILABLE) -> {
+                        Spacer(Modifier.height(14.dp))
+                        DiagnosticConnectionBanner(
+                            isDeviceOnline = state.isDeviceOnline,
+                            notice = state.connectionNotice,
+                            onRetry = { viewModel.checkAuthConnectivity() }
+                        )
+                    }
                 }
-
-                // Error or success feedback alert
-                AuthStatusAlert(
-                    errorMessage = state.errorMessage,
-                    successMessage = state.successMessage,
-                    onDismiss = { viewModel.clearStatusMessages() }
-                )
 
                 Spacer(Modifier.height(16.dp))
 
@@ -311,45 +322,16 @@ fun LoginScreen(
 
                         Spacer(Modifier.height(12.dp))
 
-                        OutlinedTextField(
+                        DelayedPasswordTextField(
                             value = state.password,
                             onValueChange = { viewModel.onPasswordChanged(it) },
-                            label = { Text("Password") },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            enabled = !isBusy,
-                            shape = RoundedCornerShape(6.dp),
+                            label = "Password",
+                            isPasswordVisible = state.isPasswordVisible,
+                            onTogglePasswordVisibility = { viewModel.togglePasswordVisibility() },
                             colors = fieldColors,
-                            visualTransformation = if (state.isPasswordVisible) {
-                                VisualTransformation.None
-                            } else {
-                                PasswordVisualTransformation()
-                            },
-                            trailingIcon = {
-                                IconButton(
-                                    onClick = { viewModel.togglePasswordVisibility() },
-                                    enabled = !isBusy
-                                ) {
-                                    Icon(
-                                        imageVector = if (state.isPasswordVisible) {
-                                            Icons.Default.VisibilityOff
-                                        } else {
-                                            Icons.Default.Visibility
-                                        },
-                                        contentDescription = if (state.isPasswordVisible) {
-                                            "Hide password"
-                                        } else {
-                                            "Show password"
-                                        },
-                                        tint = ArthTheme.colors.textMuted
-                                    )
-                                }
-                            },
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Password,
-                                autoCorrectEnabled = false,
-                                imeAction = ImeAction.Done
-                            ),
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !isBusy,
+                            imeAction = ImeAction.Done,
                             keyboardActions = KeyboardActions(
                                 onDone = {
                                     focusManager.clearFocus()
@@ -361,7 +343,7 @@ fun LoginScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 8.dp),
+                                .padding(top = 6.dp),
                             horizontalArrangement = Arrangement.End
                         ) {
                             Text(
@@ -372,11 +354,11 @@ fun LoginScreen(
                                     .clickable(enabled = !isBusy) {
                                         viewModel.setAuthMode(AuthMode.FORGOT_PASSWORD)
                                     }
-                                    .padding(vertical = 4.dp, horizontal = 2.dp)
+                                    .padding(vertical = 8.dp, horizontal = 4.dp)
                             )
                         }
 
-                        Spacer(Modifier.height(16.dp))
+                        Spacer(Modifier.height(14.dp))
 
                         ArthButton(
                             text = "Sign In",
@@ -391,7 +373,7 @@ fun LoginScreen(
                             contentColor = MaterialTheme.colorScheme.onPrimary
                         )
 
-                        Spacer(Modifier.height(16.dp))
+                        Spacer(Modifier.height(14.dp))
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -412,9 +394,9 @@ fun LoginScreen(
                             )
                         }
 
-                        Spacer(Modifier.height(16.dp))
+                        Spacer(Modifier.height(14.dp))
 
-                        ArthOutlinedButton(
+                        GoogleSignInButton(
                             text = if (state.isGoogleLoading) "Connecting Google..." else "Continue with Google",
                             onClick = {
                                 focusManager.clearFocus()
@@ -425,9 +407,8 @@ fun LoginScreen(
                                 }
                             },
                             enabled = !isBusy,
-                            modifier = Modifier.fillMaxWidth(),
-                            borderColor = ArthTheme.colors.border,
-                            contentColor = MaterialTheme.colorScheme.onSurface
+                            isLoading = state.isGoogleLoading,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
 
@@ -479,46 +460,17 @@ fun LoginScreen(
 
                         Spacer(Modifier.height(12.dp))
 
-                        OutlinedTextField(
+                        DelayedPasswordTextField(
                             value = state.password,
                             onValueChange = { viewModel.onPasswordChanged(it) },
-                            label = { Text("Password") },
+                            label = "Password",
                             supportingText = { Text("Minimum 8 characters") },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            enabled = !isBusy,
-                            shape = RoundedCornerShape(6.dp),
+                            isPasswordVisible = state.isPasswordVisible,
+                            onTogglePasswordVisibility = { viewModel.togglePasswordVisibility() },
                             colors = fieldColors,
-                            visualTransformation = if (state.isPasswordVisible) {
-                                VisualTransformation.None
-                            } else {
-                                PasswordVisualTransformation()
-                            },
-                            trailingIcon = {
-                                IconButton(
-                                    onClick = { viewModel.togglePasswordVisibility() },
-                                    enabled = !isBusy
-                                ) {
-                                    Icon(
-                                        imageVector = if (state.isPasswordVisible) {
-                                            Icons.Default.VisibilityOff
-                                        } else {
-                                            Icons.Default.Visibility
-                                        },
-                                        contentDescription = if (state.isPasswordVisible) {
-                                            "Hide password"
-                                        } else {
-                                            "Show password"
-                                        },
-                                        tint = ArthTheme.colors.textMuted
-                                    )
-                                }
-                            },
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Password,
-                                autoCorrectEnabled = false,
-                                imeAction = ImeAction.Next
-                            ),
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !isBusy,
+                            imeAction = ImeAction.Next,
                             keyboardActions = KeyboardActions(
                                 onNext = { focusManager.moveFocus(FocusDirection.Down) }
                             )
@@ -526,45 +478,17 @@ fun LoginScreen(
 
                         Spacer(Modifier.height(12.dp))
 
-                        OutlinedTextField(
+                        DelayedPasswordTextField(
                             value = state.confirmPassword,
                             onValueChange = { viewModel.onConfirmPasswordChanged(it) },
-                            label = { Text("Confirm Password") },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            enabled = !isBusy,
-                            shape = RoundedCornerShape(6.dp),
+                            label = "Confirm Password",
+                            isPasswordVisible = state.isConfirmPasswordVisible,
+                            onTogglePasswordVisibility = { viewModel.toggleConfirmPasswordVisibility() },
+                            toggleContentDescription = if (state.isConfirmPasswordVisible) "Hide confirm password" else "Show confirm password",
                             colors = fieldColors,
-                            visualTransformation = if (state.isConfirmPasswordVisible) {
-                                VisualTransformation.None
-                            } else {
-                                PasswordVisualTransformation()
-                            },
-                            trailingIcon = {
-                                IconButton(
-                                    onClick = { viewModel.toggleConfirmPasswordVisibility() },
-                                    enabled = !isBusy
-                                ) {
-                                    Icon(
-                                        imageVector = if (state.isConfirmPasswordVisible) {
-                                            Icons.Default.VisibilityOff
-                                        } else {
-                                            Icons.Default.Visibility
-                                        },
-                                        contentDescription = if (state.isConfirmPasswordVisible) {
-                                            "Hide confirm password"
-                                        } else {
-                                            "Show confirm password"
-                                        },
-                                        tint = ArthTheme.colors.textMuted
-                                    )
-                                }
-                            },
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Password,
-                                autoCorrectEnabled = false,
-                                imeAction = ImeAction.Done
-                            ),
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !isBusy,
+                            imeAction = ImeAction.Done,
                             keyboardActions = KeyboardActions(
                                 onDone = {
                                     focusManager.clearFocus()
@@ -783,14 +707,16 @@ private fun ThemePillOption(
 
 @Composable
 private fun ConnectionBadge(
-    connectionState: ConnectionState,
+    state: AuthUiState,
     onRetry: () -> Unit
 ) {
-    val (dotColor, label) = when (connectionState) {
-        ConnectionState.READY -> ArthTheme.colors.emerald to "Sync ready"
-        ConnectionState.DEGRADED -> BrandCopper to "Offline or limited"
-        ConnectionState.UNAVAILABLE -> ArthTheme.colors.crimson to "Service unreachable"
-        ConnectionState.CHECKING -> ArthTheme.colors.textMuted to "Checking sync..."
+    val (dotColor, label) = when {
+        !state.isDeviceOnline -> ArthTheme.colors.textMuted to "Offline · Local mode"
+        state.connectionState == ConnectionState.CHECKING -> ArthTheme.colors.textMuted to "Checking status..."
+        !state.isAuthServiceReady || state.connectionState == ConnectionState.UNAVAILABLE ->
+            ArthTheme.colors.crimson to "Sign-in unavailable"
+        !state.isLedgerSyncReady -> ArthTheme.colors.emerald to "Sign-in ready · Sync waking"
+        else -> ArthTheme.colors.emerald to "Sign-in & sync ready"
     }
 
     Row(
@@ -799,7 +725,7 @@ private fun ConnectionBadge(
             .background(ArthTheme.colors.surfaceSubtle)
             .border(1.dp, ArthTheme.colors.border, RoundedCornerShape(4.dp))
             .clickable { onRetry() }
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .padding(horizontal = 8.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -812,21 +738,22 @@ private fun ConnectionBadge(
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = ArthTheme.colors.textSecondary
+            color = ArthTheme.colors.textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
 
 @Composable
 private fun DiagnosticConnectionBanner(
-    connectionState: ConnectionState,
+    isDeviceOnline: Boolean,
     notice: String?,
     onRetry: () -> Unit
 ) {
-    val isDegraded = connectionState == ConnectionState.DEGRADED
-    val containerColor = if (isDegraded) ArthTheme.colors.amberContainer else ArthTheme.colors.surfaceSubtle
-    val borderColor = if (isDegraded) BrandCopper.copy(alpha = 0.45f) else ArthTheme.colors.border
-    val textColor = if (isDegraded) ArthTheme.colors.amber else ArthTheme.colors.textSecondary
+    val containerColor = if (!isDeviceOnline) ArthTheme.colors.surfaceSubtle else ArthTheme.colors.amberContainer
+    val borderColor = if (!isDeviceOnline) ArthTheme.colors.border else BrandCopper.copy(alpha = 0.45f)
+    val textColor = if (!isDeviceOnline) ArthTheme.colors.textSecondary else ArthTheme.colors.amber
 
     Row(
         modifier = Modifier
@@ -839,8 +766,8 @@ private fun DiagnosticConnectionBanner(
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(
-            text = notice ?: if (isDegraded) {
-                "Limited connectivity detected. Check your network or Continue Offline."
+            text = notice ?: if (!isDeviceOnline) {
+                "No internet connection. Reconnect to sign in, or Continue Offline."
             } else {
                 "Sign-in service is temporarily unavailable."
             },
@@ -850,7 +777,7 @@ private fun DiagnosticConnectionBanner(
         )
         IconButton(
             onClick = onRetry,
-            modifier = Modifier.size(28.dp)
+            modifier = Modifier.size(32.dp)
         ) {
             Icon(
                 imageVector = Icons.Default.Refresh,
@@ -863,78 +790,98 @@ private fun DiagnosticConnectionBanner(
 }
 
 @Composable
-private fun AuthStatusAlert(
-    errorMessage: String?,
-    successMessage: String?,
+private fun AuthErrorAlert(
+    message: String,
+    showBrowserGoogleFallback: Boolean,
+    onContinueInBrowser: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    if (errorMessage != null) {
-        Spacer(Modifier.height(14.dp))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(6.dp))
-                .background(ArthTheme.colors.crimsonContainer)
-                .border(1.dp, ArthTheme.colors.crimson.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
-                .padding(12.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(6.dp))
+            .background(ArthTheme.colors.crimsonContainer)
+            .border(1.dp, ArthTheme.colors.expenseBorder, RoundedCornerShape(6.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Warning,
-                    contentDescription = "Error",
-                    tint = ArthTheme.colors.crimson,
-                    modifier = Modifier
-                        .size(18.dp)
-                        .padding(top = 1.dp)
-                )
-                Text(
-                    text = errorMessage,
-                    color = ArthTheme.colors.crimson,
-                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    text = "Dismiss",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = ArthTheme.colors.textSecondary,
-                    modifier = Modifier
-                        .clickable { onDismiss() }
-                        .padding(horizontal = 4.dp, vertical = 2.dp)
-                )
-            }
+            Icon(
+                imageVector = Icons.Default.Warning,
+                contentDescription = "Error",
+                tint = ArthTheme.colors.crimson,
+                modifier = Modifier
+                    .size(16.dp)
+                    .padding(top = 2.dp)
+            )
+            Text(
+                text = message,
+                color = ArthTheme.colors.crimson,
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = "Dismiss",
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = ArthTheme.colors.textSecondary,
+                modifier = Modifier
+                    .clickable { onDismiss() }
+                    .padding(horizontal = 4.dp, vertical = 2.dp)
+            )
+        }
+
+        if (showBrowserGoogleFallback) {
+            Text(
+                text = "Continue Google Sign-In in browser →",
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .clickable { onContinueInBrowser() }
+                    .padding(start = 24.dp, top = 2.dp, bottom = 2.dp)
+            )
         }
     }
+}
 
-    if (successMessage != null) {
-        Spacer(Modifier.height(14.dp))
-        Box(
+@Composable
+private fun AuthSuccessAlert(
+    message: String,
+    onDismiss: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(6.dp))
+            .background(ArthTheme.colors.emeraldContainer)
+            .border(1.dp, ArthTheme.colors.incomeBorder, RoundedCornerShape(6.dp))
+            .padding(12.dp),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Default.CheckCircle,
+            contentDescription = "Success",
+            tint = ArthTheme.colors.emerald,
             modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(6.dp))
-                .background(ArthTheme.colors.emeraldContainer)
-                .border(1.dp, ArthTheme.colors.emerald.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
-                .padding(12.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.CheckCircle,
-                    contentDescription = "Success",
-                    tint = ArthTheme.colors.emerald,
-                    modifier = Modifier.size(18.dp)
-                )
-                Text(
-                    text = successMessage,
-                    color = ArthTheme.colors.emerald,
-                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
+                .size(16.dp)
+                .padding(top = 2.dp)
+        )
+        Text(
+            text = message,
+            color = ArthTheme.colors.emerald,
+            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = "Dismiss",
+            style = MaterialTheme.typography.labelSmall,
+            color = ArthTheme.colors.textSecondary,
+            modifier = Modifier
+                .clickable { onDismiss() }
+                .padding(horizontal = 4.dp, vertical = 2.dp)
+        )
     }
 }

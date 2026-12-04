@@ -16,13 +16,18 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# Environment files
-.env*.local
+# Environment files & local secret bundles
 .env
-.env.development
-.env.production
-.env.test
+.env.*
+.env*.local
+.env.team.local
+**/.env
+**/.env.*
+**/.env*.local
 !.env.example
+!**/.env.example
+*.secret-bundle*
+env.txt
 
 # Supabase temporary files
 supabase/.temp

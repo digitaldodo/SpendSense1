@@ -1,11 +1,9 @@
 package com.digitaldodo.arth.feature.reports
 
 import android.content.Intent
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
@@ -19,6 +17,8 @@ import androidx.core.content.FileProvider
 import com.digitaldodo.arth.core.database.ArthDatabase
 import com.digitaldodo.arth.core.designsystem.ArthButton
 import com.digitaldodo.arth.core.designsystem.ArthCard
+import com.digitaldodo.arth.core.designsystem.ArthFigureMediumStyle
+import com.digitaldodo.arth.core.designsystem.ArthSubScreenTopBar
 import com.digitaldodo.arth.core.designsystem.ArthTheme
 import com.digitaldodo.arth.core.model.Money
 import com.digitaldodo.arth.core.model.Transaction
@@ -60,24 +60,14 @@ fun ReportsScreen(
     }
 
     Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.background)
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.Default.ArrowBack, contentDescription = "Back")
-                }
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = "Reports",
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-            }
+            ArthSubScreenTopBar(
+                title = "Reports",
+                subtitle = "Printable PDF financial statements",
+                onBack = onBack
+            )
         }
     ) { padding ->
         LazyColumn(
@@ -85,8 +75,8 @@ fun ReportsScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp)
         ) {
             item {
                 ArthCard {
@@ -100,15 +90,15 @@ fun ReportsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text("Total Income", style = MaterialTheme.typography.labelMedium, color = ArthTheme.colors.textSecondary)
                             Spacer(Modifier.height(2.dp))
-                            Text(Money.formatPaise(totalIncome), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = ArthTheme.colors.emerald)
+                            Text(Money.formatPaise(totalIncome), style = ArthFigureMediumStyle.copy(fontWeight = FontWeight.Bold), color = ArthTheme.colors.emerald)
                         }
-                        Column(horizontalAlignment = Alignment.End) {
+                        Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
                             Text("Total Expense", style = MaterialTheme.typography.labelMedium, color = ArthTheme.colors.textSecondary)
                             Spacer(Modifier.height(2.dp))
-                            Text(Money.formatPaise(totalExpense), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = ArthTheme.colors.crimson)
+                            Text(Money.formatPaise(totalExpense), style = ArthFigureMediumStyle.copy(fontWeight = FontWeight.Bold), color = ArthTheme.colors.crimson)
                         }
                     }
                     Spacer(Modifier.height(12.dp))
@@ -117,12 +107,13 @@ fun ReportsScreen(
                     val net = totalIncome - totalExpense
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text("Net Cash Flow", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold))
                         Text(
                             text = Money.formatPaise(net, showSign = true),
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            style = ArthFigureMediumStyle.copy(fontWeight = FontWeight.Bold),
                             color = if (net >= 0) ArthTheme.colors.emerald else ArthTheme.colors.crimson
                         )
                     }

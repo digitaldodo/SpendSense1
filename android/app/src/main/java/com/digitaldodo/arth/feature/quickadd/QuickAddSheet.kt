@@ -68,12 +68,13 @@ fun QuickAddSheet(
         shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .fillMaxHeight(0.85f)
-            .imePadding()
+            .fillMaxHeight(0.88f)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .navigationBarsPadding()
+                .imePadding()
                 .padding(horizontal = 20.dp)
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = 24.dp)

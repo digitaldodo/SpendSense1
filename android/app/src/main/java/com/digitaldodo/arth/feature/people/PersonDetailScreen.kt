@@ -1,17 +1,16 @@
 package com.digitaldodo.arth.feature.people
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.digitaldodo.arth.core.designsystem.*
 import com.digitaldodo.arth.core.model.Money
 import com.digitaldodo.arth.core.model.PaymentMode
@@ -36,39 +35,29 @@ fun PersonDetailScreen(
     val currentPerson = state.selectedPerson ?: person
 
     Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets.navigationBars.union(WindowInsets.ime),
         topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.background)
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.Default.ArrowBack, contentDescription = "Back")
-                }
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = currentPerson.name,
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-            }
+            ArthSubScreenTopBar(
+                title = currentPerson.name,
+                onBack = onBack
+            )
         }
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = 16.dp)
+                .padding(top = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Balance Card
             ArthCard {
                 Text(
-                    text = "Current Balance",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = ArthTheme.colors.textSecondary
+                    text = "CURRENT BALANCE",
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = ArthTheme.colors.textMuted
                 )
                 Spacer(Modifier.height(4.dp))
                 val (balText, balColor) = when {
@@ -78,11 +67,13 @@ fun PersonDetailScreen(
                 }
                 Text(
                     text = balText,
-                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                    color = balColor
+                    style = ArthFigureHeroStyle.copy(fontSize = 22.sp, lineHeight = 28.sp),
+                    color = balColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
 
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(14.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -125,8 +116,9 @@ fun PersonDetailScreen(
             } else {
                 val sdf = SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault())
                 LazyColumn(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
                     items(state.selectedPersonTransactions, key = { it.id }) { item ->
                         ArthCard {
@@ -135,7 +127,7 @@ fun PersonDetailScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = when (item.type) {
                                             PersonTransactionType.LENT -> "Money Given"
@@ -148,7 +140,7 @@ fun PersonDetailScreen(
                                     Spacer(Modifier.height(2.dp))
                                     Text(
                                         text = sdf.format(Date(item.transactionDate)),
-                                        style = MaterialTheme.typography.labelSmall,
+                                        style = ArthTimestampStyle,
                                         color = ArthTheme.colors.textMuted
                                     )
                                     if (!item.notes.isNullOrBlank()) {
@@ -156,19 +148,25 @@ fun PersonDetailScreen(
                                         Text(
                                             text = item.notes ?: "",
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = ArthTheme.colors.textSecondary
+                                            color = ArthTheme.colors.textSecondary,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     }
                                 }
 
+                                Spacer(Modifier.width(12.dp))
+
                                 Text(
                                     text = Money.formatPaise(item.amountPaise),
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                    style = ArthFigureMediumStyle.copy(fontWeight = FontWeight.Bold),
                                     color = when (item.type) {
                                         PersonTransactionType.LENT -> ArthTheme.colors.emerald
                                         PersonTransactionType.BORROWED -> ArthTheme.colors.crimson
                                         PersonTransactionType.SETTLEMENT -> ArthTheme.colors.blue
-                                    }
+                                    },
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
                         }

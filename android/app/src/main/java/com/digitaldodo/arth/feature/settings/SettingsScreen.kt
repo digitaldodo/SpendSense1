@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.digitaldodo.arth.core.database.ArthDatabase
@@ -23,6 +24,7 @@ import com.digitaldodo.arth.core.designsystem.SelectablePill
 import com.digitaldodo.arth.core.designsystem.SpendSenseMark
 import com.digitaldodo.arth.core.designsystem.ThemeMode
 import com.digitaldodo.arth.core.designsystem.ThemePreferenceStore
+import com.digitaldodo.arth.core.designsystem.arthTopBarInsets
 import com.digitaldodo.arth.core.security.SecureStorage
 import com.digitaldodo.arth.core.sync.AccountSyncService
 import com.digitaldodo.arth.core.sync.SyncState
@@ -48,24 +50,39 @@ fun SettingsScreen(
     val syncService = remember { AccountSyncService.getInstance(context) }
     val syncState by syncService.syncState.collectAsState()
 
+    val isSignedIn = secureStorage.isLoggedIn()
+
     Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.background)
-                    .padding(horizontal = 20.dp, vertical = 12.dp)
+                    .arthTopBarInsets()
             ) {
-                Text(
-                    text = "More & Settings",
-                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Text(
-                    text = "Preferences, Security & Data Sync",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ArthTheme.colors.textMuted
-                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                ) {
+                    Text(
+                        text = "Settings",
+                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "Tools, Preferences, Security & Sync",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ArthTheme.colors.textMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                HorizontalDivider(color = ArthTheme.colors.border, thickness = 1.dp)
             }
         }
     ) { padding ->
@@ -75,7 +92,7 @@ fun SettingsScreen(
                 .padding(padding)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
-            contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp)
+            contentPadding = PaddingValues(top = 12.dp, bottom = 32.dp)
         ) {
             // User Session Card
             item {
@@ -88,17 +105,25 @@ fun SettingsScreen(
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = secureStorage.getUserEmail() ?: "SpendSense Account",
+                                text = if (isSignedIn) {
+                                    secureStorage.getUserEmail() ?: "SpendSense Account"
+                                } else {
+                                    "Local Offline Mode"
+                                },
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Spacer(Modifier.height(2.dp))
                             val lastSync = secureStorage.getLastSyncTimestamp()
-                            val syncText = if (lastSync > 0L) {
-                                val sdf = SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault())
-                                "Synced ${sdf.format(Date(lastSync))}"
-                            } else {
-                                "Connected to SpendSense Cloud"
+                            val syncText = when {
+                                !isSignedIn -> "Unauthenticated — sign in to sync your ledger"
+                                lastSync > 0L -> {
+                                    val sdf = SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault())
+                                    "Synced ${sdf.format(Date(lastSync))}"
+                                }
+                                else -> "Signed in · Sync ready"
                             }
                             Text(
                                 text = syncText,
@@ -203,8 +228,8 @@ fun SettingsScreen(
                         ) {
                             ThemeMode.entries.forEach { mode ->
                                 val shortLabel = when (mode) {
-                                    ThemeMode.SYSTEM -> "Auto"
-                                    ThemeMode.LIGHT -> "Warm Paper"
+                                    ThemeMode.SYSTEM -> "System"
+                                    ThemeMode.LIGHT -> "Paper"
                                     ThemeMode.DARK -> "Obsidian"
                                 }
                                 SelectablePill(
@@ -239,45 +264,45 @@ fun SettingsScreen(
 
             item {
                 ArthCard {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Account Synchronization",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                            )
-                            Spacer(Modifier.height(2.dp))
-                            val isSyncing = syncState is SyncState.Syncing
-                            val subtitleText = when {
-                                isSyncing -> "Syncing transactions, balances & categories…"
-                                pendingOutboxCount > 0 -> "$pendingOutboxCount local mutations pending upload"
-                                else -> "All local transactions synchronized"
-                            }
-                            Text(
-                                text = subtitleText,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (isSyncing) MaterialTheme.colorScheme.primary else ArthTheme.colors.textSecondary
-                            )
-                        }
-
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         val isSyncing = syncState is SyncState.Syncing
+                        val subtitleText = when {
+                            !isSignedIn -> "Sign in to sync transactions, balances & categories"
+                            isSyncing -> "Syncing transactions, balances & categories…"
+                            pendingOutboxCount > 0 -> "$pendingOutboxCount local mutations pending upload"
+                            else -> "All local transactions synchronized"
+                        }
+                        Text(
+                            text = "Account Synchronization",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+                        )
+                        Text(
+                            text = subtitleText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (isSyncing) MaterialTheme.colorScheme.primary else ArthTheme.colors.textSecondary
+                        )
                         ArthButton(
-                            text = if (isSyncing) "Syncing…" else "Sync Now",
+                            text = when {
+                                !isSignedIn -> "Sign In to Sync"
+                                isSyncing -> "Syncing…"
+                                else -> "Sync Now"
+                            },
                             enabled = !isSyncing,
                             onClick = {
-                                coroutineScope.launch {
-                                    syncService.syncAll()
+                                if (!isSignedIn) {
+                                    onSignOut()
+                                } else {
+                                    coroutineScope.launch {
+                                        syncService.syncAll()
+                                    }
                                 }
-                            }
+                            },
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
             }
 
-            // Sign out button matching PWA style
             item {
                 ArthCard {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -301,9 +326,9 @@ fun SettingsScreen(
             }
 
             item {
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(4.dp))
                 ArthOutlinedButton(
-                    text = "Sign Out of SpendSense",
+                    text = if (isSignedIn) "Sign Out of SpendSense" else "Sign In to SpendSense",
                     borderColor = ArthTheme.colors.border,
                     onClick = {
                         secureStorage.clearSession()

@@ -32,31 +32,14 @@ fun SmsReviewScreen(
     var candidateToEdit by remember { mutableStateOf<SmsSuggestion?>(null) }
 
     Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets.ime,
         topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.background)
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                }
-                Spacer(Modifier.width(8.dp))
-                Column {
-                    Text(
-                        text = "SMS Suggestions (${state.pendingSuggestions.size})",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Text(
-                        text = "Review, categorize and confirm transactions",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = ArthTheme.colors.textMuted
-                    )
-                }
-            }
+            ArthSubScreenTopBar(
+                title = "SMS Suggestions (${state.pendingSuggestions.size})",
+                subtitle = "Review, categorize and confirm transactions",
+                onBack = onBack
+            )
         }
     ) { padding ->
         if (state.pendingSuggestions.isEmpty()) {
@@ -367,21 +350,18 @@ fun SmsSuggestionCard(
         ) {
             ArthOutlinedButton(
                 text = "Dismiss",
-                icon = Icons.Default.Close,
                 onClick = onDismiss,
                 modifier = Modifier.weight(1f)
             )
 
             ArthOutlinedButton(
                 text = "Edit",
-                icon = Icons.Default.Edit,
                 onClick = onEdit,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(0.8f)
             )
 
             ArthButton(
-                text = if (suggestion.sender == "User-shared message") "Set date to confirm" else "Confirm",
-                icon = if (suggestion.sender == "User-shared message") Icons.Default.Edit else Icons.Default.Check,
+                text = if (suggestion.sender == "User-shared message") "Set Date" else "Confirm",
                 onClick = {
                     if (suggestion.sender == "User-shared message") {
                         onEdit()
@@ -391,7 +371,7 @@ fun SmsSuggestionCard(
                         onConfirm(cat.id, cat.name, necessityToSave)
                     }
                 },
-                modifier = Modifier.weight(1.2f)
+                modifier = Modifier.weight(1.1f)
             )
         }
     }
@@ -452,6 +432,8 @@ fun EditSmsCandidateSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
                 .padding(horizontal = 20.dp, vertical = 12.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)

@@ -109,6 +109,46 @@ object AuthErrorDiagnostics {
         }
     }
 
+    fun diagnoseGoogleSignIn(throwable: Throwable?): String {
+        if (throwable == null) return "Google Sign-In could not be completed. Please try again."
+
+        return when (throwable) {
+            is HttpException -> {
+                val httpCode = throwable.code()
+                val parsed = parseErrorBody(throwable)
+                val serverCode = parsed.code?.uppercase().orEmpty()
+                val serverMsg = parsed.message.orEmpty()
+                val lower = serverMsg.lowercase()
+
+                when {
+                    serverCode == "CONFIGURATION_ERROR" ||
+                        serverCode == "SERVICE_UNAVAILABLE" -> {
+                        serverMsg.ifBlank {
+                            "SpendSense authentication service is temporarily unavailable. Please try again shortly."
+                        }
+                    }
+                    serverCode == "INVALID_GOOGLE_TOKEN" ||
+                        lower.contains("audience") ||
+                        lower.contains("id_token") ||
+                        lower.contains("id token") ||
+                        lower.contains("nonce") ||
+                        lower.contains("expired") -> {
+                        "Google credential verification was rejected by SpendSense. Check the OAuth client configuration or continue in your browser."
+                    }
+                    httpCode == 400 || httpCode == 401 || httpCode == 403 -> {
+                        if (serverMsg.isNotBlank() && !lower.contains("sql") && !lower.contains("postgres")) {
+                            serverMsg
+                        } else {
+                            "Google sign-in was rejected by the authentication server (HTTP $httpCode). You can try continuing in your browser."
+                        }
+                    }
+                    else -> diagnose(throwable)
+                }
+            }
+            else -> diagnose(throwable)
+        }
+    }
+
     fun isConnectivityOrServerFailure(throwable: Throwable?): Boolean {
         return when (throwable) {
             is SocketTimeoutException, is UnknownHostException, is ConnectException, is IOException -> true

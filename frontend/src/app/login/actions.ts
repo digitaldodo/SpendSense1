@@ -892,6 +892,11 @@ export async function signInWithGoogleAction(clientOrigin?: string): Promise<{
       provider: 'google',
       options: {
         redirectTo: callbackUrl,
+        // Force Google's official account chooser on desktop web & PWA so Chrome
+        // never silently picks an existing browser profile without user consent.
+        queryParams: {
+          prompt: 'select_account',
+        },
       },
     });
 
@@ -1139,9 +1144,12 @@ export async function deleteAccountAction(
     }
 
     // Determine if account is an email/password account requiring password verification
+    const passwordStatus = getPasswordStatus(user.user_metadata);
     const isEmailUser =
-      user.app_metadata?.provider === 'email' ||
-      user.identities?.some((id) => id.provider === 'email');
+      passwordStatus === 'configured' ||
+      (passwordStatus !== 'not_configured' &&
+        (user.app_metadata?.provider === 'email' ||
+          user.identities?.some((id) => id.provider === 'email')));
 
     if (isEmailUser) {
       if (!password) {
@@ -1161,6 +1169,13 @@ export async function deleteAccountAction(
           error: 'Incorrect password. Account deletion aborted.',
         };
       }
+    } else {
+      // Non-password accounts (e.g. Google-only) MUST verify ownership via the
+      // Google Reauthentication or Verified-Email OTP challenge flow (/api/account/deletion/*),
+      // never through an unverified fallback.
+      return {
+        error: 'Identity verification via Google or verified-email OTP is required before deleting your account.',
+      };
     }
 
     // 1. Atomically delete all user financial records and profile data in reverse-dependency order

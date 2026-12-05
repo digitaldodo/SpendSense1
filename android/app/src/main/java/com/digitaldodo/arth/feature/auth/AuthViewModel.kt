@@ -4,7 +4,10 @@ import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.digitaldodo.arth.BuildConfig
@@ -50,6 +53,10 @@ data class AuthUiState(
     val isGoogleLoading: Boolean = false,
     val errorMessage: String? = null,
     val successMessage: String? = null,
+    val canOfferBrowserGoogleFallback: Boolean = false,
+    val isDeviceOnline: Boolean = true,
+    val isAuthServiceReady: Boolean = true,
+    val isLedgerSyncReady: Boolean = true,
     val connectionState: ConnectionState = ConnectionState.CHECKING,
     val connectionNotice: String? = null,
     val isAuthenticated: Boolean = false,
@@ -85,9 +92,38 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private fun hasActiveInternetConnection(): Boolean {
+        val cm = getApplication<Application>().getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: return true
+        val network = cm.activeNetwork ?: return false
+        val capabilities = cm.getNetworkCapabilities(network) ?: return false
+        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
+
     fun checkAuthConnectivity() {
         viewModelScope.launch {
-            _uiState.update { it.copy(connectionState = ConnectionState.CHECKING, connectionNotice = null) }
+            val deviceOnline = hasActiveInternetConnection()
+            if (!deviceOnline) {
+                _uiState.update {
+                    it.copy(
+                        isDeviceOnline = false,
+                        isAuthServiceReady = false,
+                        isLedgerSyncReady = false,
+                        connectionState = ConnectionState.UNAVAILABLE,
+                        connectionNotice = "No internet connection. Reconnect to sign in, or Continue Offline."
+                    )
+                }
+                return@launch
+            }
+
+            _uiState.update {
+                it.copy(
+                    isDeviceOnline = true,
+                    connectionState = ConnectionState.CHECKING,
+                    connectionNotice = null
+                )
+            }
+
             val result = withContext(Dispatchers.IO) {
                 try {
                     val webBase = NetworkClient.getWebBaseUrl(BuildConfig.WEB_URL)
@@ -101,23 +137,46 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                         val bodyText = (if (conn.responseCode < 400) conn.inputStream else conn.errorStream)
                             ?.bufferedReader()?.use { it.readText() }.orEmpty()
                         val json = if (bodyText.startsWith("{")) JSONObject(bodyText) else JSONObject()
+                        val checks = json.optJSONObject("checks")
                         val ok = json.optBoolean("ok", conn.responseCode in 200..299)
                         val category = json.optString("category", "healthy")
+                        val supabaseReady = checks?.optBoolean("supabaseReachable", ok) ?: ok
+                        val syncReady = checks?.optBoolean("backendReachable", category == "healthy") ?: (category == "healthy")
                         val message = json.optString("message", "").takeIf { it.isNotBlank() }
-                        when {
-                            ok && category == "healthy" -> Pair(ConnectionState.READY, null)
-                            ok -> Pair(ConnectionState.DEGRADED, message)
-                            else -> Pair(ConnectionState.UNAVAILABLE, message ?: "Authentication service is temporarily unavailable.")
+
+                        val state = when {
+                            ok && syncReady -> ConnectionState.READY
+                            ok -> ConnectionState.DEGRADED
+                            else -> ConnectionState.UNAVAILABLE
                         }
+                        val notice = when (state) {
+                            ConnectionState.READY -> null
+                            ConnectionState.DEGRADED -> null // Sign-in is ready; ledger sync wakes automatically after sign-in.
+                            ConnectionState.UNAVAILABLE -> message ?: "Sign-in service is temporarily unavailable."
+                            ConnectionState.CHECKING -> null
+                        }
+                        Triple(state, Pair(supabaseReady, syncReady), notice)
                     } finally {
                         conn.disconnect()
                     }
                 } catch (_: Exception) {
-                    Pair(ConnectionState.UNAVAILABLE, "Check your internet connection to sign in or sync records.")
+                    val onlineNow = hasActiveInternetConnection()
+                    val msg = if (onlineNow) {
+                        "Unable to reach SpendSense sign-in servers. Please try again."
+                    } else {
+                        "No internet connection. Reconnect to sign in, or Continue Offline."
+                    }
+                    Triple(ConnectionState.UNAVAILABLE, Pair(false, false), msg)
                 }
             }
             _uiState.update {
-                it.copy(connectionState = result.first, connectionNotice = result.second)
+                it.copy(
+                    isDeviceOnline = hasActiveInternetConnection(),
+                    isAuthServiceReady = result.second.first,
+                    isLedgerSyncReady = result.second.second,
+                    connectionState = result.first,
+                    connectionNotice = result.third
+                )
             }
         }
     }
@@ -163,7 +222,13 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun clearStatusMessages() {
-        _uiState.update { it.copy(errorMessage = null, successMessage = null) }
+        _uiState.update {
+            it.copy(
+                errorMessage = null,
+                successMessage = null,
+                canOfferBrowserGoogleFallback = false
+            )
+        }
     }
 
     fun setAuthMode(mode: AuthMode) {
@@ -187,7 +252,8 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 email = nextEmail,
                 identifier = nextIdentifier,
                 errorMessage = null,
-                successMessage = null
+                successMessage = null,
+                canOfferBrowserGoogleFallback = false
             )
         }
     }
@@ -373,29 +439,83 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Native Google Sign-In strictly inside the app via AndroidX Credential Manager.
+     * Native Google Sign-In inside the app via AndroidX Credential Manager,
+     * with structured error classification and browser PKCE recovery fallback.
      */
     fun signInWithNativeGoogle(activity: Activity, onSuccess: () -> Unit) {
         if (_uiState.value.isLoading || _uiState.value.isGoogleLoading) return
+        if (!hasActiveInternetConnection()) {
+            _uiState.update {
+                it.copy(
+                    isDeviceOnline = false,
+                    connectionState = ConnectionState.UNAVAILABLE,
+                    canOfferBrowserGoogleFallback = false,
+                    errorMessage = "You appear to be offline. Reconnect to the internet to continue with Google, or Continue Offline."
+                )
+            }
+            return
+        }
+
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
                     isGoogleLoading = true,
                     errorMessage = null,
-                    successMessage = null
+                    successMessage = null,
+                    canOfferBrowserGoogleFallback = false
                 )
             }
             val googleAuthManager = GoogleAuthManager(activity)
             when (val result = googleAuthManager.signIn(activity)) {
                 is GoogleAuthResult.Cancelled -> {
                     _uiState.update {
-                        it.copy(isGoogleLoading = false)
+                        it.copy(
+                            isGoogleLoading = false,
+                            canOfferBrowserGoogleFallback = false
+                        )
+                    }
+                }
+                is GoogleAuthResult.NoCredential -> {
+                    _uiState.update {
+                        it.copy(
+                            isGoogleLoading = false,
+                            canOfferBrowserGoogleFallback = result.canFallbackToBrowser,
+                            errorMessage = result.message
+                        )
+                    }
+                }
+                is GoogleAuthResult.PlayServicesUnavailable -> {
+                    _uiState.update {
+                        it.copy(
+                            isGoogleLoading = false,
+                            canOfferBrowserGoogleFallback = result.canFallbackToBrowser,
+                            errorMessage = result.message
+                        )
+                    }
+                }
+                is GoogleAuthResult.ConfigurationError -> {
+                    _uiState.update {
+                        it.copy(
+                            isGoogleLoading = false,
+                            canOfferBrowserGoogleFallback = result.canFallbackToBrowser,
+                            errorMessage = result.message
+                        )
+                    }
+                }
+                is GoogleAuthResult.NetworkError -> {
+                    _uiState.update {
+                        it.copy(
+                            isGoogleLoading = false,
+                            canOfferBrowserGoogleFallback = false,
+                            errorMessage = result.message
+                        )
                     }
                 }
                 is GoogleAuthResult.Failure -> {
                     _uiState.update {
                         it.copy(
                             isGoogleLoading = false,
+                            canOfferBrowserGoogleFallback = result.canFallbackToBrowser,
                             errorMessage = result.message
                         )
                     }
@@ -416,6 +536,10 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                             }
                         }
 
+                        if (response.accessToken.isBlank() || response.user.id.isBlank()) {
+                            throw IllegalStateException("SpendSense authentication returned an incomplete session.")
+                        }
+
                         val resolvedEmail = response.user.email ?: result.email ?: ""
                         secureStorage.saveSession(
                             accessToken = response.accessToken,
@@ -429,7 +553,8 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                                 isAuthenticated = true,
                                 userEmail = resolvedEmail,
                                 password = "",
-                                errorMessage = null
+                                errorMessage = null,
+                                canOfferBrowserGoogleFallback = false
                             )
                         }
 
@@ -440,14 +565,50 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
                         onSuccess()
                     } catch (e: Exception) {
+                        val httpStatus = (e as? retrofit2.HttpException)?.code()
+                        Log.w(
+                            "AuthViewModel",
+                            "Native Google token exchange failed with ${e.javaClass.simpleName} (http=$httpStatus)"
+                        )
                         _uiState.update {
                             it.copy(
                                 isGoogleLoading = false,
-                                errorMessage = AuthErrorDiagnostics.diagnose(e)
+                                canOfferBrowserGoogleFallback = !AuthErrorDiagnostics.isConnectivityOrServerFailure(e) || hasActiveInternetConnection(),
+                                errorMessage = AuthErrorDiagnostics.diagnoseGoogleSignIn(e)
                             )
                         }
                     }
                 }
+            }
+        }
+    }
+
+    /**
+     * Recovery path when native Credential Manager cannot supply an ID token on the device:
+     * opens SpendSense's existing PKCE browser OAuth route, which redirects back to arth://auth/callback.
+     */
+    fun launchBrowserGoogleSignIn(context: Context) {
+        if (!hasActiveInternetConnection()) {
+            _uiState.update {
+                it.copy(
+                    isDeviceOnline = false,
+                    errorMessage = "You appear to be offline. Reconnect to the internet before continuing in your browser."
+                )
+            }
+            return
+        }
+        val webBase = NetworkClient.getWebBaseUrl(BuildConfig.WEB_URL)
+        val oauthUrl = "${webBase}api/native/auth/google"
+        runCatching {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(oauthUrl)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        }.onFailure {
+            _uiState.update {
+                it.copy(
+                    errorMessage = "Unable to open a web browser for Google Sign-In on this device."
+                )
             }
         }
     }
@@ -469,7 +630,8 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 password = "",
                 confirmPassword = "",
                 errorMessage = null,
-                successMessage = null
+                successMessage = null,
+                canOfferBrowserGoogleFallback = false
             )
         }
 

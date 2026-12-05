@@ -18,7 +18,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not(.light) .landing-spotlight-host {
+  :root:not(.light):not([data-theme="light"]) .landing-spotlight-host {
     --spotlight-ivory-core: rgba(245, 241, 232, 0.135);
     --spotlight-ivory-mid: rgba(242, 238, 228, 0.068);
     --spotlight-ivory-outer: rgba(236, 232, 222, 0.022);

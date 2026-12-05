@@ -297,12 +297,12 @@ export function SheetsConnectionCard() {
 
       {/* Notifications */}
       {errorMessage && (
-        <div className="text-xs text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 p-2.5 rounded-lg">
+        <div role="alert" className="text-xs text-[var(--status-error-fg)] bg-[var(--status-error-bg)] border border-[var(--status-error-border)] p-2.5 rounded-lg">
           {errorMessage}
         </div>
       )}
       {successMessage && (
-        <div className="text-xs text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50 p-2.5 rounded-lg">
+        <div role="status" className="text-xs text-[var(--status-success-fg)] bg-[var(--status-success-bg)] border border-[var(--status-success-border)] p-2.5 rounded-lg">
           {successMessage}
         </div>
       )}
@@ -355,7 +355,7 @@ export function SheetsConnectionCard() {
           </div>
 
           {connection.last_error && (
-            <div className="text-xs text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 p-2.5 rounded-lg">
+            <div className="text-xs text-[var(--status-warning-fg)] bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] p-2.5 rounded-lg">
               <span className="font-semibold">Last Sync Issue:</span> {connection.last_error}
             </div>
           )}
@@ -382,7 +382,7 @@ export function SheetsConnectionCard() {
               onClick={handleRetryFailed}
               disabled={syncing || reconciling || retrying || disconnecting}
               aria-busy={retrying}
-              className="min-w-[125px] px-3 py-1.5 text-xs font-medium border border-amber-300 dark:border-amber-800/60 text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/30 rounded-md transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
+              className="min-w-[125px] px-3 py-1.5 text-xs font-medium border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning-fg)] hover:opacity-90 rounded-md transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
             >
               {retrying ? (
                 <>
@@ -428,7 +428,7 @@ export function SheetsConnectionCard() {
               onClick={handleDisconnect}
               disabled={disconnecting}
               aria-busy={disconnecting}
-              className="min-w-[95px] px-3 py-1.5 text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 rounded-md transition-colors cursor-pointer ml-auto disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
+              className="min-w-[95px] px-3 py-1.5 text-xs font-medium text-[var(--danger-btn-fg)] bg-[var(--danger-btn-bg)] hover:bg-[var(--danger-btn-hover-bg)] border border-[var(--danger-btn-border)] rounded-md transition-colors cursor-pointer ml-auto disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
             >
               {disconnecting ? (
                 <>
@@ -490,8 +490,8 @@ export function SheetsConnectionCard() {
                 >
                   {copiedEmail ? (
                     <>
-                      <span className="text-emerald-500 font-bold">✓</span>
-                      <span className="text-emerald-600 dark:text-emerald-400">Copied!</span>
+                      <span className="text-[var(--status-success-fg)] font-bold">✓</span>
+                      <span className="text-[var(--status-success-fg)] font-semibold">Copied!</span>
                     </>
                   ) : (
                     <>

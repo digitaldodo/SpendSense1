@@ -7,6 +7,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,6 +23,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -137,12 +140,202 @@ fun SpendSenseBrandLockup(
 }
 
 @Composable
+fun Modifier.arthTopBarInsets(): Modifier = this.windowInsetsPadding(
+    WindowInsets.statusBars
+        .union(WindowInsets.displayCutout)
+        .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+)
+
+@Composable
+fun Modifier.arthBottomBarInsets(): Modifier = this.windowInsetsPadding(
+    WindowInsets.navigationBars
+        .union(WindowInsets.displayCutout)
+        .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+)
+
+@Composable
+fun Modifier.arthHorizontalCutoutInsets(): Modifier = this.windowInsetsPadding(
+    WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)
+)
+
+@Composable
+fun ArthSubScreenTopBar(
+    title: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    actions: @Composable RowScope.() -> Unit = {}
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background)
+            .arthTopBarInsets()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier.size(48.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Back",
+                    tint = MaterialTheme.colorScheme.onBackground
+                )
+            }
+            Spacer(Modifier.width(4.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ArthTheme.colors.textMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            actions()
+        }
+        HorizontalDivider(color = ArthTheme.colors.border, thickness = 1.dp)
+    }
+}
+
+@Composable
+fun GoogleGLogo(
+    modifier: Modifier = Modifier,
+    size: Dp = 18.dp
+) {
+    Canvas(modifier = modifier.size(size)) {
+        val sx = this.size.width / 24f
+        val sy = this.size.height / 24f
+
+        val bluePath = Path().apply {
+            moveTo(22.56f * sx, 12.25f * sy)
+            cubicTo(22.56f * sx, 11.47f * sy, 22.49f * sx, 10.72f * sy, 22.36f * sx, 10f * sy)
+            lineTo(12f * sx, 10f * sy)
+            lineTo(12f * sx, 14.26f * sy)
+            lineTo(17.92f * sx, 14.26f * sy)
+            cubicTo(17.66f * sx, 15.63f * sy, 16.88f * sx, 16.79f * sy, 15.71f * sx, 17.57f * sy)
+            lineTo(15.71f * sx, 20.34f * sy)
+            lineTo(19.28f * sx, 20.34f * sy)
+            cubicTo(21.36f * sx, 18.42f * sy, 22.56f * sx, 15.6f * sy, 22.56f * sx, 12.25f * sy)
+            close()
+        }
+        drawPath(bluePath, color = Color(0xFF4285F4))
+
+        val greenPath = Path().apply {
+            moveTo(12f * sx, 23f * sy)
+            cubicTo(14.97f * sx, 23f * sy, 17.46f * sx, 22.02f * sy, 19.28f * sx, 20.34f * sy)
+            lineTo(15.71f * sx, 17.57f * sy)
+            cubicTo(14.73f * sx, 18.23f * sy, 13.48f * sx, 18.63f * sy, 12f * sx, 18.63f * sy)
+            cubicTo(9.14f * sx, 18.63f * sy, 6.71f * sx, 16.7f * sy, 5.84f * sx, 14.1f * sy)
+            lineTo(2.18f * sx, 14.1f * sy)
+            lineTo(2.18f * sx, 16.94f * sy)
+            cubicTo(3.99f * sx, 20.53f * sy, 7.7f * sx, 23f * sy, 12f * sx, 23f * sy)
+            close()
+        }
+        drawPath(greenPath, color = Color(0xFF34A853))
+
+        val yellowPath = Path().apply {
+            moveTo(5.84f * sx, 14.09f * sy)
+            cubicTo(5.62f * sx, 13.43f * sy, 5.49f * sx, 12.73f * sy, 5.49f * sx, 12f * sy)
+            cubicTo(5.49f * sx, 11.27f * sy, 5.62f * sx, 10.57f * sy, 5.84f * sx, 9.91f * sy)
+            lineTo(5.84f * sx, 7.06f * sy)
+            lineTo(2.18f * sx, 7.06f * sy)
+            cubicTo(1.43f * sx, 8.55f * sy, 1f * sx, 10.22f * sy, 1f * sx, 12f * sy)
+            cubicTo(1f * sx, 13.78f * sy, 1.43f * sx, 15.45f * sy, 2.18f * sx, 16.94f * sy)
+            lineTo(5.03f * sx, 14.72f * sy)
+            lineTo(5.84f * sx, 14.09f * sy)
+            close()
+        }
+        drawPath(yellowPath, color = Color(0xFFFBBC05))
+
+        val redPath = Path().apply {
+            moveTo(12f * sx, 5.38f * sy)
+            cubicTo(13.62f * sx, 5.38f * sy, 15.06f * sx, 5.94f * sy, 16.21f * sx, 7.02f * sy)
+            lineTo(19.36f * sx, 3.87f * sy)
+            cubicTo(17.45f * sx, 2.09f * sy, 14.97f * sx, 1f * sy, 12f * sx, 1f * sy)
+            cubicTo(7.7f * sx, 1f * sy, 3.99f * sx, 3.47f * sy, 2.18f * sx, 7.06f * sy)
+            lineTo(5.84f * sx, 9.9f * sy)
+            cubicTo(6.71f * sx, 7.3f * sy, 9.14f * sx, 5.38f * sy, 12f * sx, 5.38f * sy)
+            close()
+        }
+        drawPath(redPath, color = Color(0xFFEA4335))
+    }
+}
+
+@Composable
+fun GoogleSignInButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    isLoading: Boolean = false
+) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier.defaultMinSize(minHeight = 48.dp),
+        enabled = enabled && !isLoading,
+        shape = RoundedCornerShape(6.dp),
+        border = BorderStroke(1.dp, ArthTheme.colors.borderSubtle),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+    ) {
+        if (isLoading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(16.dp),
+                color = MaterialTheme.colorScheme.onSurface,
+                strokeWidth = 2.dp
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = text,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        } else {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                GoogleGLogo(size = 18.dp)
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
 fun ArthCard(
     modifier: Modifier = Modifier,
     backgroundColor: Color = MaterialTheme.colorScheme.surface,
     borderColor: Color = ArthTheme.colors.border,
     borderWidth: Dp = 1.dp,
     shapeRadius: Dp = 6.dp,
+    contentPadding: PaddingValues = PaddingValues(16.dp),
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -160,7 +353,7 @@ fun ArthCard(
         shadowElevation = 0.dp
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(contentPadding),
             content = content
         )
     }
@@ -179,7 +372,7 @@ fun ArthButton(
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.height(46.dp),
+        modifier = modifier.defaultMinSize(minHeight = 48.dp),
         enabled = enabled && !isLoading,
         shape = RoundedCornerShape(6.dp),
         colors = ButtonDefaults.buttonColors(
@@ -188,7 +381,8 @@ fun ArthButton(
             disabledContainerColor = backgroundColor.copy(alpha = 0.4f),
             disabledContentColor = contentColor.copy(alpha = 0.6f)
         ),
-        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp)
+        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
     ) {
         if (isLoading) {
             CircularProgressIndicator(
@@ -207,7 +401,9 @@ fun ArthButton(
                 }
                 Text(
                     text = text,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -226,13 +422,14 @@ fun ArthOutlinedButton(
 ) {
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.height(46.dp),
+        modifier = modifier.defaultMinSize(minHeight = 48.dp),
         enabled = enabled,
         shape = RoundedCornerShape(6.dp),
         border = BorderStroke(1.dp, borderColor),
         colors = ButtonDefaults.outlinedButtonColors(
             contentColor = contentColor
-        )
+        ),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -244,7 +441,9 @@ fun ArthOutlinedButton(
             }
             Text(
                 text = text,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium)
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -377,7 +576,9 @@ fun SelectablePill(
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-            color = fg
+            color = fg,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -399,13 +600,16 @@ fun TabButton(
             .fillMaxHeight()
             .clip(RoundedCornerShape(4.dp))
             .background(bg)
-            .clickable { onClick() },
+            .clickable { onClick() }
+            .padding(horizontal = 8.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = fg
+            color = fg,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }

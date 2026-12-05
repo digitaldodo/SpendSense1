@@ -1220,7 +1220,7 @@ export function TransactionLedger({
             <div className="text-xs text-[var(--text-muted)] font-medium">
               {isRefreshing ? (
                 <span className="inline-flex items-center gap-1.5 text-[var(--text-primary)] font-medium">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-info-dot)] animate-ping" />
                   Updating…
                 </span>
               ) : (
@@ -1371,17 +1371,13 @@ export function TransactionLedger({
           </div>
 
           {rememberToast && (
-            <div className="p-3 rounded-lg bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs flex items-center justify-between mb-2">
+            <div role="status" className="p-3 rounded-lg bg-[var(--status-success-bg)] text-[var(--status-success-fg)] border border-[var(--status-success-border)] text-xs flex items-center justify-between mb-2">
               <span>✓ {rememberToast}</span>
               <button type="button" onClick={() => setRememberToast(null)} className="text-xs font-bold cursor-pointer ml-2">✕</button>
             </div>
           )}
 
-          <div
-            className={`space-y-2 transition-opacity duration-150 ${
-              isRefreshing ? 'opacity-65' : 'opacity-100'
-            }`}
-          >
+          <div className="space-y-2">
             {filteredTransactions.map((txn) => {
               const isIncome = txn.type === 'income';
               const { cleanName, isUpi } = extractCounterpartyAndPaymentMethod(txn.description || '', txn.type);
@@ -1591,7 +1587,7 @@ export function TransactionLedger({
                           </div>
 
                           {inlineEditError && (
-                            <div className="p-2.5 rounded-lg bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-300 text-xs border border-red-200 dark:border-red-900/50">
+                            <div role="alert" className="p-2.5 rounded-lg bg-[var(--status-error-bg)] text-[var(--status-error-fg)] text-xs border border-[var(--status-error-border)]">
                               {inlineEditError}
                             </div>
                           )}
@@ -1777,7 +1773,7 @@ export function TransactionLedger({
                                   e.stopPropagation();
                                   handleOpenDelete(txn);
                                 }}
-                                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg transition-colors cursor-pointer border border-transparent hover:border-rose-200 dark:hover:border-rose-900/40"
+                                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-[var(--danger-btn-fg)] bg-[var(--danger-btn-bg)] hover:bg-[var(--danger-btn-hover-bg)] rounded-lg transition-colors cursor-pointer border border-[var(--danger-btn-border)]"
                                 title="Delete transaction"
                               >
                                 <span>🗑️</span>

@@ -161,7 +161,7 @@ export function LedgerSelect({
         disabled={disabled}
         onClick={() => (isOpen ? setIsOpen(false) : openMenu())}
         onKeyDown={handleKeyDown}
-        className={`inline-flex items-center justify-between gap-2 text-left text-xs bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-lg text-[var(--text-primary)] focus:outline-hidden focus:border-[var(--focus-ring)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-colors ${className}`}
+        className={`inline-flex items-center justify-between gap-2 text-left text-xs bg-[var(--input-bg)] border border-[var(--input-border)] hover:border-[var(--input-border-hover)] rounded-lg text-[var(--text-primary)] focus:outline-hidden focus:border-[var(--focus-ring)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer disabled:bg-[var(--state-disabled-bg)] disabled:text-[var(--state-disabled-fg)] disabled:border-[var(--state-disabled-border)] disabled:cursor-not-allowed transition-colors ${className}`}
       >
         <span className="truncate min-w-0">
           {selectedOption ? selectedOption.label : placeholder}

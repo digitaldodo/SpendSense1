@@ -102,13 +102,13 @@ export function DataExportCard({ user }: DataExportCardProps) {
       </div>
 
       {errorMessage && (
-        <div className="text-xs text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 p-2.5 rounded-lg">
+        <div role="alert" className="text-xs text-[var(--status-error-fg)] bg-[var(--status-error-bg)] border border-[var(--status-error-border)] p-2.5 rounded-lg">
           {errorMessage}
         </div>
       )}
 
       {successMessage && (
-        <div className="text-xs text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50 p-2.5 rounded-lg">
+        <div role="status" className="text-xs text-[var(--status-success-fg)] bg-[var(--status-success-bg)] border border-[var(--status-success-border)] p-2.5 rounded-lg">
           {successMessage}
         </div>
       )}

@@ -188,7 +188,7 @@ export function BalanceCard({
         {error && balances && (
           <div
             role="status"
-            className="p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 rounded-lg text-xs text-amber-800 dark:text-amber-300 flex items-center justify-between gap-3"
+            className="p-3 bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] rounded-lg text-xs text-[var(--status-warning-fg)] flex items-center justify-between gap-3"
           >
             <div className="space-y-0.5">
               <span className="font-semibold block">
@@ -196,7 +196,7 @@ export function BalanceCard({
                   ? 'Session expired'
                   : 'Showing saved balances'}
               </span>
-              <span className="text-[11px] opacity-90">
+              <span className="text-[11px] text-[var(--text-secondary)]">
                 {/401|403|unauthorized|session expired/i.test(error)
                   ? 'Authentication session ended. Sign in again to refresh balances.'
                   : `Latest server refresh could not be completed${cachedAt ? ` (cached at ${new Date(cachedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})` : ''}.`}
@@ -206,7 +206,7 @@ export function BalanceCard({
               <button
                 type="button"
                 onClick={onRetry}
-                className="px-2.5 py-1 text-xs font-semibold bg-amber-700 text-white rounded hover:bg-amber-800 transition-colors shrink-0 cursor-pointer"
+                className="px-2.5 py-1 text-xs font-semibold border border-[var(--status-warning-border)] bg-[var(--bg-surface)] text-[var(--status-warning-fg)] rounded hover:bg-[var(--bg-surface-subtle)] transition-colors shrink-0 cursor-pointer"
               >
                 Retry
               </button>

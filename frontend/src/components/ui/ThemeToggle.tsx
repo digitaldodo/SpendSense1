@@ -8,7 +8,7 @@ function subscribe(callback: () => void) {
   const observer = new MutationObserver(callback);
   observer.observe(document.documentElement, {
     attributes: true,
-    attributeFilter: ["class"],
+    attributeFilter: ["class", "data-theme"],
   });
   window.addEventListener("storage", callback);
   const media = window.matchMedia("(prefers-color-scheme: dark)");
@@ -23,8 +23,16 @@ function subscribe(callback: () => void) {
 
 function getSnapshot(): "light" | "dark" {
   if (typeof document === "undefined") return "light";
-  if (document.documentElement.classList.contains("dark")) return "dark";
-  if (document.documentElement.classList.contains("light")) return "light";
+  const root = document.documentElement;
+  if (root.classList.contains("dark") || root.getAttribute("data-theme") === "dark") return "dark";
+  if (root.classList.contains("light") || root.getAttribute("data-theme") === "light") return "light";
+  try {
+    const saved = localStorage.getItem("theme");
+    if (saved === "light") return "light";
+    if (saved === "dark") return "dark";
+  } catch {
+    // ignore storage errors
+  }
   if (typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches) {
     return "dark";
   }
@@ -38,28 +46,35 @@ function getServerSnapshot(): "light" | "dark" {
 export interface ThemeToggleProps {
   className?: string;
   compact?: boolean;
+  disabled?: boolean;
 }
 
-export function ThemeToggle({ className = "", compact = false }: ThemeToggleProps) {
+export function ThemeToggle({ className = "", compact = false, disabled = false }: ThemeToggleProps) {
   const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   const setTheme = (targetTheme: "light" | "dark") => {
+    if (disabled) return;
+    const root = document.documentElement;
     if (targetTheme === "dark") {
-      document.documentElement.classList.remove("light");
-      document.documentElement.classList.add("dark");
-      try {
-        localStorage.setItem("theme", "dark");
-      } catch {
-        // ignore storage errors
-      }
+      root.classList.remove("light");
+      root.classList.add("dark");
     } else {
-      document.documentElement.classList.remove("dark");
-      document.documentElement.classList.add("light");
-      try {
-        localStorage.setItem("theme", "light");
-      } catch {
-        // ignore storage errors
-      }
+      root.classList.remove("dark");
+      root.classList.add("light");
+    }
+    root.setAttribute("data-theme", targetTheme);
+    root.style.colorScheme = targetTheme;
+
+    const themeColor = targetTheme === "light" ? "#FBFBF9" : "#0C0A09";
+    document.querySelectorAll('meta[name="theme-color"]').forEach((tag) => {
+      tag.removeAttribute("media");
+      tag.setAttribute("content", themeColor);
+    });
+
+    try {
+      localStorage.setItem("theme", targetTheme);
+    } catch {
+      // ignore storage errors
     }
   };
 
@@ -67,50 +82,55 @@ export function ThemeToggle({ className = "", compact = false }: ThemeToggleProp
     <div
       role="group"
       aria-label="Appearance & Theme selection"
+      aria-disabled={disabled || undefined}
       className={`${
-        compact ? "inline-grid shrink-0" : "grid w-full min-w-0"
-      } grid-cols-2 items-stretch p-0.5 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)] ${
+        compact
+          ? "inline-grid shrink-0 grid-cols-2"
+          : "grid w-full min-w-0 grid-cols-1 min-[380px]:grid-cols-2"
+      } items-stretch gap-1 p-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] ${
         compact ? "text-[11px]" : "text-xs"
-      } font-medium ${className}`}
+      } font-medium ${disabled ? "opacity-60" : ""} ${className}`}
     >
       <button
         type="button"
+        disabled={disabled}
         onClick={() => setTheme("light")}
         aria-pressed={theme === "light"}
         className={`flex min-w-0 ${
-          compact ? "min-h-7 px-2 py-1" : "min-h-9 px-2 py-1.5"
-        } items-center justify-center gap-1.5 rounded-[3px] text-center transition-all cursor-pointer whitespace-nowrap ${
+          compact ? "min-h-8 px-3 py-1 whitespace-nowrap" : "min-h-9 px-3.5 py-2"
+        } items-center justify-center gap-2 rounded-md text-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 ${
           theme === "light"
-            ? "bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold shadow-2xs border border-[var(--border-subtle)]"
-            : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            ? "bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold shadow-xs border border-[var(--border-strong)]"
+            : "text-[var(--text-secondary)] border border-transparent hover:text-[var(--text-primary)] hover:bg-[var(--state-hover-overlay)]"
         }`}
       >
         <span
-          className="w-2 h-2 rounded-full bg-[var(--brand-copper)] shrink-0"
+          className="w-2.5 h-2.5 rounded-full bg-[var(--brand-copper)] ring-1 ring-black/15 shrink-0"
           aria-hidden="true"
         />
-        <span className="min-w-0 break-words">
+        <span className="min-w-0 break-words leading-snug">
           {compact ? "Paper" : "Light (Warm Paper)"}
         </span>
       </button>
 
       <button
         type="button"
+        disabled={disabled}
         onClick={() => setTheme("dark")}
         aria-pressed={theme === "dark"}
         className={`flex min-w-0 ${
-          compact ? "min-h-7 px-2 py-1" : "min-h-9 px-2 py-1.5"
-        } items-center justify-center gap-1.5 rounded-[3px] text-center transition-all cursor-pointer whitespace-nowrap ${
+          compact ? "min-h-8 px-3 py-1 whitespace-nowrap" : "min-h-9 px-3.5 py-2"
+        } items-center justify-center gap-2 rounded-md text-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 ${
           theme === "dark"
-            ? "bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold shadow-2xs border border-[var(--border-subtle)]"
-            : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            ? "bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold shadow-xs border border-[var(--border-strong)]"
+            : "text-[var(--text-secondary)] border border-transparent hover:text-[var(--text-primary)] hover:bg-[var(--state-hover-overlay)]"
         }`}
       >
         <span
-          className="w-2 h-2 rounded-full bg-[var(--brand-evergreen-fg)] shrink-0"
+          className="w-2.5 h-2.5 rounded-full bg-[#181615] dark:bg-[#6EE7B7] ring-1 ring-black/20 dark:ring-white/25 shrink-0"
           aria-hidden="true"
         />
-        <span className="min-w-0 break-words">
+        <span className="min-w-0 break-words leading-snug">
           {compact ? "Obsidian" : "Dark (Obsidian)"}
         </span>
       </button>

@@ -172,7 +172,9 @@ export function DownloadClient({ initialRelease }: DownloadClientProps) {
         if (res.ok) {
           const data = (await res.json()) as AndroidReleaseInfo;
           if (!cancelled && data.version) {
-            setRelease(data);
+            setRelease((prev) =>
+              !prev.published || data.versionCode >= prev.versionCode ? data : prev
+            );
           }
         }
       } catch {

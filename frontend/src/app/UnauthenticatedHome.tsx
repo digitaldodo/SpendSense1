@@ -126,7 +126,7 @@ export function UnauthenticatedHome() {
           <div className="lg:col-span-7 space-y-6 sm:space-y-8">
             <div className="space-y-3">
               <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-[2px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] text-[11px] font-mono uppercase tracking-wider text-[var(--text-secondary)]">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-success-dot)] shrink-0" />
                 <span>Personal Financial Ledger</span>
               </div>
 
@@ -192,7 +192,7 @@ export function UnauthenticatedHome() {
               {/* Preview Window Top Header */}
               <div className="px-4 py-3 bg-[var(--bg-surface-subtle)] border-b border-[var(--border-hairline)] flex items-center justify-between text-xs font-mono">
                 <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                  <span className="w-2 h-2 rounded-full bg-[var(--status-success-dot)]" />
                   <span className="text-[11px] font-semibold text-[var(--text-primary)] uppercase tracking-wider">
                     Ledger Architecture
                   </span>
@@ -239,19 +239,19 @@ export function UnauthenticatedHome() {
                   <span>100% Classified</span>
                 </div>
                 <div className="h-2 rounded-full bg-[var(--bg-canvas)] overflow-hidden flex">
-                  <div className="bg-blue-600 h-full w-[60%]" title="Essential" />
-                  <div className="bg-amber-500 h-full w-[25%]" title="Optional" />
-                  <div className="bg-purple-600 h-full w-[15%]" title="Luxury" />
+                  <div className="bg-[var(--tag-essential-dot)] h-full w-[60%]" title="Essential" />
+                  <div className="bg-[var(--tag-optional-dot)] h-full w-[25%]" title="Optional" />
+                  <div className="bg-[var(--tag-luxury-dot)] h-full w-[15%]" title="Luxury" />
                 </div>
                 <div className="flex items-center justify-between text-[10px] font-mono text-[var(--text-secondary)] pt-0.5">
                   <span className="flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-blue-600" /> Essential
+                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--tag-essential-dot)]" /> Essential
                   </span>
                   <span className="flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500" /> Optional
+                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--tag-optional-dot)]" /> Optional
                   </span>
                   <span className="flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-purple-600" /> Luxury
+                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--tag-luxury-dot)]" /> Luxury
                   </span>
                 </div>
               </div>
@@ -267,21 +267,21 @@ export function UnauthenticatedHome() {
 
                 <div className="grid grid-cols-12 items-center text-[11px] py-1">
                   <span className="col-span-4 text-[var(--text-primary)] font-sans font-medium truncate">Groceries &amp; Food</span>
-                  <span className="col-span-3 text-blue-700 dark:text-blue-400 text-[10px]">Essential</span>
+                  <span className="col-span-3 text-[var(--tag-essential-fg)] text-[10px] font-medium">Essential</span>
                   <span className="col-span-2 text-[var(--text-muted)] text-[10px]">Cash</span>
                   <span className="col-span-3 text-right text-[var(--text-secondary)] font-mono tabular-nums">Exact Paise</span>
                 </div>
 
                 <div className="grid grid-cols-12 items-center text-[11px] py-1">
                   <span className="col-span-4 text-[var(--text-primary)] font-sans font-medium truncate">Electricity &amp; Power</span>
-                  <span className="col-span-3 text-blue-700 dark:text-blue-400 text-[10px]">Essential</span>
+                  <span className="col-span-3 text-[var(--tag-essential-fg)] text-[10px] font-medium">Essential</span>
                   <span className="col-span-2 text-[var(--text-muted)] text-[10px]">Online</span>
                   <span className="col-span-3 text-right text-[var(--text-secondary)] font-mono tabular-nums">Exact Paise</span>
                 </div>
 
                 <div className="grid grid-cols-12 items-center text-[11px] py-1">
                   <span className="col-span-4 text-[var(--text-primary)] font-sans font-medium truncate">Books &amp; Tools</span>
-                  <span className="col-span-3 text-amber-700 dark:text-amber-400 text-[10px]">Optional</span>
+                  <span className="col-span-3 text-[var(--tag-optional-fg)] text-[10px] font-medium">Optional</span>
                   <span className="col-span-2 text-[var(--text-muted)] text-[10px]">Online</span>
                   <span className="col-span-3 text-right text-[var(--text-secondary)] font-mono tabular-nums">Exact Paise</span>
                 </div>

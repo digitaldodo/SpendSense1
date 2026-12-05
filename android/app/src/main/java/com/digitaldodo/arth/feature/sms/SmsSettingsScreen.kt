@@ -117,37 +117,14 @@ fun SmsSettingsScreen(
     val captureStatus = state.resolveCaptureStatus(hasSmsPermission)
 
     Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.background)
-                    .padding(horizontal = 8.dp, vertical = 8.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                    Spacer(Modifier.width(4.dp))
-                    Column {
-                        Text(
-                            text = "Automatic Transaction Capture",
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        Text(
-                            text = "Capture eligible bank and payment notifications to help keep your ledger up to date.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = ArthTheme.colors.textMuted
-                        )
-                    }
-                }
-                Spacer(Modifier.height(6.dp))
-                HorizontalDivider(color = ArthTheme.colors.border)
-            }
+            ArthSubScreenTopBar(
+                title = "Automatic Transaction Capture",
+                subtitle = "Capture eligible bank & payment alerts",
+                onBack = onBack
+            )
         }
     ) { padding ->
         LazyColumn(
@@ -156,7 +133,7 @@ fun SmsSettingsScreen(
                 .padding(padding)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
-            contentPadding = PaddingValues(top = 10.dp, bottom = 32.dp)
+            contentPadding = PaddingValues(top = 12.dp, bottom = 32.dp)
         ) {
             // 1. Live Capture Status Overview
             item {
@@ -307,21 +284,21 @@ fun SmsSettingsScreen(
                     ) {
                         if (!state.hasNotificationAccess) {
                             ArthButton(
-                                text = "Set Up Notification Access",
+                                text = "Set Up Access",
                                 onClick = { showNotificationDisclosure = true },
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1.1f)
                             )
                         } else if (state.isNotificationMonitoringEnabled) {
                             ArthOutlinedButton(
                                 text = "Disable Capture",
                                 onClick = { viewModel.disableCapture() },
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1.1f)
                             )
                         } else {
                             ArthButton(
                                 text = "Resume Capture",
                                 onClick = { viewModel.setNotificationMonitoringEnabled(true) },
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1.1f)
                             )
                         }
 
@@ -335,7 +312,8 @@ fun SmsSettingsScreen(
                                         Uri.fromParts("package", context.packageName, null)
                                     )
                                 )
-                            }
+                            },
+                            modifier = Modifier.weight(0.9f)
                         )
                     }
 
@@ -651,12 +629,16 @@ private fun StatusLine(label: String, value: String) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,
-            color = ArthTheme.colors.textSecondary
+            color = ArthTheme.colors.textSecondary,
+            modifier = Modifier.weight(0.48f)
         )
+        Spacer(Modifier.width(8.dp))
         Text(
             text = value,
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = androidx.compose.ui.text.style.TextAlign.End,
+            modifier = Modifier.weight(0.52f)
         )
     }
 }

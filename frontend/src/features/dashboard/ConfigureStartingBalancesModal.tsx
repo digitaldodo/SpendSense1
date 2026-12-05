@@ -246,7 +246,7 @@ export function ConfigureStartingBalancesModal({
           </div>
         ) : authExpired || !effectiveUserId ? (
           <div className="py-6 space-y-4">
-            <div className="p-3.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 text-amber-800 dark:text-amber-200 rounded-lg text-xs leading-relaxed">
+            <div className="p-3.5 bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] text-[var(--status-warning-fg)] rounded-lg text-xs leading-relaxed">
               <span className="font-semibold block mb-1">Authentication Required</span>
               Your session has expired or you are not signed in. Please sign in to save starting balances on this account.
             </div>
@@ -276,7 +276,7 @@ export function ConfigureStartingBalancesModal({
             {errorMsg && (
               <div
                 role="alert"
-                className="mt-4 p-3 text-xs bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300 rounded-md"
+                className="mt-4 p-3 text-xs bg-[var(--status-error-bg)] border border-[var(--status-error-border)] text-[var(--status-error-fg)] rounded-md"
               >
                 {errorMsg}
               </div>

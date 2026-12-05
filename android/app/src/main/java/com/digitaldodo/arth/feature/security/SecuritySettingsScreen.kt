@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -44,35 +45,14 @@ fun SecuritySettingsScreen(
     }
 
     Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.background)
-                    .padding(horizontal = 8.dp, vertical = 8.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Column {
-                        Text(
-                            text = "More › Settings › Security",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = ArthTheme.colors.textMuted
-                        )
-                        Text(
-                            text = "Security",
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                    }
-                }
-            }
+            ArthSubScreenTopBar(
+                title = "Security",
+                subtitle = "Settings › Security",
+                onBack = onBack
+            )
         }
     ) { padding ->
         LazyColumn(
@@ -81,7 +61,7 @@ fun SecuritySettingsScreen(
                 .padding(padding)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp)
+            contentPadding = PaddingValues(top = 12.dp, bottom = 32.dp)
         ) {
             // Main Biometric App Lock Toggle Card
             item {
@@ -200,7 +180,7 @@ fun SecuritySettingsScreen(
                         Spacer(Modifier.height(12.dp))
                         ArthOutlinedButton(
                             text = "Enroll Fingerprint in Android Settings",
-                            icon = Icons.Default.OpenInNew,
+                            icon = Icons.AutoMirrored.Filled.OpenInNew,
                             onClick = { BiometricAuthManager.openEnrollmentSettings(activity) },
                             modifier = Modifier.fillMaxWidth()
                         )

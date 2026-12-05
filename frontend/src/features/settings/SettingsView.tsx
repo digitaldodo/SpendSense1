@@ -31,6 +31,8 @@ interface SettingsViewProps {
   onOpenStartingBalancesModal: () => void;
   onOpenCategories: () => void;
   onOpenDataSync: () => void;
+  onSwitchGoogleAccount?: () => void;
+  isSwitchingAccount?: boolean;
   shellBalances: AccountBalancesDTO | null;
   pendingSyncCount: number;
   isSyncing: boolean;
@@ -67,6 +69,8 @@ export function SettingsView({
   onOpenStartingBalancesModal,
   onOpenCategories,
   onOpenDataSync,
+  onSwitchGoogleAccount,
+  isSwitchingAccount = false,
   shellBalances,
   pendingSyncCount,
   isSyncing,
@@ -153,10 +157,10 @@ export function SettingsView({
           />
         </div>
 
-        {/* Tablet & Desktop Horizontal Scrollable Tab Rail (>= 640px) */}
+        {/* Tablet & Desktop Tab Rail (>= 640px) — wraps cleanly without clipping */}
         <nav
           aria-label="Settings sections"
-          className="hidden sm:flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-xs"
+          className="hidden sm:flex flex-wrap items-center gap-1.5 pb-1 text-xs"
         >
           {SETTINGS_SECTIONS.map((section) => {
             const isActive = activeSection === section.id;
@@ -199,7 +203,7 @@ export function SettingsView({
                     Switch between Archival Light and Obsidian Dark themes.
                   </p>
                 </div>
-                <ThemeToggle className="w-full sm:w-64" />
+                <ThemeToggle className="w-full sm:w-auto sm:min-w-[336px]" />
               </div>
             )}
 
@@ -262,13 +266,25 @@ export function SettingsView({
           <div className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-xl divide-y divide-[var(--border-hairline)] overflow-hidden">
             {/* Profile & Username */}
             <div className="p-4 sm:p-5 space-y-3">
-              <div className="min-w-0">
-                <h3 className="text-xs font-semibold text-[var(--text-primary)]">
-                  Profile &amp; Username
-                </h3>
-                <p className="text-[11px] text-[var(--text-muted)] font-mono break-all">
-                  {user.email}
-                </p>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="min-w-0">
+                  <h3 className="text-xs font-semibold text-[var(--text-primary)]">
+                    Profile &amp; Username
+                  </h3>
+                  <p className="text-[11px] text-[var(--text-muted)] font-mono break-all">
+                    {user.email}
+                  </p>
+                </div>
+                {onSwitchGoogleAccount && !isNativeAndroid && (
+                  <button
+                    type="button"
+                    disabled={isSwitchingAccount}
+                    onClick={onSwitchGoogleAccount}
+                    className="min-h-[36px] px-3 py-1.5 text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-canvas)] rounded-md transition-colors cursor-pointer shrink-0 w-full sm:w-auto disabled:opacity-50"
+                  >
+                    {isSwitchingAccount ? 'Opening Google…' : 'Switch Google account'}
+                  </button>
+                )}
               </div>
               <div className="pt-1">
                 <UsernameClaimForm
@@ -309,19 +325,27 @@ export function SettingsView({
             ) : null}
 
             {/* Danger Zone: Account Deletion */}
-            <div className="p-4 sm:p-5 bg-rose-50/20 dark:bg-rose-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="min-w-0">
-                <h3 className="text-xs font-semibold text-rose-700 dark:text-rose-400">
-                  Delete Account &amp; Financial Records
-                </h3>
-                <p className="text-[11px] text-[var(--text-muted)] max-w-lg mt-0.5 leading-relaxed">
+            <div className="p-4 sm:p-5 bg-[var(--danger-surface-bg)] border-t border-[var(--status-error-border)]/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="min-w-0 space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span
+                    className="inline-flex items-center gap-1 text-[10px] font-mono font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[var(--status-error-bg)] text-[var(--status-error-fg)] border border-[var(--status-error-border)]"
+                  >
+                    <span aria-hidden="true">⚠</span>
+                    <span>Irreversible</span>
+                  </span>
+                  <h3 className="text-xs font-semibold text-[var(--status-error-fg)]">
+                    Delete Account &amp; Financial Records
+                  </h3>
+                </div>
+                <p className="text-[11px] text-[var(--text-secondary)] max-w-lg leading-relaxed">
                   Permanently purge your account, transaction ledger, category taxonomy, and people registers. This operation is non-reversible.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={onOpenDeleteModal}
-                className="min-h-[38px] px-3.5 py-1.5 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800 rounded-md transition-colors cursor-pointer shrink-0 w-full sm:w-auto"
+                className="min-h-[38px] px-3.5 py-1.5 text-xs font-semibold text-[var(--danger-btn-fg)] bg-[var(--danger-btn-bg)] hover:bg-[var(--danger-btn-hover-bg)] border border-[var(--danger-btn-border)] hover:border-[var(--status-error-fg)]/60 rounded-md transition-colors cursor-pointer shrink-0 w-full sm:w-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--status-error-fg)]"
               >
                 Delete Account…
               </button>
@@ -425,7 +449,7 @@ export function SettingsView({
               <div className="p-3 bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] rounded-lg text-xs space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold text-[var(--text-primary)]">Android Automatic SMS Capture</span>
-                  <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 shrink-0">
+                  <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-[var(--status-success-bg)] text-[var(--status-success-fg)] border border-[var(--status-success-border)] shrink-0">
                     Active Bridge
                   </span>
                 </div>
@@ -514,9 +538,11 @@ export function SettingsView({
                   Data &amp; Synchronization Engine
                 </h3>
                 <span className={`text-[10px] font-mono uppercase px-1.5 py-0.5 rounded-xs border ${
-                  pendingSyncCount > 0
-                    ? 'bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950 dark:text-amber-200'
-                    : 'bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-950 dark:text-emerald-200'
+                  isSyncing
+                    ? 'bg-[var(--status-info-bg)] text-[var(--status-info-fg)] border-[var(--status-info-border)]'
+                    : pendingSyncCount > 0
+                      ? 'bg-[var(--status-warning-bg)] text-[var(--status-warning-fg)] border-[var(--status-warning-border)]'
+                      : 'bg-[var(--status-success-bg)] text-[var(--status-success-fg)] border-[var(--status-success-border)]'
                 }`}>
                   {isSyncing ? 'Syncing…' : pendingSyncCount > 0 ? `${pendingSyncCount} Pending` : 'All Synced'}
                 </span>

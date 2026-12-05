@@ -155,7 +155,9 @@ export function AuthForm({
       Boolean(initialError) ||
       (typeof window !== 'undefined' && window.location.search.includes('error='));
     const isExplicitLogout =
-      typeof window !== 'undefined' && window.location.search.includes('logout=');
+      typeof window !== 'undefined' &&
+      (window.location.search.includes('logout=') ||
+        window.location.search.includes('message=account_deleted'));
 
     if (hasError || isExplicitLogout) {
       void clearCachedPwaUserContext();
@@ -565,7 +567,7 @@ export function AuthForm({
               placeholder="you@domain.com or username"
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
-              className="w-full h-10 px-3 text-[13px] rounded-[4px] bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--brand-evergreen)] focus:ring-2 focus:ring-[var(--focus-ring)]/20 transition-all"
+              className="w-full h-10 px-3 text-[13px] rounded-[4px] bg-[var(--input-bg)] border border-[var(--input-border)] hover:border-[var(--input-border-hover)] text-[var(--text-primary)] placeholder:text-[var(--input-placeholder)] focus:outline-none focus:border-[var(--brand-evergreen)] focus:ring-2 focus:ring-[var(--focus-ring)]/20 transition-all"
             />
           </div>
 
@@ -596,7 +598,7 @@ export function AuthForm({
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full h-10 px-3 pr-10 text-[13px] rounded-[4px] bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--brand-evergreen)] focus:ring-2 focus:ring-[var(--focus-ring)]/20 transition-all"
+                className="w-full h-10 px-3 pr-10 text-[13px] rounded-[4px] bg-[var(--input-bg)] border border-[var(--input-border)] hover:border-[var(--input-border-hover)] text-[var(--text-primary)] placeholder:text-[var(--input-placeholder)] focus:outline-none focus:border-[var(--brand-evergreen)] focus:ring-2 focus:ring-[var(--focus-ring)]/20 transition-all"
               />
               <button
                 type="button"
@@ -802,7 +804,7 @@ export function AuthForm({
               placeholder="e.g. rahul_sharma (or leave blank)"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              className="w-full h-10 px-3 text-[13px] rounded-[4px] bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--brand-evergreen)] focus:ring-2 focus:ring-[var(--focus-ring)]/20 transition-all lowercase"
+              className="w-full h-10 px-3 text-[13px] rounded-[4px] bg-[var(--input-bg)] border border-[var(--input-border)] hover:border-[var(--input-border-hover)] text-[var(--text-primary)] placeholder:text-[var(--input-placeholder)] focus:outline-none focus:border-[var(--brand-evergreen)] focus:ring-2 focus:ring-[var(--focus-ring)]/20 transition-all lowercase"
             />
           </div>
 
@@ -823,7 +825,7 @@ export function AuthForm({
               placeholder="you@domain.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full h-10 px-3 text-[13px] rounded-[4px] bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--brand-evergreen)] focus:ring-2 focus:ring-[var(--focus-ring)]/20 transition-all"
+              className="w-full h-10 px-3 text-[13px] rounded-[4px] bg-[var(--input-bg)] border border-[var(--input-border)] hover:border-[var(--input-border-hover)] text-[var(--text-primary)] placeholder:text-[var(--input-placeholder)] focus:outline-none focus:border-[var(--brand-evergreen)] focus:ring-2 focus:ring-[var(--focus-ring)]/20 transition-all"
             />
           </div>
 
@@ -858,7 +860,7 @@ export function AuthForm({
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full h-10 px-3 pr-10 text-[13px] rounded-[4px] bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--brand-evergreen)] focus:ring-2 focus:ring-[var(--focus-ring)]/20 transition-all"
+                className="w-full h-10 px-3 pr-10 text-[13px] rounded-[4px] bg-[var(--input-bg)] border border-[var(--input-border)] hover:border-[var(--input-border-hover)] text-[var(--text-primary)] placeholder:text-[var(--input-placeholder)] focus:outline-none focus:border-[var(--brand-evergreen)] focus:ring-2 focus:ring-[var(--focus-ring)]/20 transition-all"
               />
               <button
                 type="button"
@@ -936,7 +938,7 @@ export function AuthForm({
                 placeholder="••••••••"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="w-full h-10 px-3 pr-10 text-[13px] rounded-[4px] bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--brand-evergreen)] focus:ring-2 focus:ring-[var(--focus-ring)]/20 transition-all"
+                className="w-full h-10 px-3 pr-10 text-[13px] rounded-[4px] bg-[var(--input-bg)] border border-[var(--input-border)] hover:border-[var(--input-border-hover)] text-[var(--text-primary)] placeholder:text-[var(--input-placeholder)] focus:outline-none focus:border-[var(--brand-evergreen)] focus:ring-2 focus:ring-[var(--focus-ring)]/20 transition-all"
               />
               <button
                 type="button"
@@ -1176,7 +1178,7 @@ export function AuthForm({
               placeholder="you@domain.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full h-10 px-3 text-[13px] rounded-[4px] bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--brand-evergreen)] focus:ring-2 focus:ring-[var(--focus-ring)]/20 transition-all"
+              className="w-full h-10 px-3 text-[13px] rounded-[4px] bg-[var(--input-bg)] border border-[var(--input-border)] hover:border-[var(--input-border-hover)] text-[var(--text-primary)] placeholder:text-[var(--input-placeholder)] focus:outline-none focus:border-[var(--brand-evergreen)] focus:ring-2 focus:ring-[var(--focus-ring)]/20 transition-all"
             />
             <p className="text-[11px] leading-5 text-[var(--text-muted)]">Enter the email used for your account. For privacy, we can’t confirm account registration from this screen.</p>
           </div>
@@ -1264,7 +1266,7 @@ export function AuthForm({
                 setUnconfirmedEmail(e.target.value);
                 setEmail(e.target.value);
               }}
-              className="w-full h-10 px-3 text-[13px] rounded-[4px] bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--brand-evergreen)] focus:ring-2 focus:ring-[var(--focus-ring)]/20 transition-all"
+              className="w-full h-10 px-3 text-[13px] rounded-[4px] bg-[var(--input-bg)] border border-[var(--input-border)] hover:border-[var(--input-border-hover)] text-[var(--text-primary)] placeholder:text-[var(--input-placeholder)] focus:outline-none focus:border-[var(--brand-evergreen)] focus:ring-2 focus:ring-[var(--focus-ring)]/20 transition-all"
             />
           </div>
 

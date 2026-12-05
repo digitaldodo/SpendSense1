@@ -36,7 +36,7 @@ export function UnsavedChangesDialog({
       className="p-5 space-y-4"
     >
         <div className="flex items-start gap-3">
-          <div className="flex items-center justify-center w-9 h-9 rounded-full bg-amber-500/10 text-amber-500 shrink-0 text-base font-semibold">
+          <div className="flex items-center justify-center w-9 h-9 rounded-full bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] text-[var(--status-warning-fg)] shrink-0 text-base font-semibold">
             ⚠
           </div>
           <div className="space-y-1">
@@ -67,7 +67,7 @@ export function UnsavedChangesDialog({
           <button
             type="button"
             onClick={onDiscard}
-            className="px-3.5 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 rounded-lg transition-colors cursor-pointer"
+            className="px-3.5 py-2 text-xs font-semibold text-[var(--danger-btn-fg)] bg-[var(--danger-btn-bg)] border border-[var(--danger-btn-border)] hover:bg-[var(--danger-btn-hover-bg)] rounded-lg transition-colors cursor-pointer"
           >
             Discard
           </button>

@@ -504,7 +504,7 @@ export function QuickAddModal({
               {isEditMode ? 'Edit Transaction' : 'Record Transaction'}
             </h2>
             {consecutiveSuccessToast && (
-              <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-sm">
+              <span className="text-[11px] font-medium text-[var(--status-success-fg)] bg-[var(--status-success-bg)] border border-[var(--status-success-border)] px-2 py-0.5 rounded-sm">
                 ✓ {consecutiveSuccessToast}
               </span>
             )}
@@ -522,7 +522,7 @@ export function QuickAddModal({
 
         {/* Error Notification */}
         {errorMessage && (
-          <div className="mt-4 p-3 text-xs bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300 rounded-md">
+          <div role="alert" className="mt-4 p-3 text-xs bg-[var(--status-error-bg)] border border-[var(--status-error-border)] text-[var(--status-error-fg)] rounded-md">
             <span className="font-semibold">Error:</span> {errorMessage}
           </div>
         )}
@@ -533,9 +533,9 @@ export function QuickAddModal({
             <button
               type="button"
               onClick={() => handleTypeChange('expense')}
-              className={`py-1.5 rounded-md transition-colors ${
+              className={`py-1.5 rounded-md transition-colors cursor-pointer ${
                 type === 'expense'
-                  ? 'bg-[var(--bg-surface)] text-red-600 dark:text-red-400 shadow-xs font-semibold'
+                  ? 'bg-[var(--bg-surface)] text-[var(--expense-fg)] border border-[var(--border-subtle)] shadow-xs font-semibold'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -544,9 +544,9 @@ export function QuickAddModal({
             <button
               type="button"
               onClick={() => handleTypeChange('income')}
-              className={`py-1.5 rounded-md transition-colors ${
+              className={`py-1.5 rounded-md transition-colors cursor-pointer ${
                 type === 'income'
-                  ? 'bg-[var(--bg-surface)] text-emerald-600 dark:text-emerald-400 shadow-xs font-semibold'
+                  ? 'bg-[var(--bg-surface)] text-[var(--income-fg)] border border-[var(--border-subtle)] shadow-xs font-semibold'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -746,10 +746,10 @@ export function QuickAddModal({
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <span className="text-xs font-medium text-[var(--text-secondary)]">
-                  Necessity <span className="text-red-500">*</span>
+                  Necessity <span className="text-[var(--status-error-fg)]">*</span>
                 </span>
                 {!necessity && (
-                  <span className="text-[10px] text-amber-600 dark:text-amber-400 font-medium">
+                  <span className="text-[10px] text-[var(--status-warning-fg)] font-medium">
                     Please select tier
                   </span>
                 )}

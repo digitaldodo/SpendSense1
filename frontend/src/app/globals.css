@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Bind Tailwind `dark:` utilities strictly to explicit theme selection (.dark / [data-theme="dark"]),
+   never leaking OS prefers-color-scheme into Archival Light mode or vice versa. */
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
 @theme inline {
   --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -32,6 +36,8 @@
    Light Mode (Warm Archival Paper baseline)
    ========================================================================== */
 :root, .light, [data-theme="light"] {
+  color-scheme: light;
+
   /* Canvas & Surfaces */
   --bg-canvas: #F8F8F6;
   --bg-surface: #FFFFFF;
@@ -41,108 +47,142 @@
   /* Typography & Text (Strict WCAG AA/AAA charcoal scale) */
   --text-primary: #181615;
   --text-secondary: #494541;
-  --text-muted: #736E66;
+  --text-muted: #5F5A53;
   --text-inverse: #FFFFFF;
 
-  /* Borders & Dividers */
-  --border-hairline: #E4E2DC;
-  --border-subtle: #CDCABF;
-  --border-strong: #9C978D;
+  /* Borders, Inputs & Dividers */
+  --border-hairline: #DEDAD2;
+  --border-subtle: #BDB8AD;
+  --border-strong: #857F75;
+  --input-bg: #FFFFFF;
+  --input-border: #969084;
+  --input-border-hover: #736E66;
+  --input-placeholder: #68635B;
   --focus-ring: #181615;
 
   /* SpendSense Brand Accents (Subtle Archival Evergreen & Copper) */
   --brand-evergreen: #193F37;
   --brand-evergreen-fg: #193F37;
   --brand-evergreen-soft: #EEF4F2;
-  --brand-evergreen-border: #C4D6D0;
+  --brand-evergreen-border: #B8CEC7;
   --brand-copper: #B67645;
-  --accent-emerald: #10B981;
+  --accent-emerald: #15803D;
 
-  /* Primary Actions */
+  /* Primary & Secondary Actions */
   --action-primary-bg: #181615;
   --action-primary-fg: #FFFFFF;
   --action-primary-hover: #2B2826;
-  --action-secondary-bg: transparent;
-  --action-secondary-border: #CDCABF;
+  --action-secondary-bg: #FFFFFF;
+  --action-secondary-fg: #181615;
+  --action-secondary-border: #A8A296;
+  --action-secondary-hover: #F1F1ED;
 
   /* Financial Semantics */
-  --income-fg: #166534;
-  --income-bg: #F0FDF4;
-  --income-border: #BBF7D0;
-  --income-dot: #22C55E;
+  --income-fg: #14532D;
+  --income-bg: #EEF7F1;
+  --income-border: #A7D7BA;
+  --income-dot: #15803D;
   --expense-fg: #991B1B;
-  --expense-bg: #FEF2F2;
-  --expense-border: #FECDD3;
-  --expense-dot: #EF4444;
+  --expense-bg: #FDF4F4;
+  --expense-border: #E5B4B4;
+  --expense-dot: #B91C1C;
 
   /* Semantic Tags: Necessity Classification */
   --tag-essential-fg: #1E40AF;
   --tag-essential-bg: #EFF6FF;
   --tag-essential-border: #BFDBFE;
-  --tag-essential-dot: #3B82F6;
+  --tag-essential-dot: #2563EB;
 
-  --tag-optional-fg: #92400E;
-  --tag-optional-bg: #FFFBEB;
-  --tag-optional-border: #FDE68A;
-  --tag-optional-dot: #F59E0B;
+  --tag-optional-fg: #7C3A06;
+  --tag-optional-bg: #FDF7EC;
+  --tag-optional-border: #E8C78E;
+  --tag-optional-dot: #B45309;
 
   --tag-luxury-fg: #6B21A8;
   --tag-luxury-bg: #FAF5FF;
   --tag-luxury-border: #E9D5FF;
-  --tag-luxury-dot: #A855F7;
+  --tag-luxury-dot: #9333EA;
 
   /* Semantic Tags: Payment Method */
   --tag-cash-fg: #292524;
-  --tag-cash-bg: #F5F5F4;
-  --tag-cash-border: #E7E5E4;
+  --tag-cash-bg: #F3F2EE;
+  --tag-cash-border: #D6D3CB;
   --tag-cash-dot: #78716C;
 
-  --tag-online-fg: #0369A1;
-  --tag-online-bg: #F0F9FF;
-  --tag-online-border: #BAE6FD;
+  --tag-online-fg: #0C4A6E;
+  --tag-online-bg: #EFF7FC;
+  --tag-online-border: #B5D7EA;
   --tag-online-dot: #0284C7;
 
-  --tag-upi-fg: #0F766E;
-  --tag-upi-bg: #F0FDFA;
-  --tag-upi-border: #99F6E4;
-  --tag-upi-dot: #14B8A6;
+  --tag-upi-fg: #115E59;
+  --tag-upi-bg: #EDF8F6;
+  --tag-upi-border: #A5D8D0;
+  --tag-upi-dot: #0F766E;
 
   /* Semantic Tags: Connection & Integrations */
-  --tag-connected-fg: #166534;
-  --tag-connected-bg: #F0FDF4;
-  --tag-connected-border: #BBF7D0;
-  --tag-connected-dot: #22C55E;
+  --tag-connected-fg: #14532D;
+  --tag-connected-bg: #EEF7F1;
+  --tag-connected-border: #A7D7BA;
+  --tag-connected-dot: #15803D;
 
-  --tag-disconnected-fg: #57534E;
-  --tag-disconnected-bg: #F5F5F4;
-  --tag-disconnected-border: #E7E5E4;
-  --tag-disconnected-dot: #A8A29E;
+  --tag-disconnected-fg: #494541;
+  --tag-disconnected-bg: #F1F1ED;
+  --tag-disconnected-border: #D4D0C7;
+  --tag-disconnected-dot: #78716C;
 
-  /* System Status */
-  --status-warning-fg: #92400E;
-  --status-warning-bg: #FFFBEB;
-  --status-warning-border: #FDE68A;
-  --status-error-fg: #991B1B;
-  --status-error-bg: #FEF2F2;
-  --status-error-border: #FECACA;
-  --status-success-fg: #166534;
-  --status-success-bg: #F0FDF4;
-  --status-success-border: #BBF7D0;
+  /* System Status (WCAG AA compliant on Warm Paper) */
+  --status-info-fg: #1E4E68;
+  --status-info-bg: #EFF6FA;
+  --status-info-border: #B3D4E5;
+  --status-info-dot: #0369A1;
+
+  --status-warning-fg: #7C3A06;
+  --status-warning-bg: #FDF7EC;
+  --status-warning-border: #E8C78E;
+  --status-warning-dot: #B45309;
+
+  --status-error-fg: #881313;
+  --status-error-bg: #FDF4F4;
+  --status-error-border: #E5B4B4;
+  --status-error-dot: #B91C1C;
+
+  --status-success-fg: #14532D;
+  --status-success-bg: #EEF7F1;
+  --status-success-border: #A7D7BA;
+  --status-success-dot: #15803D;
+
+  --status-neutral-fg: #494541;
+  --status-neutral-bg: #F1F1ED;
+  --status-neutral-border: #D4D0C7;
+  --status-neutral-dot: #736E66;
+
+  /* Danger Zone & Destructive Action Tokens */
+  --danger-surface-bg: #FAF1F1;
+  --danger-btn-bg: #FFFFFF;
+  --danger-btn-fg: #991B1B;
+  --danger-btn-border: #D99B9B;
+  --danger-btn-hover-bg: #FCE8E8;
+  --danger-solid-bg: #991B1B;
+  --danger-solid-hover: #7F1D1D;
+  --danger-solid-fg: #FFFFFF;
 
   /* Interactive States */
-  --state-disabled-fg: #9C978D;
-  --state-disabled-bg: #F1F1ED;
-  --state-hover-overlay: rgba(0, 0, 0, 0.03);
+  --state-disabled-fg: #7A756D;
+  --state-disabled-bg: #EBEAE4;
+  --state-disabled-border: #D8D4CB;
+  --state-hover-overlay: rgba(24, 22, 21, 0.045);
   --shadow-dialog: 0 4px 16px rgba(0, 0, 0, 0.08);
 }
 
 /* ==========================================================================
    SpendSense — Ledger Minimal Design Tokens
    Dark Mode (Restrained Obsidian baseline)
-   Activated by .dark class or OS dark preference
+   Activated by .dark / [data-theme="dark"] class or OS dark preference when unset
    ========================================================================== */
 @media (prefers-color-scheme: dark) {
-  :root:not(.light) {
+  :root:not(.light):not([data-theme="light"]) {
+    color-scheme: dark;
+
     --bg-canvas: #0C0A09;
     --bg-surface: #171513;
     --bg-surface-subtle: #221F1C;
@@ -150,12 +190,16 @@
 
     --text-primary: #F5F5F4;
     --text-secondary: #A8A29E;
-    --text-muted: #78716C;
+    --text-muted: #8C857F;
     --text-inverse: #0C0A09;
 
     --border-hairline: #292524;
     --border-subtle: #3F3B37;
     --border-strong: #57534E;
+    --input-bg: #0C0A09;
+    --input-border: #3F3B37;
+    --input-border-hover: #57534E;
+    --input-placeholder: #78716C;
     --focus-ring: #F5F5F4;
 
     /* SpendSense Brand Accents (Subtle Obsidian Evergreen & Copper) */
@@ -170,7 +214,9 @@
     --action-primary-fg: #0C0A09;
     --action-primary-hover: #E7E5E4;
     --action-secondary-bg: transparent;
+    --action-secondary-fg: #F5F5F4;
     --action-secondary-border: #3F3B37;
+    --action-secondary-hover: #221F1C;
 
     --income-fg: #86EFAC;
     --income-bg: rgba(34, 197, 94, 0.14);
@@ -221,24 +267,51 @@
     --tag-disconnected-border: rgba(255, 255, 255, 0.1);
     --tag-disconnected-dot: #78716C;
 
+    --status-info-fg: #7DD3FC;
+    --status-info-bg: rgba(14, 165, 233, 0.14);
+    --status-info-border: rgba(14, 165, 233, 0.28);
+    --status-info-dot: #38BDF8;
+
     --status-warning-fg: #FCD34D;
     --status-warning-bg: rgba(245, 158, 11, 0.14);
     --status-warning-border: rgba(245, 158, 11, 0.28);
+    --status-warning-dot: #FBBF24;
+
     --status-error-fg: #FCA5A5;
     --status-error-bg: rgba(239, 68, 68, 0.14);
     --status-error-border: rgba(239, 68, 68, 0.28);
+    --status-error-dot: #F87171;
+
     --status-success-fg: #86EFAC;
     --status-success-bg: rgba(34, 197, 94, 0.14);
     --status-success-border: rgba(34, 197, 94, 0.28);
+    --status-success-dot: #4ADE80;
 
-    --state-disabled-fg: #57534E;
+    --status-neutral-fg: #D6D3D1;
+    --status-neutral-bg: rgba(255, 255, 255, 0.06);
+    --status-neutral-border: rgba(255, 255, 255, 0.14);
+    --status-neutral-dot: #A8A29E;
+
+    --danger-surface-bg: rgba(127, 29, 29, 0.18);
+    --danger-btn-bg: rgba(127, 29, 29, 0.35);
+    --danger-btn-fg: #FECACA;
+    --danger-btn-border: rgba(248, 113, 113, 0.38);
+    --danger-btn-hover-bg: rgba(153, 27, 27, 0.45);
+    --danger-solid-bg: #B91C1C;
+    --danger-solid-hover: #991B1B;
+    --danger-solid-fg: #FFFFFF;
+
+    --state-disabled-fg: #78716C;
     --state-disabled-bg: #1C1917;
+    --state-disabled-border: #292524;
     --state-hover-overlay: rgba(255, 255, 255, 0.04);
     --shadow-dialog: 0 4px 20px rgba(0, 0, 0, 0.6);
   }
 }
 
 .dark, [data-theme="dark"] {
+  color-scheme: dark;
+
   --bg-canvas: #0C0A09;
   --bg-surface: #171513;
   --bg-surface-subtle: #221F1C;
@@ -246,12 +319,16 @@
 
   --text-primary: #F5F5F4;
   --text-secondary: #A8A29E;
-  --text-muted: #78716C;
+  --text-muted: #8C857F;
   --text-inverse: #0C0A09;
 
   --border-hairline: #292524;
   --border-subtle: #3F3B37;
   --border-strong: #57534E;
+  --input-bg: #0C0A09;
+  --input-border: #3F3B37;
+  --input-border-hover: #57534E;
+  --input-placeholder: #78716C;
   --focus-ring: #F5F5F4;
 
   /* SpendSense Brand Accents (Subtle Obsidian Evergreen & Copper) */
@@ -266,7 +343,9 @@
   --action-primary-fg: #0C0A09;
   --action-primary-hover: #E7E5E4;
   --action-secondary-bg: transparent;
+  --action-secondary-fg: #F5F5F4;
   --action-secondary-border: #3F3B37;
+  --action-secondary-hover: #221F1C;
 
   --income-fg: #86EFAC;
   --income-bg: rgba(34, 197, 94, 0.14);
@@ -317,18 +396,43 @@
   --tag-disconnected-border: rgba(255, 255, 255, 0.1);
   --tag-disconnected-dot: #78716C;
 
+  --status-info-fg: #7DD3FC;
+  --status-info-bg: rgba(14, 165, 233, 0.14);
+  --status-info-border: rgba(14, 165, 233, 0.28);
+  --status-info-dot: #38BDF8;
+
   --status-warning-fg: #FCD34D;
   --status-warning-bg: rgba(245, 158, 11, 0.14);
   --status-warning-border: rgba(245, 158, 11, 0.28);
+  --status-warning-dot: #FBBF24;
+
   --status-error-fg: #FCA5A5;
   --status-error-bg: rgba(239, 68, 68, 0.14);
   --status-error-border: rgba(239, 68, 68, 0.28);
+  --status-error-dot: #F87171;
+
   --status-success-fg: #86EFAC;
   --status-success-bg: rgba(34, 197, 94, 0.14);
   --status-success-border: rgba(34, 197, 94, 0.28);
+  --status-success-dot: #4ADE80;
 
-  --state-disabled-fg: #57534E;
+  --status-neutral-fg: #D6D3D1;
+  --status-neutral-bg: rgba(255, 255, 255, 0.06);
+  --status-neutral-border: rgba(255, 255, 255, 0.14);
+  --status-neutral-dot: #A8A29E;
+
+  --danger-surface-bg: rgba(127, 29, 29, 0.18);
+  --danger-btn-bg: rgba(127, 29, 29, 0.35);
+  --danger-btn-fg: #FECACA;
+  --danger-btn-border: rgba(248, 113, 113, 0.38);
+  --danger-btn-hover-bg: rgba(153, 27, 27, 0.45);
+  --danger-solid-bg: #B91C1C;
+  --danger-solid-hover: #991B1B;
+  --danger-solid-fg: #FFFFFF;
+
+  --state-disabled-fg: #78716C;
   --state-disabled-bg: #1C1917;
+  --state-disabled-border: #292524;
   --state-hover-overlay: rgba(255, 255, 255, 0.04);
   --shadow-dialog: 0 4px 20px rgba(0, 0, 0, 0.6);
 }
@@ -342,10 +446,17 @@
 
 html {
   background-color: #0D0D0F;
+  color-scheme: dark;
 }
 
 html.light, [data-theme="light"] {
   background-color: #FBFBF9;
+  color-scheme: light;
+}
+
+html.dark, [data-theme="dark"] {
+  background-color: #0C0A09;
+  color-scheme: dark;
 }
 
 body {
@@ -396,28 +507,28 @@ body {
 }
 
 .glass-nav {
-  /* Opaque-enough theme fallback for browsers without backdrop-filter. */
-  background-color: rgba(248, 248, 246, 0.94);
-  border-color: color-mix(in srgb, var(--border-hairline) 78%, transparent);
+  /* Opaque-enough theme fallback so standalone PWA and browser render identically without washout. */
+  background-color: rgba(248, 248, 246, 0.96);
+  border-color: var(--border-hairline);
   box-shadow: 0 1px 8px rgba(20, 18, 16, 0.035);
   isolation: isolate;
   transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
 }
 
 .dark .glass-nav, [data-theme="dark"] .glass-nav {
-  background-color: rgba(12, 10, 9, 0.94);
+  background-color: rgba(12, 10, 9, 0.96);
   box-shadow: 0 1px 10px rgba(0, 0, 0, 0.16);
 }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass-nav {
-    background-color: color-mix(in srgb, var(--bg-canvas) 74%, transparent);
-    -webkit-backdrop-filter: blur(16px) saturate(130%);
-    backdrop-filter: blur(16px) saturate(130%);
+    background-color: color-mix(in srgb, var(--bg-canvas) 92%, transparent);
+    -webkit-backdrop-filter: blur(12px) saturate(110%);
+    backdrop-filter: blur(12px) saturate(110%);
   }
 }
 .glass-bottom-nav {
-  background-color: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+  background-color: color-mix(in srgb, var(--bg-surface) 95%, transparent);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }

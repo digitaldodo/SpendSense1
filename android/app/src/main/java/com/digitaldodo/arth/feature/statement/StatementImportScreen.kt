@@ -56,6 +56,8 @@ fun StatementImportScreen(
     }
 
     Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets.ime,
         topBar = {
             TopAppBar(
                 title = { Text("Import Bank Statement", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)) },
@@ -73,16 +75,19 @@ fun StatementImportScreen(
             if (state.rows.isNotEmpty()) {
                 Surface(
                     color = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 6.dp,
+                    tonalElevation = 0.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        HorizontalDivider(color = ArthTheme.colors.border, thickness = 1.dp)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .navigationBarsPadding()
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
                         Column {
                             Text(
                                 text = "${state.selectedCount} of ${state.rows.size} selected",
@@ -113,6 +118,7 @@ fun StatementImportScreen(
                                 Spacer(Modifier.width(6.dp))
                                 Text("Import (${state.selectedCount})")
                             }
+                        }
                         }
                     }
                 }

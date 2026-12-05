@@ -2,7 +2,7 @@ import Fastify, { FastifyInstance } from 'fastify';
 import { AppConfig, loadConfig } from './config/index.js';
 import { registerCors } from './plugins/cors.js';
 import { registerAuth, TokenVerifier } from './plugins/auth.js';
-import { healthRoutes } from './modules/health/health.routes.js';
+import { healthRoutes, root } from './modules/health/health.routes.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import { transactionRoutes } from './modules/transactions/transaction.routes.js';
 import type { ITransactionService } from './modules/transactions/transaction.service.js';
@@ -58,6 +58,7 @@ export async function buildApp(
   await registerAuth(app, config, customVerifier);
 
   // Register domain modules
+  await app.register(root, { config });
   await app.register(healthRoutes);
   await app.register(authRoutes);
   await app.register(transactionRoutes, {

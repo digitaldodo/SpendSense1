@@ -30,7 +30,7 @@ export default async function LoginPage({
     );
   }
 
-  // If user is already authenticated with active session, redirect to home
+  // If user is already authenticated with active session, preserve it and return to app
   try {
     const supabase = await createClient();
     const {
@@ -38,6 +38,16 @@ export default async function LoginPage({
     } = await supabase.auth.getUser();
 
     if (user) {
+      if (params.error) {
+        const isCancelled =
+          params.error === 'access_denied' ||
+          /cancel/i.test(params.error_description || '');
+        redirect(
+          isCancelled
+            ? '/?auth_notice=account_switch_cancelled'
+            : '/?auth_notice=account_switch_failed'
+        );
+      }
       redirect('/');
     }
   } catch {

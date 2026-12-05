@@ -1,17 +1,16 @@
 package com.digitaldodo.arth.feature.balances
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.SyncAlt
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.digitaldodo.arth.core.designsystem.*
 import com.digitaldodo.arth.core.model.Money
 import java.text.SimpleDateFormat
@@ -25,24 +24,14 @@ fun BalancesScreen(
     val state by viewModel.uiState.collectAsState()
 
     Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.background)
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.Default.ArrowBack, contentDescription = "Back")
-                }
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = "Account Balances",
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-            }
+            ArthSubScreenTopBar(
+                title = "Account Balances",
+                subtitle = "Cash & online baselines",
+                onBack = onBack
+            )
         }
     ) { padding ->
         LazyColumn(
@@ -50,39 +39,41 @@ fun BalancesScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp)
         ) {
             // Net Total Balance Card
             item {
                 ArthCard {
                     Text(
-                        text = "Total Balance",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = ArthTheme.colors.textSecondary
+                        text = "TOTAL BALANCE",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = ArthTheme.colors.textMuted
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = state.currentBalances.formattedTotal,
-                        style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
+                        style = ArthFigureHeroStyle.copy(fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(14.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         ArthButton(
-                            text = "Set Starting Balance",
+                            text = "Starting Balance",
                             onClick = { viewModel.showConfigureDialog(true) },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1.15f)
                         )
                         ArthOutlinedButton(
                             text = "Transfer",
                             icon = Icons.Default.SyncAlt,
                             onClick = { viewModel.showTransferDialog(true) },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(0.85f)
                         )
                     }
                 }
@@ -91,46 +82,72 @@ fun BalancesScreen(
             // Account Breakdown
             item {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    ArthCard(modifier = Modifier.weight(1f)) {
+                    ArthCard(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        contentPadding = PaddingValues(14.dp)
+                    ) {
                         Text(
                             text = "Cash Balance",
                             style = MaterialTheme.typography.labelMedium,
-                            color = ArthTheme.colors.textSecondary
+                            color = ArthTheme.colors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = state.currentBalances.formattedCash,
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            color = ArthTheme.colors.amber
+                            style = ArthFigureMediumStyle.copy(fontWeight = FontWeight.Bold),
+                            color = ArthTheme.colors.amber,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = "Starting: ${Money.formatPaise(state.startingBalances.cashPaise)}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = ArthTheme.colors.textMuted
+                            text = "Start: ${Money.formatPaise(state.startingBalances.cashPaise)}",
+                            style = ArthTimestampStyle,
+                            color = ArthTheme.colors.textMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
 
-                    ArthCard(modifier = Modifier.weight(1f)) {
+                    ArthCard(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        contentPadding = PaddingValues(14.dp)
+                    ) {
                         Text(
                             text = "Online Balance",
                             style = MaterialTheme.typography.labelMedium,
-                            color = ArthTheme.colors.textSecondary
+                            color = ArthTheme.colors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = state.currentBalances.formattedOnline,
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            color = ArthTheme.colors.blue
+                            style = ArthFigureMediumStyle.copy(fontWeight = FontWeight.Bold),
+                            color = ArthTheme.colors.tagOnlineFg,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = "Starting: ${Money.formatPaise(state.startingBalances.onlinePaise)}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = ArthTheme.colors.textMuted
+                            text = "Start: ${Money.formatPaise(state.startingBalances.onlinePaise)}",
+                            style = ArthTimestampStyle,
+                            color = ArthTheme.colors.textMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }

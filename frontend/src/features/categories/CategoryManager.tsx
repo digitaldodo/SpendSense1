@@ -408,11 +408,11 @@ export function CategoryManager({ userId, onCategoryChange }: CategoryManagerPro
 
       {/* Notifications / Alerts */}
       {successBanner && (
-        <div className="p-3 text-xs bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 text-emerald-800 dark:text-emerald-200 rounded-md flex items-center justify-between transition-all">
+        <div role="status" className="p-3 text-xs bg-[var(--status-success-bg)] border border-[var(--status-success-border)] text-[var(--status-success-fg)] rounded-md flex items-center justify-between transition-all">
           <span>✓ {successBanner}</span>
           <button
             onClick={() => setSuccessBanner(null)}
-            className="text-emerald-600 dark:text-emerald-400 font-bold ml-2 cursor-pointer"
+            className="text-[var(--status-success-fg)] font-bold ml-2 cursor-pointer"
           >
             ✕
           </button>
@@ -420,11 +420,11 @@ export function CategoryManager({ userId, onCategoryChange }: CategoryManagerPro
       )}
 
       {errorMessage && (
-        <div className="p-3 text-xs bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-red-800 dark:text-red-200 rounded-md flex items-center justify-between">
+        <div role="alert" className="p-3 text-xs bg-[var(--status-error-bg)] border border-[var(--status-error-border)] text-[var(--status-error-fg)] rounded-md flex items-center justify-between">
           <span>⚠️ {errorMessage}</span>
           <button
             onClick={() => setErrorMessage(null)}
-            className="text-red-600 dark:text-red-400 font-bold ml-2 cursor-pointer"
+            className="text-[var(--status-error-fg)] font-bold ml-2 cursor-pointer"
           >
             ✕
           </button>
@@ -482,7 +482,7 @@ export function CategoryManager({ userId, onCategoryChange }: CategoryManagerPro
           </div>
 
           {createError && (
-            <div className="p-2 text-xs bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 text-red-700 dark:text-red-300 rounded-md">
+            <div role="alert" className="p-2 text-xs bg-[var(--status-error-bg)] border border-[var(--status-error-border)] text-[var(--status-error-fg)] rounded-md">
               {createError}
             </div>
           )}
@@ -769,7 +769,7 @@ export function CategoryManager({ userId, onCategoryChange }: CategoryManagerPro
                       </div>
 
                       {updateError && (
-                        <span className="text-[10px] text-red-600 dark:text-red-400 font-medium">
+                        <span className="text-[10px] text-[var(--status-error-fg)] font-medium">
                           ⚠️ {updateError}
                         </span>
                       )}
@@ -801,7 +801,7 @@ export function CategoryManager({ userId, onCategoryChange }: CategoryManagerPro
                     <button
                       type="button"
                       onClick={() => setArchivingCategory(cat)}
-                      className="px-2 py-1 text-[11px] font-medium text-amber-800 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-950/40 rounded-xs transition-colors cursor-pointer"
+                      className="px-2 py-1 text-[11px] font-medium text-[var(--status-warning-fg)] hover:bg-[var(--status-warning-bg)] rounded-xs transition-colors cursor-pointer"
                     >
                       Archive
                     </button>
@@ -860,7 +860,7 @@ export function CategoryManager({ userId, onCategoryChange }: CategoryManagerPro
                   <button
                     type="button"
                     onClick={() => handleRestore(cat)}
-                    className="px-2 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 rounded-xs transition-colors cursor-pointer"
+                    className="px-2 py-1 text-[11px] font-medium text-[var(--status-success-fg)] hover:bg-[var(--status-success-bg)] rounded-xs transition-colors cursor-pointer"
                   >
                     Restore
                   </button>
@@ -930,7 +930,7 @@ export function CategoryManager({ userId, onCategoryChange }: CategoryManagerPro
                           void deleteAndSyncMerchantRule(userId, rule.id).then(setMerchantRules);
                           showNotification(`Removed rule for "${rule.cleanName || rule.pattern}"`);
                         }}
-                        className="px-2 py-1 text-[11px] font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xs cursor-pointer"
+                        className="px-2 py-1 text-[11px] font-medium text-[var(--status-error-fg)] hover:bg-[var(--status-error-bg)] rounded-xs cursor-pointer"
                       >
                         Delete
                       </button>

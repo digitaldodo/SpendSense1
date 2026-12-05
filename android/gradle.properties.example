@@ -1,0 +1,26 @@
+# ==============================================================================
+# SpendSense Android — Gradle Environment / Properties Example
+# ==============================================================================
+# DO NOT commit credentials into `android/gradle.properties` or `android/local.properties`.
+# Supply these values via:
+#   1. Gradle CLI flags: `gradle testLocalDebugUnitTest -PARTH_SUPABASE_URL=...`
+#   2. User-level `~/.gradle/gradle.properties`
+#   3. Shell environment variables before running `./gradlew.bat` or `gradle`
+# ==============================================================================
+
+# Supabase configuration (use 10.0.2.2 in Android Emulator for host localhost)
+ARTH_SUPABASE_URL=http://10.0.2.2:54321
+ARTH_SUPABASE_ANON_KEY=
+
+# Backend & Web origins (NOTE: EnvironmentValidator.kt requires https:// for ARTH_API_URL)
+ARTH_API_URL=https://your-dev-backend-tunnel.example
+ARTH_WEB_URL=http://10.0.2.2:3000
+
+# Google Sign-In (Android Credential Manager) Web Client ID
+GOOGLE_WEB_CLIENT_ID=
+
+# Release Signing (System environment variables ONLY — required for release builds, not debug)
+# ANDROID_KEYSTORE_PATH=
+# ANDROID_KEYSTORE_PASSWORD=
+# ANDROID_KEY_ALIAS=arth
+# ANDROID_KEY_PASSWORD=

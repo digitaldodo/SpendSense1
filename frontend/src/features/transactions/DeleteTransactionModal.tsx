@@ -38,7 +38,7 @@ export function DeleteTransactionModal({
     >
         {/* Warning Icon & Title */}
         <div className="flex items-center gap-3 pb-3 border-b border-[var(--border-hairline)]">
-          <div className="w-8 h-8 rounded-full bg-red-100 dark:bg-red-950/60 flex items-center justify-center text-red-600 dark:text-red-400 font-bold shrink-0">
+          <div className="w-8 h-8 rounded-full bg-[var(--status-error-bg)] border border-[var(--status-error-border)] flex items-center justify-center text-[var(--status-error-fg)] font-bold shrink-0">
             🗑️
           </div>
           <div>
@@ -64,7 +64,7 @@ export function DeleteTransactionModal({
             </div>
             <div
               className={`font-mono text-sm font-bold ${
-                isIncome ? 'text-emerald-600 dark:text-emerald-400' : 'text-[var(--text-primary)]'
+                isIncome ? 'text-[var(--income-fg)]' : 'text-[var(--text-primary)]'
               }`}
             >
               {isIncome ? `+${transaction.formatted_inr}` : `-${transaction.formatted_inr}`}
@@ -80,7 +80,7 @@ export function DeleteTransactionModal({
 
         {/* Error notification if deletion failed */}
         {errorMessage && (
-          <div className="mt-3 p-2.5 text-xs bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300 rounded-md">
+          <div role="alert" className="mt-3 p-2.5 text-xs bg-[var(--status-error-bg)] border border-[var(--status-error-border)] text-[var(--status-error-fg)] rounded-md">
             <span className="font-semibold">Error:</span> {errorMessage}
           </div>
         )}
@@ -100,7 +100,7 @@ export function DeleteTransactionModal({
             onClick={onConfirm}
             disabled={isDeleting}
             aria-busy={isDeleting}
-            className="flex-1 min-h-[38px] py-2.5 text-xs font-semibold bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors shadow-xs cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
+            className="flex-1 min-h-[38px] py-2.5 text-xs font-semibold bg-[var(--danger-solid-bg)] hover:bg-[var(--danger-solid-hover)] text-[var(--danger-solid-fg)] rounded-lg transition-colors shadow-xs cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
           >
             {isDeleting ? (
               <>

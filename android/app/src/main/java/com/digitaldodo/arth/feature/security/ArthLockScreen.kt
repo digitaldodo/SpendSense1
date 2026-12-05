@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.sp
 import com.digitaldodo.arth.core.designsystem.ArthButton
 import com.digitaldodo.arth.core.designsystem.ArthTheme
 import com.digitaldodo.arth.core.designsystem.SpendSenseMark
+import com.digitaldodo.arth.core.designsystem.arthBottomBarInsets
+import com.digitaldodo.arth.core.designsystem.arthTopBarInsets
 
 @Composable
 fun ArthLockScreen(
@@ -40,8 +42,9 @@ fun ArthLockScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 24.dp)
-                .padding(vertical = 40.dp),
+                .arthTopBarInsets()
+                .arthBottomBarInsets()
+                .padding(horizontal = 24.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {

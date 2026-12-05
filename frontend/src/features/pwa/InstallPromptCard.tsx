@@ -28,6 +28,31 @@ function getServiceWorkerServerSnapshot(): boolean {
   return false;
 }
 
+function renderRefreshStatusBadge(resourceError: string | null | undefined, isSyncing: boolean) {
+  if (resourceError) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded border border-[var(--status-error-border)] bg-[var(--status-error-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--status-error-fg)]">
+        <span aria-hidden="true">✕</span>
+        <span>Failed (showing saved copy)</span>
+      </span>
+    );
+  }
+  if (isSyncing) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded border border-[var(--status-info-border)] bg-[var(--status-info-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--status-info-fg)]">
+        <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-info-dot)] animate-pulse" aria-hidden="true" />
+        <span>Refreshing…</span>
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1 rounded border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--status-success-fg)]">
+      <span aria-hidden="true">✓</span>
+      <span>Synced</span>
+    </span>
+  );
+}
+
 export const InstallPromptCard: React.FC<InstallPromptCardProps> = ({ userId }) => {
   const { isStandalone, isInstallable, isInstalled, isIos, installOutcome, installApp } = usePwaInstall();
   const [isInstalling, setIsInstalling] = useState(false);
@@ -76,124 +101,142 @@ export const InstallPromptCard: React.FC<InstallPromptCardProps> = ({ userId }) 
 
   // Comprehensive Centralized Live Sync & Offline Status Section
   const syncStatusSection = (
-    <div className="pt-3 border-t border-[var(--border-hairline)] space-y-4">
+    <div className="pt-3.5 border-t border-[var(--border-hairline)] space-y-4">
       {/* 1. Connectivity & High-Level State */}
-      <div className="flex items-center justify-between gap-2 flex-wrap">
+      <div className="flex items-center justify-between gap-2.5 flex-wrap rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)] px-3 py-2.5">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] font-medium text-[var(--text-secondary)]">Connectivity:</span>
+          <span className="text-[11px] font-semibold text-[var(--text-secondary)]">Connectivity:</span>
           {syncState.isOnline ? (
-            <Badge variant="connected" size="xs" dot>
+            <Badge variant="connected" size="sm" dot>
               Online
             </Badge>
           ) : (
-            <Badge variant="warning" size="xs" dot>
+            <Badge variant="warning" size="sm" dot>
               Offline
             </Badge>
           )}
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <span className="text-[11px] font-medium text-[var(--text-muted)]">State:</span>
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] font-semibold text-[var(--text-secondary)]">State:</span>
           {!syncState.isOnline ? (
-            <Badge variant="warning" size="xs">Offline (saved locally)</Badge>
+            <Badge variant="warning" size="sm" dot>Offline (saved locally)</Badge>
           ) : syncState.isSyncing ? (
-            <Badge variant="connected" size="xs" dot>Synchronizing…</Badge>
+            <Badge variant="info" size="sm" dot pulse>Synchronizing…</Badge>
           ) : syncState.mutationError || syncState.failedCount > 0 ? (
-            <Badge variant="expense" size="xs" dot>Failed and requiring attention</Badge>
+            <Badge variant="error" size="sm" dot>Failed and requiring attention</Badge>
           ) : syncState.pendingCount > 0 ? (
-            <Badge variant="warning" size="xs" dot>Waiting to sync</Badge>
+            <Badge variant="warning" size="sm" dot>Waiting to sync</Badge>
           ) : syncState.refreshError ? (
-            <Badge variant="warning" size="xs">Server data refresh failed</Badge>
+            <Badge variant="warning" size="sm" dot>Server data refresh failed</Badge>
           ) : (
-            <Badge variant="connected" size="xs" dot>Synced</Badge>
+            <Badge variant="connected" size="sm" dot>Synced</Badge>
           )}
         </div>
       </div>
 
       {/* 2. Outgoing Changes Breakdown */}
       <div>
-        <h4 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-2">
+        <h4 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-2">
           Outgoing Changes
         </h4>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          <div className="p-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)] text-center">
-            <div className="text-[10px] text-[var(--text-muted)] font-medium">Pending</div>
-            <div className={`text-base font-semibold font-mono mt-0.5 ${syncState.pendingCount > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-[var(--text-primary)]'}`}>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div
+            className={`p-3 rounded-lg border text-center space-y-1 ${
+              syncState.pendingCount > 0
+                ? 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)]'
+                : 'border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)]'
+            }`}
+          >
+            <div className="text-[11px] text-[var(--text-secondary)] font-semibold">Pending</div>
+            <div
+              className={`text-xl font-bold font-mono tabular-nums ${
+                syncState.pendingCount > 0
+                  ? 'text-[var(--status-warning-fg)]'
+                  : 'text-[var(--text-primary)]'
+              }`}
+            >
               {syncState.pendingCount}
             </div>
-            <div className="text-[9px] text-[var(--text-muted)] mt-0.5">Saved locally</div>
+            <div className="text-[10px] text-[var(--text-muted)]">Saved locally</div>
           </div>
 
-          <div className="p-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)] text-center">
-            <div className="text-[10px] text-[var(--text-muted)] font-medium">Synchronizing</div>
-            <div className={`text-base font-semibold font-mono mt-0.5 ${syncState.isSyncing ? 'text-emerald-600 dark:text-emerald-400 animate-pulse' : 'text-[var(--text-primary)]'}`}>
+          <div
+            className={`p-3 rounded-lg border text-center space-y-1 ${
+              syncState.isSyncing
+                ? 'border-[var(--status-info-border)] bg-[var(--status-info-bg)]'
+                : 'border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)]'
+            }`}
+          >
+            <div className="text-[11px] text-[var(--text-secondary)] font-semibold">Synchronizing</div>
+            <div
+              className={`text-xl font-bold font-mono tabular-nums ${
+                syncState.isSyncing
+                  ? 'text-[var(--status-info-fg)] animate-pulse'
+                  : 'text-[var(--text-primary)]'
+              }`}
+            >
               {syncState.syncingCount}
             </div>
-            <div className="text-[9px] text-[var(--text-muted)] mt-0.5">In flight</div>
+            <div className="text-[10px] text-[var(--text-muted)]">In flight</div>
           </div>
 
-          <div className="p-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)] text-center">
-            <div className="text-[10px] text-[var(--text-muted)] font-medium">Synced</div>
-            <div className="text-base font-semibold font-mono text-emerald-600 dark:text-emerald-400 mt-0.5">
+          <div className="p-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)] text-center space-y-1">
+            <div className="text-[11px] text-[var(--text-secondary)] font-semibold">Synced</div>
+            <div className="text-xl font-bold font-mono tabular-nums text-[var(--status-success-fg)]">
               {syncState.syncedCount > 0 ? syncState.syncedCount : (syncState.pendingCount === 0 ? '✓' : '0')}
             </div>
-            <div className="text-[9px] text-[var(--text-muted)] mt-0.5">Confirmed</div>
+            <div className="text-[10px] text-[var(--text-muted)]">Confirmed</div>
           </div>
 
-          <div className="p-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)] text-center">
-            <div className="text-[10px] text-[var(--text-muted)] font-medium">Failed</div>
-            <div className={`text-base font-semibold font-mono mt-0.5 ${syncState.failedCount > 0 ? 'text-rose-600 dark:text-rose-400 font-bold' : 'text-[var(--text-primary)]'}`}>
+          <div
+            className={`p-3 rounded-lg border text-center space-y-1 ${
+              syncState.failedCount > 0
+                ? 'border-[var(--status-error-border)] bg-[var(--status-error-bg)]'
+                : 'border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)]'
+            }`}
+          >
+            <div className="text-[11px] text-[var(--text-secondary)] font-semibold">Failed</div>
+            <div
+              className={`text-xl font-bold font-mono tabular-nums ${
+                syncState.failedCount > 0
+                  ? 'text-[var(--status-error-fg)]'
+                  : 'text-[var(--text-primary)]'
+              }`}
+            >
               {syncState.failedCount}
             </div>
-            <div className="text-[9px] text-[var(--text-muted)] mt-0.5">Needs attention</div>
+            <div className="text-[10px] text-[var(--text-muted)]">Needs attention</div>
           </div>
         </div>
       </div>
 
       {/* 3. Server Refresh Status */}
       <div>
-        <h4 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-2">
+        <h4 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-2">
           Server Data Refresh
         </h4>
-        <div className="space-y-1.5 text-xs bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] rounded-lg p-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] text-[var(--text-secondary)]">Account balances:</span>
-            {syncState.resourceErrors.balances ? (
-              <span className="text-[10px] font-semibold text-rose-600 dark:text-rose-400">Failed (showing saved copy)</span>
-            ) : syncState.isSyncing ? (
-              <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400">Refreshing…</span>
-            ) : (
-              <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400">✓ Synced</span>
-            )}
+        <div className="divide-y divide-[var(--border-hairline)] text-xs bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] rounded-lg px-3">
+          <div className="flex items-center justify-between gap-2 py-2">
+            <span className="text-[11px] font-medium text-[var(--text-secondary)]">Account balances:</span>
+            {renderRefreshStatusBadge(syncState.resourceErrors.balances, syncState.isSyncing)}
           </div>
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] text-[var(--text-secondary)]">Transaction history:</span>
-            {syncState.resourceErrors.transactions ? (
-              <span className="text-[10px] font-semibold text-rose-600 dark:text-rose-400">Failed (showing saved copy)</span>
-            ) : syncState.isSyncing ? (
-              <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400">Refreshing…</span>
-            ) : (
-              <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400">✓ Synced</span>
-            )}
+          <div className="flex items-center justify-between gap-2 py-2">
+            <span className="text-[11px] font-medium text-[var(--text-secondary)]">Transaction history:</span>
+            {renderRefreshStatusBadge(syncState.resourceErrors.transactions, syncState.isSyncing)}
           </div>
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] text-[var(--text-secondary)]">Categories:</span>
-            {syncState.resourceErrors.categories ? (
-              <span className="text-[10px] font-semibold text-rose-600 dark:text-rose-400">Failed (showing saved copy)</span>
-            ) : syncState.isSyncing ? (
-              <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400">Refreshing…</span>
-            ) : (
-              <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400">✓ Synced</span>
-            )}
+          <div className="flex items-center justify-between gap-2 py-2">
+            <span className="text-[11px] font-medium text-[var(--text-secondary)]">Categories:</span>
+            {renderRefreshStatusBadge(syncState.resourceErrors.categories, syncState.isSyncing)}
           </div>
         </div>
       </div>
 
       {/* 4. History & Errors */}
       <div className="space-y-2 text-xs">
-        <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)] font-mono">
-          <span>Last synced:</span>
-          <span>
+        <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
+          <span className="text-[var(--text-secondary)]">Last synced:</span>
+          <span className="text-[var(--text-primary)] font-medium">
             {syncState.lastSyncedAt
               ? new Date(syncState.lastSyncedAt).toLocaleTimeString([], {
                   hour: '2-digit',
@@ -205,24 +248,30 @@ export const InstallPromptCard: React.FC<InstallPromptCardProps> = ({ userId }) 
         </div>
 
         {(syncState.mutationError || syncState.refreshError || syncState.lastError) && (
-          <div className="p-2.5 rounded-lg border border-amber-300 dark:border-amber-900/60 bg-amber-50/60 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 text-[11px] space-y-1.5">
+          <div
+            role="alert"
+            className="p-3 rounded-lg border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning-fg)] text-[11px] space-y-1.5"
+          >
             <div className="flex items-center justify-between gap-2">
-              <span className="font-semibold">
-                {syncState.mutationError ? 'Synchronization Error' : syncState.refreshError ? 'Refresh Notice' : 'Sync Notice'}
+              <span className="font-semibold flex items-center gap-1.5">
+                <span aria-hidden="true">⚠</span>
+                <span>
+                  {syncState.mutationError ? 'Synchronization Error' : syncState.refreshError ? 'Refresh Notice' : 'Sync Notice'}
+                </span>
               </span>
               <button
                 type="button"
                 onClick={() => setShowErrorDetails((prev) => !prev)}
-                className="underline hover:opacity-80 cursor-pointer font-medium text-[10px]"
+                className="underline hover:opacity-80 cursor-pointer font-semibold text-[10px]"
               >
                 {showErrorDetails ? 'Hide details' : 'View details'}
               </button>
             </div>
-            <p className="line-clamp-2">
+            <p className="line-clamp-2 text-[var(--text-primary)]">
               {syncState.mutationError || syncState.refreshError || syncState.lastError}
             </p>
             {showErrorDetails && (
-              <div className="mt-2 pt-2 border-t border-amber-200 dark:border-amber-900/40 text-[10px] font-mono space-y-1 break-all">
+              <div className="mt-2 pt-2 border-t border-[var(--status-warning-border)] text-[10px] font-mono space-y-1 break-all text-[var(--text-secondary)]">
                 {syncState.mutationError && <div><strong>Mutation error:</strong> {syncState.mutationError}</div>}
                 {syncState.refreshError && <div><strong>Refresh notice:</strong> {syncState.refreshError}</div>}
                 {syncState.resourceErrors.balances && <div><strong>Balances error:</strong> {syncState.resourceErrors.balances}</div>}
@@ -235,12 +284,12 @@ export const InstallPromptCard: React.FC<InstallPromptCardProps> = ({ userId }) 
       </div>
 
       {/* 5. Actions Toolbar */}
-      <div className="flex items-center gap-2 pt-1 flex-wrap">
+      <div className="flex items-center gap-2.5 pt-1 flex-wrap">
         <button
           type="button"
           onClick={handleManualSync}
           disabled={syncState.isSyncing || !syncState.isOnline}
-          className="px-3 py-1.5 text-xs font-semibold rounded-md bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] hover:bg-[var(--action-primary-hover)] active:scale-[0.99] transition-all disabled:opacity-50 cursor-pointer shadow-xs"
+          className="min-h-9 px-3.5 py-1.5 text-xs font-semibold rounded-md bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] hover:bg-[var(--action-primary-hover)] active:scale-[0.99] transition-all disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer shadow-xs"
         >
           {syncState.isSyncing ? 'Synchronizing…' : 'Sync Now'}
         </button>
@@ -250,7 +299,7 @@ export const InstallPromptCard: React.FC<InstallPromptCardProps> = ({ userId }) 
             type="button"
             onClick={handleRetryFailed}
             disabled={isRetrying || syncState.isSyncing || !syncState.isOnline}
-            className="px-3 py-1.5 text-xs font-semibold rounded-md bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-200 border border-rose-300 dark:border-rose-900/60 hover:bg-rose-200 dark:hover:bg-rose-900/80 transition-colors disabled:opacity-50 cursor-pointer"
+            className="min-h-9 px-3.5 py-1.5 text-xs font-semibold rounded-md bg-[var(--danger-btn-bg)] text-[var(--danger-btn-fg)] border border-[var(--danger-btn-border)] hover:bg-[var(--danger-btn-hover-bg)] transition-colors disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
           >
             {isRetrying ? 'Retrying…' : 'Retry failed synchronization'}
           </button>
@@ -269,7 +318,7 @@ export const InstallPromptCard: React.FC<InstallPromptCardProps> = ({ userId }) 
         {/* Row 1: Icon, Title, Status badge */}
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 font-bold text-xs shrink-0">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[var(--status-success-bg)] border border-[var(--status-success-border)] flex items-center justify-center text-[var(--status-success-fg)] font-bold text-xs shrink-0">
               ✓
             </div>
             <h3 className="text-xs font-semibold text-[var(--text-primary)] truncate">
@@ -282,7 +331,7 @@ export const InstallPromptCard: React.FC<InstallPromptCardProps> = ({ userId }) 
         </div>
 
         {/* Row 2: Full-width concise description */}
-        <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+        <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
           Use SpendSense offline and sync your changes when you&apos;re back online.
         </p>
 
@@ -302,7 +351,7 @@ export const InstallPromptCard: React.FC<InstallPromptCardProps> = ({ userId }) 
         {/* Row 1: Icon, Title, Status badge */}
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] flex items-center justify-center text-xs shrink-0">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[var(--bg-surface-subtle)] border border-[var(--border-subtle)] flex items-center justify-center text-xs shrink-0">
               📲
             </div>
             <h3 className="text-xs font-semibold text-[var(--text-primary)] truncate">
@@ -315,7 +364,7 @@ export const InstallPromptCard: React.FC<InstallPromptCardProps> = ({ userId }) 
         </div>
 
         {/* Row 2: Full-width concise description */}
-        <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+        <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
           Use SpendSense offline and sync your changes when you&apos;re back online. Install SpendSense on this device for standalone app access.
         </p>
 
@@ -353,7 +402,7 @@ export const InstallPromptCard: React.FC<InstallPromptCardProps> = ({ userId }) 
         {/* Row 1: Icon, Title, Status badge */}
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] flex items-center justify-center text-xs shrink-0">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[var(--bg-surface-subtle)] border border-[var(--border-subtle)] flex items-center justify-center text-xs shrink-0">
               🍏
             </div>
             <h3 className="text-xs font-semibold text-[var(--text-primary)] truncate">
@@ -366,7 +415,7 @@ export const InstallPromptCard: React.FC<InstallPromptCardProps> = ({ userId }) 
         </div>
 
         {/* Row 2: Full-width concise description */}
-        <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+        <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
           Use SpendSense offline and sync your changes when you&apos;re back online. Add to Home Screen in Safari.
         </p>
 
@@ -401,7 +450,7 @@ export const InstallPromptCard: React.FC<InstallPromptCardProps> = ({ userId }) 
       {/* Row 1: Icon, Title, Status badge */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 font-bold text-xs shrink-0">
+          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[var(--status-success-bg)] border border-[var(--status-success-border)] flex items-center justify-center text-[var(--status-success-fg)] font-bold text-xs shrink-0">
             ✓
           </div>
           <h3 className="text-xs font-semibold text-[var(--text-primary)] truncate">
@@ -414,7 +463,7 @@ export const InstallPromptCard: React.FC<InstallPromptCardProps> = ({ userId }) 
       </div>
 
       {/* Row 2: Full-width concise description */}
-      <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+      <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
         Use SpendSense offline and sync your changes when you&apos;re back online.
       </p>
 
@@ -423,7 +472,7 @@ export const InstallPromptCard: React.FC<InstallPromptCardProps> = ({ userId }) 
         <p className="font-semibold text-[var(--text-primary)]">
           {installOutcome === 'dismissed' ? 'Install SpendSense anytime' : 'Install SpendSense'}
         </p>
-        <p className="leading-relaxed text-[var(--text-muted)]">
+        <p className="leading-relaxed text-[var(--text-secondary)]">
           To install on this device, tap the <strong>Install</strong> icon in your browser&apos;s address bar or open the browser menu and select <strong>Install app</strong> / <strong>Add to Home screen</strong>.
         </p>
       </div>

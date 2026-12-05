@@ -112,9 +112,11 @@ self.addEventListener('message', (event) => {
         caches.open(CACHE_NAME).then((cache) =>
           Promise.allSettled(
             safeUrls.map(async (assetUrl) => {
-              const existing = await cache.match(assetUrl);
+              const isImmutable =
+                PRECACHE_ASSETS.includes(assetUrl) || /[.-][a-f0-9]{8,}\./i.test(assetUrl);
+              const existing = isImmutable ? await cache.match(assetUrl) : null;
               if (existing) return;
-              const res = await fetch(assetUrl);
+              const res = await fetch(assetUrl, { cache: 'no-cache' });
               if (res.ok) await cache.put(assetUrl, res);
             })
           )
@@ -205,14 +207,33 @@ self.addEventListener('fetch', (event) => {
     url.pathname.startsWith('/icons/') ||
     url.pathname.startsWith('/fonts/')
   ) {
-    event.respondWith((async () => {
-      const cache = await caches.open(CACHE_NAME);
-      const cached = await cache.match(request);
-      const update = fetch(request).then((response) => {
-        if (response.ok) void cache.put(request, response.clone());
-        return response;
-      }).catch(() => cached);
-      return cached || update;
-    })());
+    const isImmutableHashed =
+      PRECACHE_ASSETS.includes(url.pathname) || /[.-][a-f0-9]{8,}\./i.test(url.pathname);
+
+    if (isImmutableHashed) {
+      event.respondWith((async () => {
+        const cache = await caches.open(CACHE_NAME);
+        const cached = await cache.match(request);
+        const update = fetch(request).then((response) => {
+          if (response.ok) void cache.put(request, response.clone());
+          return response;
+        }).catch(() => cached);
+        return cached || update;
+      })());
+    } else {
+      // Unhashed stylesheets, dev chunks, and icons use network-first so desktop PWAs
+      // never get pinned to stale theme CSS across restarts while preserving offline cache.
+      event.respondWith((async () => {
+        const cache = await caches.open(CACHE_NAME);
+        try {
+          const response = await fetch(request, { cache: 'no-cache' });
+          if (response.ok) void cache.put(request, response.clone());
+          return response;
+        } catch {
+          const cached = await cache.match(request);
+          return cached || Response.error();
+        }
+      })());
+    }
   }
 });

@@ -85,7 +85,7 @@ export function CrossAccountReconciliation({ accounts, onReconciled }: Props) {
   return <section className="space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
     <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold">Cross-account reconciliation</h2><p className="mt-1 text-xs text-[var(--text-secondary)]">Find likely transfer and card-payment pairs across your accounts. Suggestions never change your ledger until you confirm both entries.</p></div><button type="button" onClick={() => void refresh()} disabled={loading || !accounts.length} className="rounded-md border px-3 py-2 text-xs disabled:opacity-50">{loading ? 'Checking…' : loaded ? 'Refresh matches' : 'Find matches'}</button></div>
     {!accounts.length && <p className="text-xs text-[var(--text-muted)]">Add at least two accounts and associate transactions with them to reconcile transfers.</p>}
-    {warning && <p className="text-xs text-amber-700 dark:text-amber-300">{warning}</p>}{error && <p role="alert" className="text-xs text-red-700 dark:text-red-300">{error}</p>}
+    {warning && <p className="text-xs text-[var(--status-warning-fg)]">{warning}</p>}{error && <p role="alert" className="text-xs text-[var(--status-error-fg)]">{error}</p>}
     {loaded && <>
       {candidates.length === 0 && <p className="text-xs text-[var(--text-muted)]">No likely unmatched pairs found. Similar amounts alone are never enough to suggest a match.</p>}
       {candidates.slice(0, 30).map((candidate) => <article key={`${candidate.source.id}:${candidate.target.id}`} className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-3 text-xs">

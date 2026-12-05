@@ -47,7 +47,8 @@ data class DashboardUiState(
     val spendingComposition: List<CategorySpendingDto> = emptyList(),
     val pendingSmsCount: Int = 0,
     val isRefreshing: Boolean = false,
-    val lastSyncedAt: Long = 0L
+    val lastSyncedAt: Long = 0L,
+    val isSignedIn: Boolean = true
 ) {
     val netCashFlowPaise: Long get() = periodIncomePaise - periodExpensePaise
 }
@@ -86,6 +87,20 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun refresh() {
         viewModelScope.launch {
+            if (!secureStorage.isLoggedIn()) {
+                _uiState.update { current ->
+                    current.copy(
+                        isRefreshing = false,
+                        isSignedIn = false,
+                        dataState = if (current.recentTransactions.isEmpty() && current.totalBalancePaise == 0L) {
+                            DashboardDataState.EmptyAccount
+                        } else {
+                            DashboardDataState.CachedData(0L)
+                        }
+                    )
+                }
+                return@launch
+            }
             _uiState.update { it.copy(isRefreshing = true) }
             val syncResult = syncService.syncAll()
             val lastSync = secureStorage.getLastSyncTimestamp()
@@ -196,8 +211,12 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 
                 val calculated = transactionRepo.calculateBalances()
                 val lastSync = secureStorage.getLastSyncTimestamp()
+                val signedIn = secureStorage.isLoggedIn()
 
                 val resolvedState = when {
+                    !signedIn ->
+                        if (transactions.isEmpty() && calculated.totalPaise == 0L) DashboardDataState.EmptyAccount
+                        else DashboardDataState.CachedData(0L)
                     _uiState.value.dataState is DashboardDataState.SyncError && transactions.isEmpty() ->
                         _uiState.value.dataState
                     transactions.isNotEmpty() || calculated.totalPaise > 0L ->
@@ -226,7 +245,8 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
                     spendingComposition = composition,
                     pendingSmsCount = _uiState.value.pendingSmsCount,
                     isRefreshing = _uiState.value.isRefreshing,
-                    lastSyncedAt = lastSync
+                    lastSyncedAt = lastSync,
+                    isSignedIn = signedIn
                 )
             }.collect { newState ->
                 _uiState.value = newState

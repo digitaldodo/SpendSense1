@@ -71,7 +71,7 @@ export function TransactionDetailDrawer({
             <div
               className={`text-3xl font-mono font-bold tracking-tight ${
                 isIncome
-                  ? 'text-emerald-600 dark:text-emerald-400'
+                  ? 'text-[var(--income-fg)]'
                   : 'text-[var(--text-primary)]'
               }`}
             >
@@ -199,7 +199,7 @@ export function TransactionDetailDrawer({
           <button
             type="button"
             onClick={() => onDelete(transaction)}
-            className="py-2.5 px-3.5 text-xs font-semibold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-900/60 border border-red-200 dark:border-red-900/60 rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+            className="py-2.5 px-3.5 text-xs font-semibold text-[var(--danger-btn-fg)] bg-[var(--danger-btn-bg)] hover:bg-[var(--danger-btn-hover-bg)] border border-[var(--danger-btn-border)] rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-1.5"
           >
             <span>🗑️</span>
             <span>Delete</span>

@@ -150,8 +150,9 @@ export function DataSyncSettings({ userId, onBack }: DataSyncSettingsProps) {
           <div className="text-base font-semibold text-[var(--text-primary)] flex items-center gap-2">
             <span
               className={`w-2 h-2 rounded-full ${
-                syncState.isOnline ? 'bg-emerald-500' : 'bg-amber-500'
+                syncState.isOnline ? 'bg-[var(--status-success-dot)]' : 'bg-[var(--status-warning-dot)]'
               }`}
+              aria-hidden="true"
             />
             <span>{syncState.isOnline ? 'Connected' : 'Offline'}</span>
           </div>
@@ -221,9 +222,9 @@ export function DataSyncSettings({ userId, onBack }: DataSyncSettingsProps) {
         </div>
 
         {syncState.failedCount > 0 && (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-lg bg-amber-500/10 border border-amber-500/20">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-lg bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)]">
             <div>
-              <h4 className="text-xs font-semibold text-amber-700 dark:text-amber-400">
+              <h4 className="text-xs font-semibold text-[var(--status-warning-fg)]">
                 {syncState.failedCount} Failed Queue Item{syncState.failedCount === 1 ? '' : 's'}
               </h4>
               <p className="text-[11px] text-[var(--text-secondary)]">
@@ -234,7 +235,7 @@ export function DataSyncSettings({ userId, onBack }: DataSyncSettingsProps) {
               type="button"
               onClick={handleRetryFailed}
               disabled={isManualSyncing}
-              className="px-3.5 py-1.5 text-xs font-semibold border border-amber-600/30 bg-[var(--bg-surface)] text-amber-700 dark:text-amber-300 rounded-md hover:bg-amber-500/10 transition-colors cursor-pointer shrink-0"
+              className="px-3.5 py-1.5 text-xs font-semibold border border-[var(--status-warning-border)] bg-[var(--bg-surface)] text-[var(--status-warning-fg)] rounded-md hover:bg-[var(--bg-surface-subtle)] transition-colors cursor-pointer shrink-0"
             >
               Retry Failed
             </button>

@@ -170,7 +170,7 @@ export function ContextMenu({
           }}
           className={`w-full px-3.5 py-2 text-left text-xs font-medium flex items-center justify-between gap-2 transition-colors cursor-pointer disabled:opacity-40 ${
             item.tone === 'danger'
-              ? 'text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40'
+              ? 'text-[var(--status-error-fg)] hover:bg-[var(--status-error-bg)]'
               : 'text-[var(--text-primary)] hover:bg-[var(--bg-surface-subtle)]'
           }`}
         >

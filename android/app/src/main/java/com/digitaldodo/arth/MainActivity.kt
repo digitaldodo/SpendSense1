@@ -7,12 +7,12 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.biometric.BiometricPrompt
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,11 +26,21 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.core.view.WindowCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -38,6 +48,7 @@ import androidx.navigation.compose.*
 import com.digitaldodo.arth.core.designsystem.ArthTheme
 import com.digitaldodo.arth.core.designsystem.ThemeMode
 import com.digitaldodo.arth.core.designsystem.ThemePreferenceStore
+import com.digitaldodo.arth.core.designsystem.arthBottomBarInsets
 import com.digitaldodo.arth.core.network.EnvironmentValidator
 import com.digitaldodo.arth.core.network.AndroidReleaseUpdate
 import com.digitaldodo.arth.core.network.AndroidReleaseUpdateChecker
@@ -102,10 +113,9 @@ class MainActivity : FragmentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
 
-        // Android 15 enforces edge-to-edge for targetSdk 35. Keep the window
-        // behavior explicit on older Android versions too; Compose owns the
-        // safe drawing insets for the authenticated shell below.
-        WindowCompat.setDecorFitsSystemWindows(window, false)
+        // Enable true edge-to-edge across API 26–35; ArthTheme updates status/navigation
+        // bar icon polarity dynamically, and screens/bars consume safe insets explicitly.
+        enableEdgeToEdge()
 
         ThemePreferenceStore.init(this)
         EnvironmentValidator.validate()
@@ -395,7 +405,8 @@ fun MainTabsScaffold(
     pendingRoute: String? = null,
     onPendingRouteConsumed: () -> Unit = {},
     onOpenQuickAdd: () -> Unit,
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    onBottomNavigationBoundsChanged: (Rect) -> Unit = {}
 ) {
     val tabNavController = rememberNavController()
     val navBackStackEntry by tabNavController.currentBackStackEntryAsState()
@@ -513,159 +524,11 @@ fun MainTabsScaffold(
         }
     }
 
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        // Destination scaffolds own their top safe-area insets; NavigationBar
-        // owns the bottom system-bar inset.
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        bottomBar = {
-            if (!isPersonDetail) {
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 0.dp,
-                    modifier = Modifier.border(BorderStroke(1.dp, ArthTheme.colors.border))
-                ) {
-                    // 1. Dashboard Tab
-                    val isDashboardSelected = currentRoute == Screen.Dashboard.route
-                    NavigationBarItem(
-                        icon = {
-                            Icon(
-                                imageVector = if (isDashboardSelected) Screen.Dashboard.selectedIcon else Screen.Dashboard.icon,
-                                contentDescription = Screen.Dashboard.title
-                            )
-                        },
-                        label = { Text(Screen.Dashboard.title) },
-                        selected = isDashboardSelected,
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.onSurface,
-                            selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                            indicatorColor = MaterialTheme.colorScheme.surfaceVariant,
-                            unselectedIconColor = ArthTheme.colors.textMuted,
-                            unselectedTextColor = ArthTheme.colors.textMuted
-                        ),
-                        onClick = {
-                            tabNavController.navigate(Screen.Dashboard.route) {
-                                popUpTo(Screen.Dashboard.route) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        }
-                    )
-
-                    // 2. Ledger Tab
-                    val isLedgerSelected = currentRoute == Screen.Ledger.route
-                    NavigationBarItem(
-                        icon = {
-                            Icon(
-                                imageVector = if (isLedgerSelected) Screen.Ledger.selectedIcon else Screen.Ledger.icon,
-                                contentDescription = Screen.Ledger.title
-                            )
-                        },
-                        label = { Text(Screen.Ledger.title) },
-                        selected = isLedgerSelected,
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.onSurface,
-                            selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                            indicatorColor = MaterialTheme.colorScheme.surfaceVariant,
-                            unselectedIconColor = ArthTheme.colors.textMuted,
-                            unselectedTextColor = ArthTheme.colors.textMuted
-                        ),
-                        onClick = {
-                            tabNavController.navigate(Screen.Ledger.route) {
-                                popUpTo(Screen.Dashboard.route) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        }
-                    )
-
-                    // 3. Integrated Quick Add Action (+) aligned with Ledger Minimal
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .width(46.dp)
-                                .height(38.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(MaterialTheme.colorScheme.primary)
-                                .clickable { onOpenQuickAdd() },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = "Add Transaction",
-                                tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                    }
-
-                    // 4. Categories Tab
-                    val isCategoriesSelected = currentRoute == Screen.Categories.route
-                    NavigationBarItem(
-                        icon = {
-                            Icon(
-                                imageVector = if (isCategoriesSelected) Screen.Categories.selectedIcon else Screen.Categories.icon,
-                                contentDescription = Screen.Categories.title
-                            )
-                        },
-                        label = { Text(Screen.Categories.title) },
-                        selected = isCategoriesSelected,
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.onSurface,
-                            selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                            indicatorColor = MaterialTheme.colorScheme.surfaceVariant,
-                            unselectedIconColor = ArthTheme.colors.textMuted,
-                            unselectedTextColor = ArthTheme.colors.textMuted
-                        ),
-                        onClick = {
-                            tabNavController.navigate(Screen.Categories.route) {
-                                popUpTo(Screen.Dashboard.route) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        }
-                    )
-
-                    // 5. More Tab
-                    val isMoreSelected = currentRoute == Screen.More.route || isSubScreen
-                    NavigationBarItem(
-                        icon = {
-                            Icon(
-                                imageVector = if (isMoreSelected) Screen.More.selectedIcon else Screen.More.icon,
-                                contentDescription = Screen.More.title
-                            )
-                        },
-                        label = { Text(Screen.More.title) },
-                        selected = isMoreSelected,
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.onSurface,
-                            selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                            indicatorColor = MaterialTheme.colorScheme.surfaceVariant,
-                            unselectedIconColor = ArthTheme.colors.textMuted,
-                            unselectedTextColor = ArthTheme.colors.textMuted
-                        ),
-                        onClick = {
-                            tabNavController.navigate(Screen.More.route) {
-                                popUpTo(Screen.Dashboard.route) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        }
-                    )
-                }
-            }
-        }
-    ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+    Column(modifier = Modifier.fillMaxSize().testTag("spendsense_root")) {
             NavHost(
                 navController = tabNavController,
                 startDestination = Screen.Dashboard.route,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.weight(1f).fillMaxWidth()
             ) {
                 composable(Screen.Dashboard.route) {
                     DashboardScreen(
@@ -737,6 +600,7 @@ fun MainTabsScaffold(
                 composable("people") {
                     PeopleScreen(
                         viewModel = peopleViewModel,
+                        onBack = { tabNavController.popBackStack() },
                         onPersonClick = { person ->
                             tabNavController.navigate("person_detail/${person.id}")
                         }
@@ -781,6 +645,177 @@ fun MainTabsScaffold(
                     )
                 }
             }
+
+            if (!isPersonDetail) {
+                ArthBottomNavigationBar(
+                    currentRoute = currentRoute,
+                    isSubScreen = isSubScreen,
+                    onSelectTab = { targetRoute ->
+                        if (targetRoute == Screen.More.route && isSubScreen) {
+                            tabNavController.popBackStack(Screen.More.route, inclusive = false)
+                        } else if (currentRoute != targetRoute) {
+                            tabNavController.navigate(targetRoute) {
+                                popUpTo(tabNavController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }
+                    },
+                    onOpenQuickAdd = onOpenQuickAdd,
+                    onBoundsChanged = onBottomNavigationBoundsChanged
+                )
+            }
+    }
+}
+
+@Composable
+private fun ArthBottomNavigationBar(
+    currentRoute: String,
+    isSubScreen: Boolean,
+    onSelectTab: (String) -> Unit,
+    onOpenQuickAdd: () -> Unit,
+    onBoundsChanged: (Rect) -> Unit
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .onGloballyPositioned { onBoundsChanged(it.boundsInRoot()) }
+            .testTag("main_bottom_navigation")
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            HorizontalDivider(color = ArthTheme.colors.border, thickness = 1.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .arthBottomBarInsets()
+                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                BottomNavTabItem(
+                    screen = Screen.Dashboard,
+                    selected = currentRoute == Screen.Dashboard.route,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onSelectTab(Screen.Dashboard.route) }
+                )
+
+                BottomNavTabItem(
+                    screen = Screen.Ledger,
+                    selected = currentRoute == Screen.Ledger.route,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("tab_ledger"),
+                    onClick = { onSelectTab(Screen.Ledger.route) }
+                )
+
+                // Central Primary Quick Add Action (+) aligned with website mobile nav
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .defaultMinSize(minHeight = 52.dp)
+                        .semantics { contentDescription = "Add Transaction" }
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = "Add Transaction",
+                            onClick = onOpenQuickAdd
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(48.dp)
+                            .height(38.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(MaterialTheme.colorScheme.primary),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                BottomNavTabItem(
+                    screen = Screen.Categories,
+                    selected = currentRoute == Screen.Categories.route,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("tab_categories"),
+                    onClick = { onSelectTab(Screen.Categories.route) }
+                )
+
+                BottomNavTabItem(
+                    screen = Screen.More,
+                    selected = currentRoute == Screen.More.route || isSubScreen,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("tab_settings"),
+                    onClick = { onSelectTab(Screen.More.route) }
+                )
+            }
         }
+    }
+}
+
+@Composable
+private fun BottomNavTabItem(
+    screen: Screen,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val tint = if (selected) MaterialTheme.colorScheme.onSurface else ArthTheme.colors.textMuted
+    val interactionSource = remember { MutableInteractionSource() }
+
+    Column(
+        modifier = modifier
+            .defaultMinSize(minHeight = 52.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(bounded = true),
+                role = Role.Tab,
+                onClick = onClick
+            )
+            .padding(vertical = 6.dp, horizontal = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .width(18.dp)
+                .height(2.dp)
+                .clip(RoundedCornerShape(1.dp))
+                .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
+        )
+        Spacer(Modifier.height(4.dp))
+        Icon(
+            imageVector = if (selected) screen.selectedIcon else screen.icon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(Modifier.height(3.dp))
+        Text(
+            text = screen.title,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = 10.5.sp,
+                lineHeight = 13.sp,
+                letterSpacing = 0.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+            ),
+            color = tint,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }

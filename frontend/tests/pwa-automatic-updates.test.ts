@@ -243,5 +243,14 @@ describe('Arth PWA Automatic Updates & Financial Data Safety Suite', () => {
       managerContent.includes('SpendSense has been updated.') && managerContent.includes('Refresh now'),
       'PwaRuntimeManager must present the non-disruptive update notification with Refresh now action'
     );
+    assert.ok(
+      swTemplate.includes("isImmutableHashed") && swTemplate.includes("fetch(request, { cache: 'no-cache' })"),
+      'Service worker must use network-first for unhashed static assets so desktop PWAs receive fresh theme CSS'
+    );
+    const usePwaUpdateSrc = fs.readFileSync(usePwaUpdatePath, 'utf8');
+    assert.ok(
+      usePwaUpdateSrc.includes('const installing = reg.installing;'),
+      'usePwaUpdate must track in-flight reg.installing workers when a deployment change is detected'
+    );
   });
 });

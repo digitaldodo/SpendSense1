@@ -34,6 +34,8 @@ interface TransactionAppShellProps {
     providers?: string[];
     passwordStatus?: PasswordStatus;
   } | null;
+  enableGoalPlanner?: boolean;
+  enablePurchaseSimulator?: boolean;
 }
 
 export type AppView =
@@ -45,6 +47,7 @@ export type AppView =
   | 'safe-to-spend'
   | 'emi-planner'
   | 'goal-planner'
+  | 'purchase-simulator'
   | 'fire-planning'
   | 'insights'
   | 'data-sync'
@@ -54,6 +57,7 @@ const PLANNING_VIEWS: Array<{ id: AppView; label: string; shortDesc: string }> =
   { id: 'safe-to-spend', label: 'Safe to Spend', shortDesc: 'Daily headroom & obligations' },
   { id: 'emi-planner', label: 'EMI Stress Test', shortDesc: 'Rate sensitivity & prepayment' },
   { id: 'goal-planner', label: 'Goal Planner', shortDesc: 'Milestone targets & savings' },
+  { id: 'purchase-simulator', label: 'Purchase Simulator', shortDesc: 'Cash & EMI impact check' },
   { id: 'fire-planning', label: 'FIRE Planning', shortDesc: 'Withdrawal & corpus horizon' },
   { id: 'insights', label: 'Financial Insights', shortDesc: 'Allocation & anomaly checks' },
 ];
@@ -103,16 +107,34 @@ const AppLockScreen = dynamic(() => import('@/features/app-lock/AppLockScreen').
 const ChangePasswordModal = dynamic(() => import('@/features/profile/ChangePasswordModal').then((module) => module.ChangePasswordModal));
 const DeleteAccountModal = dynamic(() => import('@/features/profile/DeleteAccountModal').then((module) => module.DeleteAccountModal));
 const ConfigureStartingBalancesModal = dynamic(() => import('@/features/dashboard/ConfigureStartingBalancesModal').then((module) => module.ConfigureStartingBalancesModal));
+const GoalPlannerPage = dynamic(() => import('@/features/goal-planner/GoalPlannerPage').then((module) => module.GoalPlannerPage), {
+  loading: () => <ViewLoading label="goal planner" />,
+});
+const PurchaseSimulatorPage = dynamic(() => import('@/features/purchase-simulator/PurchaseSimulatorPage').then((module) => module.PurchaseSimulatorPage), {
+  loading: () => <ViewLoading label="purchase simulator" />,
+});
 
-export function TransactionAppShell({ user }: TransactionAppShellProps) {
+export function TransactionAppShell({
+  user,
+  enableGoalPlanner = false,
+  enablePurchaseSimulator = false,
+}: TransactionAppShellProps) {
   return (
     <AuthProvider user={user}>
-      <TransactionAppShellContent user={user} />
+      <TransactionAppShellContent
+        user={user}
+        enableGoalPlanner={enableGoalPlanner}
+        enablePurchaseSimulator={enablePurchaseSimulator}
+      />
     </AuthProvider>
   );
 }
 
-function TransactionAppShellContent({ user }: TransactionAppShellProps) {
+function TransactionAppShellContent({
+  user,
+  enableGoalPlanner = false,
+  enablePurchaseSimulator = false,
+}: TransactionAppShellProps) {
   const { signOut } = useAuth();
   const router = useRouter();
   const userId = user?.id ?? null;
@@ -155,8 +177,18 @@ function TransactionAppShellContent({ user }: TransactionAppShellProps) {
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
   const isDesktopPlanningViewport = useMediaQueryMatch('(min-width: 1024px)');
 
-  const isPlanningViewActive = ['safe-to-spend', 'emi-planner', 'goal-planner', 'fire-planning', 'insights'].includes(activeView);
-  const activePlanningLabel = PLANNING_VIEWS.find((v) => v.id === activeView)?.label;
+  const visiblePlanningViews = PLANNING_VIEWS.filter(
+    (item) => item.id !== 'purchase-simulator' || enablePurchaseSimulator,
+  );
+  const isPlanningViewActive = [
+    'safe-to-spend',
+    'emi-planner',
+    'goal-planner',
+    'purchase-simulator',
+    'fire-planning',
+    'insights',
+  ].includes(activeView);
+  const activePlanningLabel = visiblePlanningViews.find((v) => v.id === activeView)?.label;
 
   // Priority 3: Main navigation tab back handler returns to Dashboard
   useBackHandler({
@@ -628,7 +660,7 @@ function TransactionAppShellContent({ user }: TransactionAppShellProps) {
                 </button>
               </div>
               <div className="py-1">
-                {PLANNING_VIEWS.map((item) => {
+                {visiblePlanningViews.map((item) => {
                   const isCurrent = activeView === item.id;
                   return (
                     <button
@@ -798,21 +830,62 @@ function TransactionAppShellContent({ user }: TransactionAppShellProps) {
             </div>}
 
             {visitedViews.has('goal-planner') && <div className={activeView === 'goal-planner' ? 'view-enter' : 'hidden'}>
-              <FeatureComingSoon
-                title="Financial Goal Planner"
-                subtitle="Milestone Accumulation & Target Savings Allocation"
-                moduleName="goal_planner"
-                phase="Architecture & UI Design"
-                description="Targeted savings goals, timeline tracking, and auto-allocated monthly contribution targets grounded in authentic ledger cash flow."
-                plannedCapabilities={[
-                  "Categorized milestones (Emergency Fund, Down Payment, Higher Education, Travel)",
-                  "Inflation-adjusted target requirement estimates",
-                  "Target progress tracking with milestone notifications",
-                  "Automatic allocation from monthly net surplus"
-                ]}
-                ownerNote="Under active development by the product team. Will integrate directly with goal-tagged transaction rules."
-                onBack={() => navigateToView('home')}
-              />
+              {enableGoalPlanner ? (
+                <GoalPlannerPage
+                  onBackToDashboard={() => navigateToView('home')}
+                  onOpenPurchaseSimulator={
+                    enablePurchaseSimulator
+                      ? () => navigateToView('purchase-simulator')
+                      : undefined
+                  }
+                />
+              ) : (
+                <FeatureComingSoon
+                  title="Financial Goal Planner"
+                  subtitle="Milestone Accumulation & Target Savings Allocation"
+                  moduleName="goal_planner"
+                  phase="Architecture & UI Design"
+                  description="Targeted savings goals, timeline tracking, and auto-allocated monthly contribution targets grounded in authentic ledger cash flow."
+                  plannedCapabilities={[
+                    "Categorized milestones (Emergency Fund, Down Payment, Higher Education, Travel)",
+                    "Inflation-adjusted target requirement estimates",
+                    "Target progress tracking with milestone notifications",
+                    "Automatic allocation from monthly net surplus"
+                  ]}
+                  ownerNote="Under active development by the product team. Will integrate directly with goal-tagged transaction rules."
+                  onBack={() => navigateToView('home')}
+                />
+              )}
+            </div>}
+
+            {visitedViews.has('purchase-simulator') && <div className={activeView === 'purchase-simulator' ? 'view-enter' : 'hidden'}>
+              {enablePurchaseSimulator ? (
+                <PurchaseSimulatorPage
+                  enableGoalPlanner={enableGoalPlanner}
+                  onBackToDashboard={() => navigateToView('home')}
+                  onOpenGoalPlanner={
+                    enableGoalPlanner
+                      ? () => navigateToView('goal-planner')
+                      : undefined
+                  }
+                />
+              ) : (
+                <FeatureComingSoon
+                  title="Purchase Simulator"
+                  subtitle="Cash & EMI Impact Assessment"
+                  moduleName="purchase_simulator"
+                  phase="Frontend Flag Gated"
+                  description="Counterfactual purchase simulator evaluating immediate cash liquidity, emergency reserve impact, and priority-waterfall goal impact."
+                  plannedCapabilities={[
+                    "Cash purchase liquidity & accumulation feasibility check",
+                    "Delegated EMI sustainability & FOIR check",
+                    "Priority-waterfall goal timeline impact projection",
+                    "Fail-closed Module B/C dependency boundaries"
+                  ]}
+                  ownerNote="Currently disabled by server configuration (SPENDSENSE_ENABLE_PURCHASE_SIMULATOR)."
+                  onBack={() => navigateToView('home')}
+                />
+              )}
             </div>}
 
             {visitedViews.has('fire-planning') && <div className={activeView === 'fire-planning' ? 'view-enter' : 'hidden'}>

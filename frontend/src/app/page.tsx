@@ -2,6 +2,8 @@ import { redirect } from 'next/navigation';
 import '@/components/landing/landing-spotlight.css';
 import { createClient } from '@/lib/supabase/server';
 import { TransactionAppShell } from '@/features/transactions/TransactionAppShell';
+import { isGoalPlannerEnabledOnServer } from '@/features/goal-planner/feature-flag';
+import { isPurchaseSimulatorEnabledOnServer } from '@/features/purchase-simulator/feature-flag';
 import { UnauthenticatedHome } from '@/app/UnauthenticatedHome';
 import { sanitizeRedirectPath, formatAuthError } from '@/lib/auth-config';
 import { getPasswordStatus } from '@/lib/auth/password-status';
@@ -112,5 +114,11 @@ export default async function HomePage({
     return <UnauthenticatedHome />;
   }
 
-  return <TransactionAppShell user={authenticatedUser} />;
+  return (
+    <TransactionAppShell
+      user={authenticatedUser}
+      enableGoalPlanner={isGoalPlannerEnabledOnServer()}
+      enablePurchaseSimulator={isPurchaseSimulatorEnabledOnServer()}
+    />
+  );
 }

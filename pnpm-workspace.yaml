@@ -2,4 +2,5 @@ packages:
   - 'frontend'
   - 'admin'
   - 'backend'
+  - 'bank-simulator'
   - 'packages/*'

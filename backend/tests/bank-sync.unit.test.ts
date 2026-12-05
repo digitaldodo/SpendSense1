@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SPEND_MODEL_V2, type CategoryDTO, type MerchantRuleDTO } from '@arth/contracts';
@@ -6,13 +7,21 @@ import { loadConfig } from '../src/config/index.js';
 import { classifySyncedTransaction } from '../src/modules/bank-sync/bank-sync.categorization.js';
 import {
   decryptCredentialsBundle,
+  decryptSecretText,
   encryptCredentialsBundle,
+  encryptSecretText,
 } from '../src/modules/bank-sync/bank-sync.crypto.js';
 import {
   normalizeProviderTransaction,
   normalizeToIstDate,
 } from '../src/modules/bank-sync/bank-sync.normalizer.js';
 import { evaluateReconciliationCandidates } from '../src/modules/bank-sync/bank-sync.reconciliation.js';
+import {
+  parseAndValidateBankSimWebhookEnvelope,
+  verifyBankSimWebhookHmac,
+  WebhookSlidingWindowRateLimiter,
+  WebhookVerificationError,
+} from '../src/modules/bank-sync/bank-sync.webhook.js';
 import { validateCreateTransactionRequest, ValidationError } from '../src/modules/transactions/transaction.validation.js';
 
 describe('BankSync Unit & Security Controls', () => {
@@ -262,6 +271,138 @@ describe('BankSync Unit & Security Controls', () => {
     if (ambiguous.kind === 'FLAG_REVIEW') {
       assert.equal(ambiguous.reviewType, 'AMBIGUOUS_TRANSFER');
       assert.equal(ambiguous.candidateTransactionIds.length, 2);
+    }
+  });
+
+  test('verifies exact raw-body BankSim webhook HMAC, rejects stale/tampered requests, and ignores payload user_id', async () => {
+    const secret = 'whsec_test_secret_material_32_chars_minimum';
+    const encSecret = encryptSecretText(secret, 'master-key-test-32-chars-minimum');
+    assert.equal(decryptSecretText(encSecret, 'master-key-test-32-chars-minimum'), secret);
+
+    const nowSec = Math.floor(Date.now() / 1000);
+    const eventId = '01933f4f-9f5c-7abc-8def-111111111111';
+    const eventType = 'transaction.booked';
+    // Deliberately inject a spoofed user_id inside JSON body — receiver must ignore it completely
+    const rawStr = JSON.stringify({
+      event_id: eventId,
+      event_type: eventType,
+      schema_version: '1.0',
+      sequence: '42',
+      occurred_at: new Date(nowSec * 1000).toISOString(),
+      account_id: 'acc-sim-1',
+      consent_id: 'consent-sim-1',
+      user_id: '99999999-9999-4999-8999-999999999999',
+      simulated: true,
+      metadata: { status: 'BOOKED', direction: 'DEBIT' },
+    });
+    const rawBody = Buffer.from(rawStr, 'utf8');
+    const canonical = `${nowSec}.${eventId}.${eventType}.${rawStr}`;
+    const sigHex = createHmac('sha256', secret).update(canonical, 'utf8').digest('hex');
+
+    const headers = {
+      'x-banksim-event-id': eventId,
+      'x-banksim-event-type': eventType,
+      'x-banksim-timestamp': String(nowSec),
+      'x-banksim-signature-version': 'v1',
+      'x-banksim-signature': `t=${nowSec},v1=${sigHex}`,
+      'x-banksim-simulated-data': 'true',
+      'x-banksim-environment': 'sandbox',
+    };
+
+    const envelope = parseAndValidateBankSimWebhookEnvelope({
+      headers,
+      rawBody,
+      nowMs: nowSec * 1000,
+    });
+    assert.equal(envelope.eventId, eventId);
+    assert.equal(envelope.consentId, 'consent-sim-1');
+    assert.equal(envelope.ignoredPayloadUserId, true);
+    assert.equal('user_id' in (envelope as unknown as Record<string, unknown>), false);
+
+    // Raw-body HMAC passes on exact bytes
+    verifyBankSimWebhookHmac({ secret, envelope, rawBody });
+
+    // Re-serializing with extra whitespace fails raw-body HMAC verification
+    const formattedBody = Buffer.from(JSON.stringify(JSON.parse(rawStr), null, 2), 'utf8');
+    assert.throws(
+      () => verifyBankSimWebhookHmac({ secret, envelope, rawBody: formattedBody }),
+      (err: unknown) => err instanceof WebhookVerificationError && err.code === 'INVALID_WEBHOOK_SIGNATURE',
+    );
+
+    // Expired timestamp (>300s) is rejected for replay protection
+    assert.throws(
+      () =>
+        parseAndValidateBankSimWebhookEnvelope({
+          headers: {
+            ...headers,
+            'x-banksim-timestamp': String(nowSec - 350),
+            'x-banksim-signature': `t=${nowSec - 350},v1=${sigHex}`,
+          },
+          rawBody,
+          nowMs: nowSec * 1000,
+        }),
+      (err: unknown) => err instanceof WebhookVerificationError && err.code === 'WEBHOOK_TIMESTAMP_OUT_OF_RANGE',
+    );
+
+    // Sliding-window rate limiter ceiling check
+    const limiter = new WebhookSlidingWindowRateLimiter(2, 60_000);
+    assert.equal(limiter.consume('127.0.0.1', 1000).allowed, true);
+    assert.equal(limiter.consume('127.0.0.1', 2000).allowed, true);
+    const blocked = limiter.consume('127.0.0.1', 3000);
+    assert.equal(blocked.allowed, false);
+    assert.ok(blocked.retryAfterSeconds >= 1);
+  });
+
+  test('webhook endpoint enforces 64 KiB body ceiling, 429 rate limit, and telemetry auth isolation', async () => {
+    const cfg = loadConfig();
+    const app = await buildApp({
+      env: 'test',
+      bankSync: {
+        ...cfg.bankSync!,
+        enabled: true,
+        bankSimProviderEnabled: true,
+        schedulerSecret: 'sched-secret-unit-test',
+        webhookRateLimitMax: 5,
+        webhookRateLimitWindowMs: 60_000,
+      },
+    });
+
+    try {
+      const oversized = JSON.stringify({ simulated: true, pad: 'x'.repeat(70_000) });
+      const sizeRes = await app.inject({
+        method: 'POST',
+        url: '/api/v1/bank-sync/webhooks/banksim',
+        headers: { 'content-type': 'application/json' },
+        payload: oversized,
+      });
+      assert.equal(sizeRes.statusCode, 413);
+
+      // Exhaust webhook rate limiter
+      for (let i = 0; i < 5; i += 1) {
+        const res = await app.inject({
+          method: 'POST',
+          url: '/api/v1/bank-sync/webhooks/banksim',
+          headers: { 'content-type': 'application/json' },
+          payload: JSON.stringify({ simulated: true }),
+        });
+        assert.notEqual(res.statusCode, 429);
+      }
+      const throttled = await app.inject({
+        method: 'POST',
+        url: '/api/v1/bank-sync/webhooks/banksim',
+        headers: { 'content-type': 'application/json' },
+        payload: JSON.stringify({ simulated: true }),
+      });
+      assert.equal(throttled.statusCode, 429);
+
+      // Telemetry endpoint rejects unauthorized requests
+      const telUnauth = await app.inject({
+        method: 'GET',
+        url: '/api/v1/bank-sync/telemetry',
+      });
+      assert.equal(telUnauth.statusCode, 401);
+    } finally {
+      await app.close();
     }
   });
 });

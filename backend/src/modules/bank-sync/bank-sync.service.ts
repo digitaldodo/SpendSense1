@@ -3,15 +3,25 @@ import {
   type BankExternalAccountDTO,
   type BankReconciliationReviewDTO,
   type BankSyncJobDTO,
+  type BankSyncOperationalStatusDTO,
   type BankSyncProviderId,
+  type BankSyncTelemetryDTO,
 } from '@arth/contracts';
 import { v7 as uuidv7 } from 'uuid';
 import type { BankSyncRuntimeConfig } from '../../config/index.js';
 import { classifySyncedTransaction } from './bank-sync.categorization.js';
 import {
   decryptCredentialsBundle,
+  decryptSecretText,
   encryptCredentialsBundle,
+  encryptSecretText,
 } from './bank-sync.crypto.js';
+import {
+  DEFAULT_BANKSIM_SUBSCRIPTION_EVENTS,
+  parseAndValidateBankSimWebhookEnvelope,
+  verifyBankSimWebhookHmac,
+  WebhookVerificationError,
+} from './bank-sync.webhook.js';
 import {
   normalizeProviderTransaction,
   normalizeToIstDate,
@@ -51,18 +61,28 @@ function addDaysUtcIsoDate(baseDateStr: string, deltaDays: number): string {
   return dt.toISOString().slice(0, 10);
 }
 
+export interface BankSyncServiceOptions {
+  beforeCompleteJobHook?: (
+    job: ClaimedSyncJob,
+    summary: { ingested: number; deduped: number },
+  ) => Promise<void> | void;
+}
+
 export class BankSyncService {
   private readonly encryptionKey: string;
   private readonly providers = new Map<BankSyncProviderId, IBankSyncProvider>();
+  private readonly beforeCompleteJobHook?: BankSyncServiceOptions['beforeCompleteJobHook'];
 
   constructor(
     private readonly repo: IBankSyncRepository,
     private readonly config: BankSyncRuntimeConfig,
     providers: IBankSyncProvider[] = [],
+    options: BankSyncServiceOptions = {},
   ) {
     this.encryptionKey =
       config.tokenEncryptionKey ||
       'spendsense-dev-banksync-token-encryption-key-replace-in-prod-32ch';
+    this.beforeCompleteJobHook = options.beforeCompleteJobHook;
     for (const p of providers) {
       this.providers.set(p.providerId, p);
     }
@@ -265,8 +285,51 @@ export class BankSyncService {
       enqueueInitialBackfill: true,
     });
 
+    let finalConnection = activated.connection;
+    if (this.config.webhookReceiverUrl && provider.registerWebhookSubscription) {
+      try {
+        const sub = await provider.registerWebhookSubscription({
+          consentId: session.consentId,
+          credentials: session.credentials,
+          callbackUrl: this.config.webhookReceiverUrl,
+          eventTypes: DEFAULT_BANKSIM_SUBSCRIPTION_EVENTS,
+          description: 'SpendSense autonomous hybrid bank sync subscription',
+        });
+        const secretEnc = encryptSecretText(sub.signingSecret, this.encryptionKey);
+        await this.repo.saveWebhookSubscriptionForUser({
+          userId,
+          connectionId,
+          subscriptionId: sub.subscriptionId,
+          webhookSecretEnc: secretEnc,
+          webhookStatus: sub.status,
+          callbackUrl: sub.callbackUrl,
+        });
+        finalConnection = {
+          ...activated.connection,
+          webhook_subscription_id: sub.subscriptionId,
+          webhook_status: sub.status,
+          webhook_callback_url: sub.callbackUrl,
+        };
+      } catch {
+        // Polling remains active as automatic fallback if webhook registration fails
+        await this.repo.saveWebhookSubscriptionForUser({
+          userId,
+          connectionId,
+          subscriptionId: null,
+          webhookSecretEnc: null,
+          webhookStatus: 'FAILED',
+          callbackUrl: this.config.webhookReceiverUrl,
+        });
+        finalConnection = {
+          ...activated.connection,
+          webhook_status: 'FAILED',
+          webhook_callback_url: this.config.webhookReceiverUrl,
+        };
+      }
+    }
+
     return {
-      connection: activated.connection,
+      connection: finalConnection,
       accounts: activated.accounts,
       initial_job: activated.initialJob,
     };
@@ -329,11 +392,20 @@ export class BankSyncService {
     }
 
     const { connection, credentialsEnc } = loaded;
-    if (connection.consent_id && credentialsEnc) {
+    if (credentialsEnc) {
       try {
         const provider = this.getProvider(connection.provider_id);
         const creds = decryptCredentialsBundle(credentialsEnc, this.encryptionKey);
-        await provider.revokeConsent(connection.consent_id, creds);
+        if (connection.webhook_subscription_id && provider.revokeWebhookSubscription) {
+          try {
+            await provider.revokeWebhookSubscription(connection.webhook_subscription_id, creds);
+          } catch {
+            // Non-fatal if remote subscription was already revoked/cleaned up
+          }
+        }
+        if (connection.consent_id) {
+          await provider.revokeConsent(connection.consent_id, creds);
+        }
       } catch {
         // Always complete local revocation cleanly even if remote provider was already revoked/unreachable
       }
@@ -345,6 +417,117 @@ export class BankSyncService {
       reason ?? 'Revoked by account owner',
     );
     return updated!;
+  }
+
+  async getOperationalStatus(userId: string): Promise<BankSyncOperationalStatusDTO> {
+    this.assertEnabledForUser(userId);
+    return this.repo.getOperationalStatusForUser(userId);
+  }
+
+  async getSanitizedTelemetry(): Promise<BankSyncTelemetryDTO> {
+    if (!this.config.enabled) {
+      throw new BankSyncDomainError(
+        403,
+        'FEATURE_DISABLED',
+        'BankSync feature is disabled by default unless BANKSYNC_ENABLED=true.',
+      );
+    }
+    return this.repo.getSanitizedTelemetry();
+  }
+
+  async processBankSimWebhook(input: {
+    headers: Record<string, string | string[] | undefined>;
+    rawBody: Buffer;
+    log?: {
+      info: (obj: Record<string, unknown>, msg: string) => void;
+      warn: (obj: Record<string, unknown>, msg: string) => void;
+    };
+  }): Promise<{
+    statusCode: number;
+    accepted: boolean;
+    duplicate: boolean;
+    eventId: string;
+    action: string;
+    syncJobId: string | null;
+    shouldNudgeWorker: boolean;
+  }> {
+    if (!this.config.enabled || !this.config.bankSimProviderEnabled) {
+      throw new BankSyncDomainError(403, 'FEATURE_DISABLED', 'BankSim webhooks are disabled.');
+    }
+
+    const envelope = parseAndValidateBankSimWebhookEnvelope({
+      headers: input.headers,
+      rawBody: input.rawBody,
+    });
+
+    // Resolve user and connection strictly from DB consent mapping — NEVER payload user_id.
+    const target = await this.repo.getWebhookTargetByConsent('banksim', envelope.consentId);
+    if (!target || !target.webhookSecretEnc) {
+      input.log?.warn(
+        {
+          provider: 'banksim',
+          event_id: envelope.eventId,
+          event_type: envelope.eventType,
+          consent_id: envelope.consentId,
+          reason: 'unknown_consent_or_missing_secret',
+        },
+        'Rejected BankSim webhook for unknown subscription target',
+      );
+      throw new WebhookVerificationError(
+        401,
+        'UNKNOWN_WEBHOOK_TARGET',
+        'No active BankSim webhook secret is bound to this consent.',
+      );
+    }
+
+    const signingSecret = decryptSecretText(target.webhookSecretEnc, this.encryptionKey);
+    verifyBankSimWebhookHmac({
+      secret: signingSecret,
+      envelope,
+      rawBody: input.rawBody,
+    });
+
+    const accepted = await this.repo.acceptWebhookEvent({
+      providerId: 'banksim',
+      connectionId: target.connection.id,
+      userId: target.connection.user_id,
+      subscriptionId: target.connection.webhook_subscription_id ?? null,
+      eventId: envelope.eventId,
+      deliveryId: envelope.deliveryId,
+      eventType: envelope.eventType,
+      schemaVersion: envelope.schemaVersion,
+      consentId: envelope.consentId,
+      externalAccountId: envelope.externalAccountId,
+      sequenceNo: envelope.sequenceNo,
+      occurredAtIso: envelope.occurredAtIso,
+      metadata: envelope.sanitizedMetadata,
+    });
+
+    input.log?.info(
+      {
+        provider: 'banksim',
+        event_id: envelope.eventId,
+        event_type: envelope.eventType,
+        connection_id: target.connection.id,
+        action: accepted.action,
+        duplicate: accepted.duplicate,
+        sync_job_id: accepted.syncJobId,
+        ignored_payload_user_id: envelope.ignoredPayloadUserId,
+      },
+      'Accepted verified BankSim webhook into durable inbox',
+    );
+
+    return {
+      statusCode: accepted.duplicate ? 200 : 202,
+      accepted: accepted.accepted,
+      duplicate: accepted.duplicate,
+      eventId: envelope.eventId,
+      action: accepted.action,
+      syncJobId: accepted.syncJobId,
+      shouldNudgeWorker:
+        !accepted.duplicate &&
+        (accepted.action === 'ENQUEUED_JOB' || accepted.action === 'COALESCED_PENDING'),
+    };
   }
 
   private computeDateWindow(job: ClaimedSyncJob): { fromDate: string; toDate: string } {
@@ -557,6 +740,13 @@ export class BankSyncService {
           cursor = page.nextCursor ?? cursor;
           hasMore = page.hasMore;
         }
+      }
+
+      if (this.beforeCompleteJobHook) {
+        await this.beforeCompleteJobHook(job, {
+          ingested: totalIngested,
+          deduped: totalDeduped,
+        });
       }
 
       const nextSyncAtIso = new Date(Date.now() + job.pollIntervalSeconds * 1000).toISOString();

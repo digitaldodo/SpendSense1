@@ -13,6 +13,9 @@ export interface BankSyncRuntimeConfig {
   defaultPollIntervalSeconds: number;
   schedulerSecret?: string;
   databaseUrl?: string;
+  webhookReceiverUrl?: string;
+  webhookRateLimitMax: number;
+  webhookRateLimitWindowMs: number;
 }
 
 export interface AppConfig {
@@ -86,6 +89,9 @@ export function loadConfig(): AppConfig {
       defaultPollIntervalSeconds: parsePositiveInt(process.env.BANKSYNC_POLL_INTERVAL_SECONDS, 900, 60, 86400),
       schedulerSecret: process.env.BANKSYNC_SCHEDULER_TOKEN?.trim() || undefined,
       databaseUrl: process.env.BANKSYNC_DATABASE_URL?.trim() || process.env.DATABASE_URL?.trim() || undefined,
+      webhookReceiverUrl: process.env.BANKSYNC_WEBHOOK_RECEIVER_URL?.trim() || undefined,
+      webhookRateLimitMax: parsePositiveInt(process.env.BANKSYNC_WEBHOOK_RATE_LIMIT_MAX, 120, 5, 10_000),
+      webhookRateLimitWindowMs: parsePositiveInt(process.env.BANKSYNC_WEBHOOK_RATE_LIMIT_WINDOW_MS, 60_000, 1000, 3_600_000),
     },
   };
 }

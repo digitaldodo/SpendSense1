@@ -55,7 +55,8 @@ describe('Database Schema & Migration Integrity Audit', () => {
       '0040_admin_portal.sql',
       '0041_merchant_rules_and_personalization.sql',
       '0042_secure_account_deletion_and_reauth.sql',
-      '0043_bank_sync_and_ledger_hardening.sql'
+      '0043_bank_sync_and_ledger_hardening.sql',
+      '0044_bank_sync_webhooks_and_coordination.sql'
     ];
 
     assert.deepEqual(files, expectedFiles, 'Migrations must strictly follow documented numbered sequence');
@@ -471,6 +472,18 @@ describe('Database Schema & Migration Integrity Audit', () => {
     assert.ok(sql.includes('CREATE TABLE public.bank_reconciliation_reviews'));
     assert.ok(sql.includes('fn_banksync_claim_next_jobs'));
     assert.ok(sql.includes('fn_banksync_complete_job'));
+    assert.ok(sql.includes('ENABLE ROW LEVEL SECURITY'));
+  });
+
+  test('0044_bank_sync_webhooks_and_coordination.sql adds webhook inbox, partial coordination indexes, and dirty-sync coalescing', () => {
+    const sql = fs.readFileSync(path.join(migrationsDir, '0044_bank_sync_webhooks_and_coordination.sql'), 'utf-8');
+    assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS public.bank_webhook_inbox'));
+    assert.ok(sql.includes('CONSTRAINT uq_bank_webhook_inbox_provider_event UNIQUE (provider_id, event_id)'));
+    assert.ok(sql.includes('uq_bank_sync_one_active_running_per_conn'));
+    assert.ok(sql.includes('uq_bank_sync_one_pending_per_conn'));
+    assert.ok(sql.includes('fn_banksync_accept_webhook_event'));
+    assert.ok(sql.includes('dirty_sync_pending'));
+    assert.ok(!sql.includes('GRANT SELECT (\r\n  webhook_subscription_id,\r\n  webhook_secret_enc'));
     assert.ok(sql.includes('ENABLE ROW LEVEL SECURITY'));
   });
 });

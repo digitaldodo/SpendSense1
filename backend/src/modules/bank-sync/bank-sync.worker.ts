@@ -25,6 +25,7 @@ export class BankSyncPollingWorker {
   private running = false;
   private timer: NodeJS.Timeout | null = null;
   private inFlightPromise: Promise<WorkerTickStats> | null = null;
+  private nudgePending = false;
 
   constructor(
     private readonly repo: IBankSyncRepository,
@@ -45,6 +46,7 @@ export class BankSyncPollingWorker {
 
   async stop(): Promise<void> {
     this.running = false;
+    this.nudgePending = false;
     if (this.timer) {
       clearTimeout(this.timer);
       this.timer = null;
@@ -58,10 +60,28 @@ export class BankSyncPollingWorker {
     }
   }
 
+  /**
+   * Triggers an immediate worker wake-up when a webhook or manual sync request
+   * enqueues work, without overlapping concurrent execution cycles.
+   */
+  nudge(): void {
+    if (!this.running) return;
+    this.nudgePending = true;
+    if (this.inFlightPromise !== null) {
+      return;
+    }
+    if (this.timer) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
+    this.scheduleNext(1);
+  }
+
   private scheduleNext(delayMs: number): void {
     if (!this.running) return;
     this.timer = setTimeout(() => {
       this.timer = null;
+      this.nudgePending = false;
       const p = this.tickOnce()
         .catch(() => ({
           duePollsEnqueued: 0,
@@ -74,7 +94,8 @@ export class BankSyncPollingWorker {
             this.inFlightPromise = null;
           }
           if (this.running) {
-            this.scheduleNext(this.pollIntervalMs);
+            const nextDelay = this.nudgePending ? 5 : this.pollIntervalMs;
+            this.scheduleNext(nextDelay);
           }
         });
       this.inFlightPromise = p;

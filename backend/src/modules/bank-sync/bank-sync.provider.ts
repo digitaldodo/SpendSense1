@@ -166,6 +166,21 @@ export interface FetchTransactionsPageResult {
   syncWatermark: string;
 }
 
+export interface RegisterWebhookSubscriptionInput {
+  consentId: string;
+  credentials: ProviderCredentialsBundle;
+  callbackUrl: string;
+  eventTypes: string[];
+  description?: string;
+}
+
+export interface RegisteredWebhookSubscription {
+  subscriptionId: string;
+  signingSecret: string;
+  callbackUrl: string;
+  status: 'ACTIVE' | 'PAUSED' | 'REVOKED';
+}
+
 export interface IBankSyncProvider {
   readonly providerId: BankSyncProviderId;
   readonly providerInstanceId: string;
@@ -187,4 +202,11 @@ export interface IBankSyncProvider {
     externalAccountId: string,
   ): Promise<CanonicalProviderBalance>;
   fetchTransactionsPage(input: FetchTransactionsPageInput): Promise<FetchTransactionsPageResult>;
+  registerWebhookSubscription?(
+    input: RegisterWebhookSubscriptionInput,
+  ): Promise<RegisteredWebhookSubscription>;
+  revokeWebhookSubscription?(
+    subscriptionId: string,
+    credentials: ProviderCredentialsBundle,
+  ): Promise<void>;
 }

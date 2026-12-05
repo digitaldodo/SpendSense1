@@ -24,6 +24,8 @@ import {
   type InitiateConsentResult,
   type ProviderConsentSnapshot,
   type ProviderCredentialsBundle,
+  type RegisteredWebhookSubscription,
+  type RegisterWebhookSubscriptionInput,
 } from '../bank-sync.provider.js';
 
 export interface BankSimProviderOptions {
@@ -423,5 +425,47 @@ export class BankSimProvider implements IBankSyncProvider {
       hasMore: Boolean(body.has_more),
       syncWatermark: asDecimalIntegerStr(body.sync_watermark, 'sync_watermark'),
     };
+  }
+
+  async registerWebhookSubscription(
+    input: RegisterWebhookSubscriptionInput,
+  ): Promise<RegisteredWebhookSubscription> {
+    void input.credentials;
+    const body = await this.requestJson('/v1/webhooks/subscriptions', {
+      method: 'POST',
+      headers: this.clientHeaders(),
+      body: {
+        consent_id: input.consentId,
+        callback_url: input.callbackUrl,
+        event_types: input.eventTypes,
+        ...(input.description ? { description: input.description } : {}),
+      },
+    });
+    const sub = asObj(body.subscription, 'POST /v1/webhooks/subscriptions subscription');
+    const signingSecret = asStr(body.signing_secret, 'signing_secret');
+    const rawStatus = asStr(sub.status, 'subscription.status');
+    const status =
+      rawStatus === 'ACTIVE' || rawStatus === 'PAUSED' || rawStatus === 'REVOKED'
+        ? rawStatus
+        : 'ACTIVE';
+
+    return {
+      subscriptionId: asStr(sub.id, 'subscription.id'),
+      signingSecret,
+      callbackUrl: asStr(sub.callback_url, 'subscription.callback_url'),
+      status,
+    };
+  }
+
+  async revokeWebhookSubscription(
+    subscriptionId: string,
+    credentials: ProviderCredentialsBundle,
+  ): Promise<void> {
+    void credentials;
+    await this.requestJson(`/v1/webhooks/subscriptions/${subscriptionId}`, {
+      method: 'DELETE',
+      headers: this.clientHeaders(),
+      body: { reason: 'Connection disconnected or revoked by SpendSense user' },
+    });
   }
 }

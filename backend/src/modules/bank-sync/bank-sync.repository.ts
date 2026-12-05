@@ -4,8 +4,13 @@ import {
   type BankConsentStatus,
   type BankExternalAccountDTO,
   type BankReconciliationReviewDTO,
+  type BankSyncConnectionHealthDTO,
   type BankSyncJobDTO,
+  type BankSyncOperationalStatusDTO,
   type BankSyncProviderId,
+  type BankSyncTelemetryDTO,
+  type BankWebhookInboxDTO,
+  type BankWebhookStatus,
   type CategoryDTO,
   type HybridHistoricalTransaction,
   type MerchantRuleDTO,
@@ -211,6 +216,45 @@ export interface IBankSyncRepository {
     errorCode?: string | null;
     errorMessage?: string | null;
   }): Promise<boolean>;
+
+  saveWebhookSubscriptionForUser(input: {
+    userId: string;
+    connectionId: string;
+    subscriptionId: string | null;
+    webhookSecretEnc: string | null;
+    webhookStatus: BankWebhookStatus;
+    callbackUrl: string | null;
+  }): Promise<void>;
+
+  getWebhookTargetByConsent(
+    providerId: BankSyncProviderId,
+    consentId: string,
+  ): Promise<{ connection: BankConnectionDTO; webhookSecretEnc: string | null } | null>;
+
+  acceptWebhookEvent(input: {
+    providerId: BankSyncProviderId;
+    connectionId: string;
+    userId: string;
+    subscriptionId: string | null;
+    eventId: string;
+    deliveryId: string | null;
+    eventType: string;
+    schemaVersion: string;
+    consentId: string | null;
+    externalAccountId: string | null;
+    sequenceNo: string | null;
+    occurredAtIso: string | null;
+    metadata: Record<string, unknown>;
+  }): Promise<{
+    accepted: boolean;
+    duplicate: boolean;
+    inboxId: string;
+    action: string;
+    syncJobId: string | null;
+  }>;
+
+  getOperationalStatusForUser(userId: string): Promise<BankSyncOperationalStatusDTO>;
+  getSanitizedTelemetry(): Promise<BankSyncTelemetryDTO>;
 }
 
 function fmtDate(val: unknown): string | null {
@@ -243,11 +287,38 @@ function mapConnectionRow(r: Record<string, unknown>): BankConnectionDTO {
     backfill_days: Number(r.backfill_days),
     poll_interval_seconds: Number(r.poll_interval_seconds),
     last_synced_at: fmtIso(r.last_synced_at),
+    last_attempted_sync_at: fmtIso(r.last_attempted_sync_at),
     next_sync_at: fmtIso(r.next_sync_at),
     last_error_code: r.last_error_code ? String(r.last_error_code) : null,
     last_error_message: r.last_error_message ? String(r.last_error_message) : null,
+    last_error_category: r.last_error_category ? String(r.last_error_category) : null,
+    webhook_subscription_id: r.webhook_subscription_id ? String(r.webhook_subscription_id) : null,
+    webhook_status: r.webhook_status ? (String(r.webhook_status) as BankWebhookStatus) : 'NONE',
+    webhook_callback_url: r.webhook_callback_url ? String(r.webhook_callback_url) : null,
+    last_webhook_received_at: fmtIso(r.last_webhook_received_at),
+    last_webhook_event_id: r.last_webhook_event_id ? String(r.last_webhook_event_id) : null,
+    dirty_sync_pending: Boolean(r.dirty_sync_pending ?? false),
     created_at: fmtIso(r.created_at)!,
     updated_at: fmtIso(r.updated_at)!,
+  };
+}
+
+function mapWebhookInboxRow(r: Record<string, unknown>): BankWebhookInboxDTO {
+  return {
+    id: String(r.id),
+    provider_id: String(r.provider_id) as BankSyncProviderId,
+    connection_id: String(r.connection_id),
+    event_id: String(r.event_id),
+    event_type: String(r.event_type),
+    schema_version: String(r.schema_version ?? '1.0'),
+    consent_id: r.consent_id ? String(r.consent_id) : null,
+    external_account_id: r.external_account_id ? String(r.external_account_id) : null,
+    sequence_no:
+      r.sequence_no === null || r.sequence_no === undefined ? null : String(r.sequence_no),
+    status: String(r.status) as BankWebhookInboxDTO['status'],
+    received_at: fmtIso(r.received_at)!,
+    processed_at: fmtIso(r.processed_at),
+    sync_job_id: r.sync_job_id ? String(r.sync_job_id) : null,
   };
 }
 
@@ -690,7 +761,11 @@ export class PgBankSyncRepository implements IBankSyncRepository {
          SET consent_status = 'REVOKED',
              connection_status = 'DISCONNECTED',
              credentials_enc = NULL,
+             webhook_secret_enc = NULL,
+             webhook_status = CASE WHEN webhook_subscription_id IS NOT NULL THEN 'REVOKED' ELSE 'NONE' END,
+             dirty_sync_pending = FALSE,
              last_error_code = 'CONNECTION_REVOKED',
+             last_error_category = 'CONSENT',
              last_error_message = $3
          WHERE id = $1 AND user_id = $2
          RETURNING *`,
@@ -717,14 +792,57 @@ export class PgBankSyncRepository implements IBankSyncRepository {
     connectionId: string,
     jobType: BankSyncJobDTO['job_type'],
   ): Promise<BankSyncJobDTO> {
-    const res = await this.pool.query<Record<string, unknown>>(
-      `INSERT INTO public.bank_sync_jobs (
-         id, user_id, connection_id, job_type, status, scheduled_for
-       ) VALUES ($1, $2, $3, $4, 'PENDING', now())
-       RETURNING *`,
-      [uuidv7(), userId, connectionId, jobType],
-    );
-    return mapJobRow(res.rows[0]);
+    return this.withTx(async (client) => {
+      await client.query(
+        'SELECT id FROM public.bank_connections WHERE id = $1 AND user_id = $2 FOR UPDATE',
+        [connectionId, userId],
+      );
+
+      const pendingRes = await client.query<Record<string, unknown>>(
+        `SELECT * FROM public.bank_sync_jobs
+         WHERE connection_id = $1 AND user_id = $2 AND status = 'PENDING'
+         LIMIT 1
+         FOR UPDATE`,
+        [connectionId, userId],
+      );
+      if ((pendingRes.rowCount ?? 0) > 0) {
+        const updated = await client.query<Record<string, unknown>>(
+          `UPDATE public.bank_sync_jobs
+           SET scheduled_for = least(scheduled_for, now()),
+               job_type = $2
+           WHERE id = $1
+           RETURNING *`,
+          [String(pendingRes.rows[0].id), jobType],
+        );
+        return mapJobRow(updated.rows[0]);
+      }
+
+      const runningRes = await client.query<Record<string, unknown>>(
+        `SELECT * FROM public.bank_sync_jobs
+         WHERE connection_id = $1 AND user_id = $2 AND status = 'RUNNING'
+         LIMIT 1
+         FOR UPDATE`,
+        [connectionId, userId],
+      );
+      if ((runningRes.rowCount ?? 0) > 0) {
+        await client.query(
+          `UPDATE public.bank_connections
+           SET dirty_sync_pending = TRUE
+           WHERE id = $1 AND user_id = $2`,
+          [connectionId, userId],
+        );
+        return mapJobRow(runningRes.rows[0]);
+      }
+
+      const res = await client.query<Record<string, unknown>>(
+        `INSERT INTO public.bank_sync_jobs (
+           id, user_id, connection_id, job_type, status, scheduled_for
+         ) VALUES ($1, $2, $3, $4, 'PENDING', now())
+         RETURNING *`,
+        [uuidv7(), userId, connectionId, jobType],
+      );
+      return mapJobRow(res.rows[0]);
+    });
   }
 
   async enqueueDuePolls(workerId: string): Promise<number> {
@@ -1436,5 +1554,239 @@ export class PgBankSyncRepository implements IBankSyncRepository {
       ],
     );
     return Boolean(res.rows[0]?.ok);
+  }
+
+  async saveWebhookSubscriptionForUser(input: {
+    userId: string;
+    connectionId: string;
+    subscriptionId: string | null;
+    webhookSecretEnc: string | null;
+    webhookStatus: BankWebhookStatus;
+    callbackUrl: string | null;
+  }): Promise<void> {
+    await this.pool.query(
+      `UPDATE public.bank_connections
+       SET webhook_subscription_id = $3,
+           webhook_secret_enc = $4,
+           webhook_status = $5,
+           webhook_callback_url = $6
+       WHERE id = $1 AND user_id = $2`,
+      [
+        input.connectionId,
+        input.userId,
+        input.subscriptionId,
+        input.webhookSecretEnc,
+        input.webhookStatus,
+        input.callbackUrl,
+      ],
+    );
+  }
+
+  async getWebhookTargetByConsent(
+    providerId: BankSyncProviderId,
+    consentId: string,
+  ): Promise<{ connection: BankConnectionDTO; webhookSecretEnc: string | null } | null> {
+    const res = await this.pool.query<Record<string, unknown>>(
+      `SELECT * FROM public.bank_connections
+       WHERE provider_id = $1 AND consent_id = $2
+       ORDER BY created_at DESC
+       LIMIT 1`,
+      [providerId, consentId],
+    );
+    if ((res.rowCount ?? 0) === 0) return null;
+    const row = res.rows[0];
+    return {
+      connection: mapConnectionRow(row),
+      webhookSecretEnc: row.webhook_secret_enc ? String(row.webhook_secret_enc) : null,
+    };
+  }
+
+  async acceptWebhookEvent(input: {
+    providerId: BankSyncProviderId;
+    connectionId: string;
+    userId: string;
+    subscriptionId: string | null;
+    eventId: string;
+    deliveryId: string | null;
+    eventType: string;
+    schemaVersion: string;
+    consentId: string | null;
+    externalAccountId: string | null;
+    sequenceNo: string | null;
+    occurredAtIso: string | null;
+    metadata: Record<string, unknown>;
+  }): Promise<{
+    accepted: boolean;
+    duplicate: boolean;
+    inboxId: string;
+    action: string;
+    syncJobId: string | null;
+  }> {
+    const res = await this.pool.query<{
+      accepted: boolean;
+      duplicate: boolean;
+      inbox_id: string;
+      action: string;
+      sync_job_id: string | null;
+    }>(
+      `SELECT * FROM public.fn_banksync_accept_webhook_event(
+         $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::bigint, $12::timestamptz, $13::jsonb
+       )`,
+      [
+        input.providerId,
+        input.connectionId,
+        input.userId,
+        input.subscriptionId,
+        input.eventId,
+        input.deliveryId,
+        input.eventType,
+        input.schemaVersion,
+        input.consentId,
+        input.externalAccountId,
+        input.sequenceNo,
+        input.occurredAtIso,
+        JSON.stringify(input.metadata ?? {}),
+      ],
+    );
+    const row = res.rows[0];
+    return {
+      accepted: Boolean(row?.accepted),
+      duplicate: Boolean(row?.duplicate),
+      inboxId: String(row.inbox_id),
+      action: String(row.action),
+      syncJobId: row.sync_job_id ? String(row.sync_job_id) : null,
+    };
+  }
+
+  async getOperationalStatusForUser(userId: string): Promise<BankSyncOperationalStatusDTO> {
+    const [connsRes, activeJobsRes, reviewsRes, recentJobsRes, inboxRes] = await Promise.all([
+      this.pool.query<Record<string, unknown>>(
+        `SELECT * FROM public.bank_connections
+         WHERE user_id = $1
+         ORDER BY created_at DESC`,
+        [userId],
+      ),
+      this.pool.query<{ connection_id: string; status: 'PENDING' | 'RUNNING' }>(
+        `SELECT connection_id, status
+         FROM public.bank_sync_jobs
+         WHERE user_id = $1 AND status IN ('PENDING', 'RUNNING')`,
+        [userId],
+      ),
+      this.pool.query<{ connection_id: string; cnt: string }>(
+        `SELECT connection_id, count(*)::text AS cnt
+         FROM public.bank_reconciliation_reviews
+         WHERE user_id = $1 AND status = 'PENDING_REVIEW'
+         GROUP BY connection_id`,
+        [userId],
+      ),
+      this.pool.query<Record<string, unknown>>(
+        `SELECT * FROM public.bank_sync_jobs
+         WHERE user_id = $1
+         ORDER BY created_at DESC
+         LIMIT 20`,
+        [userId],
+      ),
+      this.pool.query<Record<string, unknown>>(
+        `SELECT * FROM public.bank_webhook_inbox
+         WHERE user_id = $1
+         ORDER BY received_at DESC
+         LIMIT 25`,
+        [userId],
+      ),
+    ]);
+
+    const activeMap = new Map<string, 'PENDING' | 'RUNNING'>();
+    for (const r of activeJobsRes.rows) {
+      const prev = activeMap.get(String(r.connection_id));
+      if (prev !== 'RUNNING') {
+        activeMap.set(String(r.connection_id), r.status);
+      }
+    }
+
+    const reviewCountMap = new Map<string, number>();
+    for (const r of reviewsRes.rows) {
+      reviewCountMap.set(String(r.connection_id), Number(r.cnt));
+    }
+
+    const connections: BankSyncConnectionHealthDTO[] = connsRes.rows.map((r) => {
+      const c = mapConnectionRow(r);
+      return {
+        connection_id: c.id,
+        provider_id: c.provider_id,
+        provider_instance_id: c.provider_instance_id,
+        environment: c.environment,
+        is_simulated: c.is_simulated,
+        connection_status: c.connection_status,
+        consent_status: c.consent_status,
+        consent_expires_at: c.consent_expires_at,
+        webhook_status: c.webhook_status ?? 'NONE',
+        webhook_subscription_id: c.webhook_subscription_id ?? null,
+        last_webhook_received_at: c.last_webhook_received_at ?? null,
+        last_webhook_event_id: c.last_webhook_event_id ?? null,
+        last_synced_at: c.last_synced_at,
+        last_attempted_sync_at: c.last_attempted_sync_at ?? null,
+        next_sync_at: c.next_sync_at,
+        dirty_sync_pending: Boolean(c.dirty_sync_pending),
+        last_error_code: c.last_error_code,
+        last_error_category: c.last_error_category ?? null,
+        active_job_status: activeMap.get(c.id) ?? null,
+        pending_reconciliation_count: reviewCountMap.get(c.id) ?? 0,
+      };
+    });
+
+    return {
+      connections,
+      recent_jobs: recentJobsRes.rows.map(mapJobRow),
+      recent_webhook_events: inboxRes.rows.map(mapWebhookInboxRow),
+    };
+  }
+
+  async getSanitizedTelemetry(): Promise<BankSyncTelemetryDTO> {
+    const [connAgg, jobAgg, webhookAgg, revAgg] = await Promise.all([
+      this.pool.query<Record<string, string>>(
+        `SELECT
+           count(*)::text AS total,
+           count(*) FILTER (WHERE connection_status = 'ACTIVE')::text AS active,
+           count(*) FILTER (WHERE connection_status = 'ERROR')::text AS errored,
+           count(*) FILTER (WHERE connection_status = 'REAUTH_REQUIRED')::text AS reauth,
+           count(*) FILTER (WHERE webhook_status = 'ACTIVE')::text AS webhooks_active
+         FROM public.bank_connections`,
+      ),
+      this.pool.query<Record<string, string>>(
+        `SELECT
+           count(*) FILTER (WHERE status = 'PENDING')::text AS pending,
+           count(*) FILTER (WHERE status = 'RUNNING')::text AS running,
+           count(*) FILTER (WHERE status = 'FAILED' AND created_at >= now() - interval '24 hours')::text AS failed_24h,
+           count(*) FILTER (WHERE status IN ('SUCCEEDED', 'PARTIAL') AND created_at >= now() - interval '24 hours')::text AS succeeded_24h
+         FROM public.bank_sync_jobs`,
+      ),
+      this.pool.query<{ cnt: string }>(
+        `SELECT count(*)::text AS cnt
+         FROM public.bank_webhook_inbox
+         WHERE received_at >= now() - interval '24 hours'`,
+      ),
+      this.pool.query<{ cnt: string }>(
+        `SELECT count(*)::text AS cnt
+         FROM public.bank_reconciliation_reviews
+         WHERE status = 'PENDING_REVIEW'`,
+      ),
+    ]);
+
+    const c = connAgg.rows[0] ?? {};
+    const j = jobAgg.rows[0] ?? {};
+    return {
+      generated_at: new Date().toISOString(),
+      connections_total: Number(c.total ?? 0),
+      connections_active: Number(c.active ?? 0),
+      connections_error: Number(c.errored ?? 0),
+      connections_reauth_required: Number(c.reauth ?? 0),
+      webhooks_active: Number(c.webhooks_active ?? 0),
+      jobs_pending: Number(j.pending ?? 0),
+      jobs_running: Number(j.running ?? 0),
+      jobs_failed_24h: Number(j.failed_24h ?? 0),
+      jobs_succeeded_24h: Number(j.succeeded_24h ?? 0),
+      webhook_events_received_24h: Number(webhookAgg.rows[0]?.cnt ?? 0),
+      reconciliation_pending_total: Number(revAgg.rows[0]?.cnt ?? 0),
+    };
   }
 }

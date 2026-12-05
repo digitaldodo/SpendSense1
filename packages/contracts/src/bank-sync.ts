@@ -10,6 +10,8 @@ export type BankConnectionStatus =
   | 'REAUTH_REQUIRED'
   | 'ERROR';
 
+export type BankWebhookStatus = 'NONE' | 'ACTIVE' | 'PAUSED' | 'REVOKED' | 'FAILED';
+
 export interface BankConnectionDTO {
   id: string;
   user_id: string;
@@ -28,9 +30,17 @@ export interface BankConnectionDTO {
   backfill_days: number;
   poll_interval_seconds: number;
   last_synced_at: string | null;
+  last_attempted_sync_at?: string | null;
   next_sync_at: string | null;
   last_error_code: string | null;
   last_error_message: string | null;
+  last_error_category?: string | null;
+  webhook_subscription_id?: string | null;
+  webhook_status?: BankWebhookStatus;
+  webhook_callback_url?: string | null;
+  last_webhook_received_at?: string | null;
+  last_webhook_event_id?: string | null;
+  dirty_sync_pending?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -90,4 +100,64 @@ export interface BankReconciliationReviewDTO {
   metadata: Record<string, unknown>;
   resolved_at: string | null;
   created_at: string;
+}
+
+export interface BankWebhookInboxDTO {
+  id: string;
+  provider_id: BankSyncProviderId;
+  connection_id: string;
+  event_id: string;
+  event_type: string;
+  schema_version: string;
+  consent_id: string | null;
+  external_account_id: string | null;
+  sequence_no: string | null;
+  status: 'RECEIVED' | 'DISPATCHED' | 'IGNORED' | 'FAILED';
+  received_at: string;
+  processed_at: string | null;
+  sync_job_id: string | null;
+}
+
+export interface BankSyncConnectionHealthDTO {
+  connection_id: string;
+  provider_id: BankSyncProviderId;
+  provider_instance_id: string;
+  environment: BankConnectionEnvironment;
+  is_simulated: boolean;
+  connection_status: BankConnectionStatus;
+  consent_status: BankConsentStatus;
+  consent_expires_at: string | null;
+  webhook_status: BankWebhookStatus;
+  webhook_subscription_id: string | null;
+  last_webhook_received_at: string | null;
+  last_webhook_event_id: string | null;
+  last_synced_at: string | null;
+  last_attempted_sync_at: string | null;
+  next_sync_at: string | null;
+  dirty_sync_pending: boolean;
+  last_error_code: string | null;
+  last_error_category: string | null;
+  active_job_status: 'PENDING' | 'RUNNING' | null;
+  pending_reconciliation_count: number;
+}
+
+export interface BankSyncOperationalStatusDTO {
+  connections: BankSyncConnectionHealthDTO[];
+  recent_jobs: BankSyncJobDTO[];
+  recent_webhook_events: BankWebhookInboxDTO[];
+}
+
+export interface BankSyncTelemetryDTO {
+  generated_at: string;
+  connections_total: number;
+  connections_active: number;
+  connections_error: number;
+  connections_reauth_required: number;
+  webhooks_active: number;
+  jobs_pending: number;
+  jobs_running: number;
+  jobs_failed_24h: number;
+  jobs_succeeded_24h: number;
+  webhook_events_received_24h: number;
+  reconciliation_pending_total: number;
 }

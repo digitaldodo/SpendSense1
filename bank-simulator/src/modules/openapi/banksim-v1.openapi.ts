@@ -251,6 +251,75 @@ export function buildBankSimOpenApiSpec() {
           responses: { '200': { description: 'Reconciled INR statement JSON or CSV' } },
         },
       },
+      '/v1/webhooks/subscriptions': {
+        post: {
+          summary: 'Register a consent-bound, SSRF-validated webhook subscription (returns signing_secret once)',
+          security: [{ ClientIdAuth: [], ClientSecretAuth: [] }],
+          responses: { '201': { description: 'Webhook subscription created with per-subscription HMAC secret' } },
+        },
+        get: {
+          summary: 'List webhook subscriptions owned by the authenticated client application',
+          security: [{ ClientIdAuth: [], ClientSecretAuth: [] }],
+          parameters: [{ name: 'consent_id', in: 'query', schema: { type: 'string', format: 'uuid' } }],
+          responses: { '200': { description: 'List of webhook subscriptions (secrets redacted)' } },
+        },
+      },
+      '/v1/webhooks/subscriptions/{subscriptionId}': {
+        get: {
+          summary: 'Get webhook subscription settings and delivery status counts',
+          security: [{ ClientIdAuth: [], ClientSecretAuth: [] }],
+          parameters: [{ name: 'subscriptionId', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: { '200': { description: 'Subscription details and delivery stats' } },
+        },
+        patch: {
+          summary: 'Update callback_url, event_types, status (ACTIVE/PAUSED), or rotate signing secret',
+          security: [{ ClientIdAuth: [], ClientSecretAuth: [] }],
+          parameters: [{ name: 'subscriptionId', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: { '200': { description: 'Subscription updated' } },
+        },
+        delete: {
+          summary: 'Revoke webhook subscription and cancel pending/retry deliveries',
+          security: [{ ClientIdAuth: [], ClientSecretAuth: [] }],
+          parameters: [{ name: 'subscriptionId', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: { '200': { description: 'Subscription revoked' } },
+        },
+      },
+      '/v1/webhooks/subscriptions/{subscriptionId}/deliveries': {
+        get: {
+          summary: 'Inspect queued, delivered, retry-scheduled, dead-lettered, or cancelled deliveries',
+          security: [{ ClientIdAuth: [], ClientSecretAuth: [] }],
+          parameters: [
+            { name: 'subscriptionId', in: 'path', required: true, schema: { type: 'string' } },
+            { name: 'status', in: 'query', schema: { type: 'string' } },
+            { name: 'limit', in: 'query', schema: { type: 'integer' } },
+          ],
+          responses: { '200': { description: 'List of webhook deliveries' } },
+        },
+      },
+      '/v1/webhooks/deliveries/{deliveryId}': {
+        get: {
+          summary: 'Inspect a single delivery, its domain event envelope, and per-attempt history',
+          security: [{ ClientIdAuth: [], ClientSecretAuth: [] }],
+          parameters: [{ name: 'deliveryId', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: { '200': { description: 'Delivery detail and attempt logs' } },
+        },
+      },
+      '/v1/webhooks/deliveries/{deliveryId}/replay': {
+        post: {
+          summary: 'Replay a DEAD_LETTER, RETRY_SCHEDULED, or CANCELLED delivery if consent is still active',
+          security: [{ ClientIdAuth: [], ClientSecretAuth: [] }],
+          parameters: [{ name: 'deliveryId', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: { '200': { description: 'Delivery re-queued to PENDING' } },
+        },
+      },
+      '/v1/webhooks/subscriptions/{subscriptionId}/replay': {
+        post: {
+          summary: 'Bulk replay all DEAD_LETTER deliveries for an active subscription',
+          security: [{ ClientIdAuth: [], ClientSecretAuth: [] }],
+          parameters: [{ name: 'subscriptionId', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: { '200': { description: 'Dead-letter deliveries re-queued' } },
+        },
+      },
     },
   };
 }

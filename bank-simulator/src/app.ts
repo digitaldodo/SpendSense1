@@ -23,12 +23,17 @@ import { statementRoutes } from './modules/statements/statement.routes.js';
 import { BankStatementService } from './modules/statements/statement.service.js';
 import { BankLedgerService } from './modules/transactions/ledger.service.js';
 import { transactionRoutes } from './modules/transactions/transaction.routes.js';
+import { BankWebhookService } from './modules/webhooks/webhook.service.js';
+import { webhookRoutes } from './modules/webhooks/webhook.routes.js';
+import { WebhookDeliveryWorker, type WebhookWorkerOptions } from './modules/webhooks/webhook.worker.js';
 import { SlidingWindowRateLimiter } from './shared/rate-limiter.js';
 
 export interface BuildAppOptions {
   config?: BankSimConfig;
   pool?: Pool | null;
   readinessChecker?: ReadinessChecker;
+  startWebhookWorker?: boolean;
+  webhookWorkerOptions?: WebhookWorkerOptions;
 }
 
 /**
@@ -64,6 +69,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
                 '*.refresh_token',
                 '*.access_token',
                 '*.code_verifier',
+                '*.signing_secret',
               ],
               censor: '[REDACTED]',
             },
@@ -112,6 +118,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
         '/v1/consents',
         '/v1/oauth/token',
         '/v1/accounts',
+        '/v1/webhooks/subscriptions',
         '/api/banksim/v1/simulator/catalog',
       ],
     });
@@ -159,11 +166,19 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     const ledgerService = new BankLedgerService(pool);
     const statementService = new BankStatementService(pool);
     const consentService = new BankConsentService(pool, config);
+    const webhookService = new BankWebhookService(pool, config);
+    const webhookWorker = new WebhookDeliveryWorker(
+      pool,
+      config,
+      webhookService,
+      options.webhookWorkerOptions,
+    );
     const simulationService = new BankSimulationService(
       pool,
       customerService,
       accountService,
       ledgerService,
+      () => webhookWorker.nudge(),
     );
 
     // Rate-limited external /v1 API scope (consent, OAuth2/PKCE, accounts, balances, cursor txns, statements)
@@ -197,6 +212,11 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
         accountService,
         statementService,
       });
+      await externalScope.register(webhookRoutes, {
+        consentService,
+        webhookService,
+        worker: webhookWorker,
+      });
     });
 
     // Internal ledger & guarded simulator routes
@@ -210,7 +230,13 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       consentService,
     });
 
+    const shouldStartWorker = options.startWebhookWorker ?? config.webhookWorkerEnabled;
+    if (shouldStartWorker) {
+      webhookWorker.start();
+    }
+
     app.addHook('onClose', async () => {
+      await webhookWorker.stop();
       await pool.end();
     });
   } else {

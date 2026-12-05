@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { Pool } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
+import { withTransaction } from '../../database/pool.js';
 import {
   ConflictError,
   InsufficientFundsError,
@@ -26,6 +27,7 @@ import {
 import type { BankAccountDTO, BankAccountService } from '../accounts/account.service.js';
 import type { BankCustomerService, CustomerDTO } from '../customers/customer.service.js';
 import type { BankLedgerService, BankTransactionDTO } from '../transactions/ledger.service.js';
+import { emitDomainEventInTx } from '../webhooks/webhook.events.js';
 import type { BankingOperationType } from '../transactions/ledger-core.js';
 import { VirtualClockService, type ClockMode, type SimulationClockDTO } from './clock.service.js';
 import {
@@ -165,6 +167,7 @@ export class BankSimulationService {
     private readonly customerService: BankCustomerService,
     private readonly accountService: BankAccountService,
     private readonly ledgerService: BankLedgerService,
+    private readonly onEventsCommitted?: () => void,
   ) {
     this.clockService = new VirtualClockService(pool);
   }
@@ -981,6 +984,32 @@ export class BankSimulationService {
        WHERE id = $1`,
       [run.id, businessDate, rng.steps],
     );
+
+    const nextDay = addDaysIst(businessDate, 1);
+    if (nextDay.slice(0, 7) !== businessDate.slice(0, 7)) {
+      const monthStart = `${businessDate.slice(0, 7)}-01`;
+      const targetAccounts = [run.primary_account_id];
+      if (run.secondary_account_id) {
+        targetAccounts.push(run.secondary_account_id);
+      }
+      await withTransaction(this.pool, async (client) => {
+        for (const accId of targetAccounts) {
+          await emitDomainEventInTx(client, {
+            eventType: 'statement.available',
+            accountId: accId,
+            customerId: run.customer_id,
+            valueDate: businessDate,
+            metadata: {
+              from_date: monthStart,
+              to_date: businessDate,
+              currency: 'INR',
+              trigger: 'MONTH_END_SIMULATION',
+              formats: ['json', 'csv'],
+            },
+          });
+        }
+      });
+    }
   }
 
   async runScenario(input: {
@@ -1059,6 +1088,8 @@ export class BankSimulationService {
       [seeded.run.id],
     );
 
+    this.onEventsCommitted?.();
+
     return {
       run: await this.getRun(seeded.run.id),
       clock: await this.clockService.getClockState(),
@@ -1083,18 +1114,22 @@ export class BankSimulationService {
 
     if (params.to_date !== undefined) {
       const res = await this.clockService.advanceToDate(params.to_date, tick);
+      this.onEventsCommitted?.();
       return { clock: res.clock, advanced_dates: res.advancedDates };
     }
     if (params.months !== undefined) {
       const res = await this.clockService.advanceByMonths(params.months, tick);
+      this.onEventsCommitted?.();
       return { clock: res.clock, advanced_dates: res.advancedDates };
     }
     if (params.weeks !== undefined) {
       const res = await this.clockService.advanceByWeeks(params.weeks, tick);
+      this.onEventsCommitted?.();
       return { clock: res.clock, advanced_dates: res.advancedDates };
     }
     const days = params.days ?? 1;
     const res = await this.clockService.advanceByDays(days, tick);
+    this.onEventsCommitted?.();
     return { clock: res.clock, advanced_dates: res.advancedDates };
   }
 
@@ -1118,6 +1153,7 @@ export class BankSimulationService {
       failure_reason: input.failure_reason,
       idempotency_key: input.idempotency_key,
     });
+    this.onEventsCommitted?.();
     return {
       transaction: res.transaction,
       business_date: clock.current_business_date,

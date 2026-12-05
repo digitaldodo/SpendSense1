@@ -1,5 +1,7 @@
 import type { Pool } from 'pg';
+import { withTransaction } from '../../database/pool.js';
 import { NotFoundError, UnsupportedProductError, ValidationError } from '../../shared/errors.js';
+import { emitDomainEventInTx } from '../webhooks/webhook.events.js';
 import { formatDbCalendarDate, parseCalendarDate, toIstDateString, validateDateRange } from '../../shared/ist-date.js';
 import {
   formatPaiseToDecimalINR,
@@ -278,5 +280,46 @@ export class BankStatementService {
       equation_verified: equationVerified,
       transactions: items,
     };
+  }
+
+  /**
+   * Generates a verified INR statement window and atomically emits a
+   * statement.available domain event into the durable webhook outbox.
+   */
+  async publishStatementAvailability(
+    accountId: string,
+    params: { from_date?: string; to_date?: string } = {},
+  ): Promise<{
+    statement: AccountStatementDTO;
+    domain_event: { event_id: string; sequence: string; occurred_at: string };
+  }> {
+    const statement = await this.generateStatement(accountId, params);
+
+    const domainEvent = await withTransaction(this.pool, async (client) => {
+      const accRes = await client.query<{ customer_id: string | null }>(
+        'SELECT customer_id FROM public.bank_accounts WHERE id = $1 AND is_system_account = FALSE',
+        [accountId],
+      );
+      if (accRes.rowCount === 0 || !accRes.rows[0].customer_id) {
+        throw new NotFoundError(`Account ${accountId} not found.`);
+      }
+
+      return emitDomainEventInTx(client, {
+        eventType: 'statement.available',
+        accountId,
+        customerId: accRes.rows[0].customer_id,
+        valueDate: statement.to_date,
+        metadata: {
+          from_date: statement.from_date,
+          to_date: statement.to_date,
+          currency: 'INR',
+          credit_count: statement.credit_count,
+          debit_count: statement.debit_count,
+          formats: ['json', 'csv'],
+        },
+      });
+    });
+
+    return { statement, domain_event: domainEvent };
   }
 }

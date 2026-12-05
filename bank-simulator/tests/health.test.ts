@@ -131,6 +131,7 @@ describe('BankSim Health, Readiness & Shutdown', () => {
       '0003_seed_system_clearing_accounts.sql',
       '0004_simulation_clock_and_runs.sql',
       '0005_consent_oauth_and_change_feed.sql',
+      '0006_webhooks_and_domain_outbox.sql',
     ]);
   });
 

@@ -122,3 +122,58 @@ Response (`200 OK`):
 ### 5. Immediate Consent Revocation (`DELETE /v1/consents/:consentId`)
 
 Revokes the consent and all issued refresh tokens atomically; subsequent API calls with existing short-lived JWTs immediately fail closed with `403 CONSENT_REVOKED`.
+
+---
+
+## 7. Webhooks & Event-Driven Delivery (`/v1/webhooks/*`)
+
+All webhook subscription endpoints require `x-banksim-client-id` + `x-banksim-client-secret`, verify client ownership over the bound `consent_id`, enforce required read-only consent scopes per event type, and reject non-HTTPS (outside `localhost`/`127.0.0.1` in dev/test), private/link-local/metadata IPs, and non-allowlisted callback URLs (`BANKSIM_WEBHOOK_ALLOWLIST`).
+
+### 7.1 Supported Financial Domain Events (`schema_version: "1.0"`)
+
+| Event Type | Trigger Source | Required Consent Scope | Metadata Minimized? |
+|---|---|---|---|
+| `transaction.booked` | Booked debit/credit, settlement, or compensating reversal | `transactions:read` | Yes (IDs, type, rail, `value_date`, `INR`; no PII/narration/balances) |
+| `transaction.updated` | `PENDING` creation & transaction state transitions | `transactions:read` | Yes |
+| `transaction.failed` | Failed transaction | `transactions:read` | Yes |
+| `transaction.reversed` | Original transaction transitioned to `REVERSED` | `transactions:read` | Yes |
+| `refund.booked` | Booked `REFUND` credit | `transactions:read` | Yes |
+| `balance.updated` | Operable customer account ledger or hold change | `balances:read` | Yes (`reason` + `INR`; no raw rupee amounts) |
+| `statement.available` | Statement publication / month-end simulation boundary | `statements:read` | Yes (`from_date`, `to_date`, `formats`) |
+| `consent.expired` | Consent reaches `expires_at` | Subscription owner (`consent_id`) | Yes |
+| `consent.revoked` | Consent revoked via `DELETE /v1/consents/:id` | Subscription owner (`consent_id`) | Yes |
+
+### 7.2 Subscription & Delivery Endpoints
+
+- `POST /v1/webhooks/subscriptions` — Register subscription (`consent_id`, `callback_url`, `event_types`, optional `description`). Returns AES-256-GCM-backed per-subscription `signing_secret` (`whsec_...`) **once**.
+- `GET /v1/webhooks/subscriptions` — List client subscriptions (optional `?consent_id=`; secrets masked via `secret_hint`).
+- `GET /v1/webhooks/subscriptions/:subscriptionId` — Subscription config and delivery status counters.
+- `PATCH /v1/webhooks/subscriptions/:subscriptionId` — Update `callback_url`, `event_types`, `status` (`ACTIVE`/`PAUSED`), or `rotate_secret: true`.
+- `DELETE /v1/webhooks/subscriptions/:subscriptionId` — Revoke subscription and cancel `PENDING`/`RETRY_SCHEDULED` deliveries.
+- `GET /v1/webhooks/subscriptions/:subscriptionId/deliveries` — List deliveries (`?status=&limit=`).
+- `GET /v1/webhooks/deliveries/:deliveryId` — Full delivery record, event envelope, and append-only `webhook_delivery_attempts` audit log.
+- `POST /v1/webhooks/deliveries/:deliveryId/replay` & `POST /v1/webhooks/subscriptions/:subscriptionId/replay` — Authorized replay of `DEAD_LETTER` / failed deliveries (blocked if consent or subscription is inactive).
+
+### 7.3 Signature Protocol & Consumer Requirements
+
+Every webhook `POST` includes:
+
+- `X-BankSim-Event-Id`: Immutable UUID event identifier
+- `X-BankSim-Delivery-Id`: Per-subscription delivery identifier
+- `X-BankSim-Event-Type`: Event type string
+- `X-BankSim-Delivery-Attempt`: 1-based attempt number
+- `X-BankSim-Timestamp`: Unix epoch seconds integer
+- `X-BankSim-Signature-Version`: `v1`
+- `X-BankSim-Signature`: `t=<epoch>,v1=<hex_hmac_sha256>`
+
+Canonical signing string (over the exact UTF-8 transmitted JSON body bytes):
+
+```text
+<timestamp>.<event_id>.<event_type>.<raw_request_body>
+```
+
+**Verification & Consumer Guarantees:**
+1. Validate timestamp tolerance (`maxAgeSeconds = 300`, `maxFutureSkewSeconds = 60`).
+2. Compute `HMAC-SHA256(signing_secret, canonical_string)` and compare digests with `crypto.timingSafeEqual`.
+3. Delivery is **at-least-once**: consumers MUST deduplicate idempotently using `event_id` (or `X-BankSim-Event-Id`), tolerate out-of-order arrivals (use `sequence` or fetch authoritative state from `/v1/accounts/:id/transactions` / `/balance`), and verify signatures via `verifyWebhookSignature()`.
+4. Financial event deliveries are automatically cancelled whenever the bound consent is revoked or expires.

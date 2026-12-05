@@ -10,7 +10,7 @@
     "start": "node dist/server.js",
     "sim": "tsx --env-file-if-exists=.env src/cli/sim-cli.ts",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/**/*.test.ts"
+    "test": "tsx --test --test-concurrency=1 tests/**/*.test.ts"
   },
   "dependencies": {
     "@fastify/cors": "^10.0.2",

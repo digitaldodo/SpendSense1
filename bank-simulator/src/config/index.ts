@@ -11,6 +11,14 @@ export interface BankSimConfig {
   refreshTokenTtlSeconds: number;
   rateLimitMaxRequests: number;
   rateLimitWindowMs: number;
+  webhookAllowlist: string[];
+  webhookWorkerEnabled: boolean;
+  webhookWorkerPollMs: number;
+  webhookWorkerConcurrency: number;
+  webhookRequestTimeoutMs: number;
+  webhookLeaseDurationMs: number;
+  webhookMaxAttempts: number;
+  webhookBaseBackoffMs: number;
   timezone: 'Asia/Kolkata';
   currency: 'INR';
 }
@@ -98,6 +106,37 @@ function parseCorsOrigin(rawCors: string | undefined): string | string[] {
     .filter(Boolean);
 }
 
+function parseWebhookAllowlist(
+  rawAllowlist: string | undefined,
+  env: BankSimConfig['env'],
+): string[] {
+  if (rawAllowlist === undefined || rawAllowlist.trim() === '') {
+    return env === 'production' ? [] : ['http://127.0.0.1', 'http://localhost'];
+  }
+  return rawAllowlist
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+}
+
+function parseBooleanFlag(
+  rawValue: string | undefined,
+  defaultValue: boolean,
+  fieldName: string,
+): boolean {
+  if (rawValue === undefined || rawValue.trim() === '') {
+    return defaultValue;
+  }
+  const normalized = rawValue.trim().toLowerCase();
+  if (normalized === 'true' || normalized === '1') {
+    return true;
+  }
+  if (normalized === 'false' || normalized === '0') {
+    return false;
+  }
+  throw new ConfigValidationError(`Invalid ${fieldName} "${rawValue}". Expected true/false or 1/0.`);
+}
+
 /**
  * Loads and strictly validates isolated BankSim runtime configuration.
  * Reads exclusively BANKSIM_* variables (never SpendSense SUPABASE_* credentials).
@@ -148,6 +187,48 @@ export function loadConfig(sourceEnv: NodeJS.ProcessEnv = process.env): BankSimC
     'BANKSIM_RATE_LIMIT_WINDOW_MS',
     1000,
   );
+  const webhookAllowlist = parseWebhookAllowlist(sourceEnv.BANKSIM_WEBHOOK_ALLOWLIST, rawEnv);
+  const webhookWorkerEnabled = parseBooleanFlag(
+    sourceEnv.BANKSIM_WEBHOOK_WORKER_ENABLED,
+    rawEnv !== 'test',
+    'BANKSIM_WEBHOOK_WORKER_ENABLED',
+  );
+  const webhookWorkerPollMs = parsePositiveInt(
+    sourceEnv.BANKSIM_WEBHOOK_POLL_MS,
+    500,
+    'BANKSIM_WEBHOOK_POLL_MS',
+    50,
+  );
+  const webhookWorkerConcurrency = parsePositiveInt(
+    sourceEnv.BANKSIM_WEBHOOK_CONCURRENCY,
+    4,
+    'BANKSIM_WEBHOOK_CONCURRENCY',
+    1,
+  );
+  const webhookRequestTimeoutMs = parsePositiveInt(
+    sourceEnv.BANKSIM_WEBHOOK_TIMEOUT_MS,
+    5000,
+    'BANKSIM_WEBHOOK_TIMEOUT_MS',
+    100,
+  );
+  const webhookLeaseDurationMs = parsePositiveInt(
+    sourceEnv.BANKSIM_WEBHOOK_LEASE_MS,
+    15_000,
+    'BANKSIM_WEBHOOK_LEASE_MS',
+    200,
+  );
+  const webhookMaxAttempts = parsePositiveInt(
+    sourceEnv.BANKSIM_WEBHOOK_MAX_ATTEMPTS,
+    5,
+    'BANKSIM_WEBHOOK_MAX_ATTEMPTS',
+    1,
+  );
+  const webhookBaseBackoffMs = parsePositiveInt(
+    sourceEnv.BANKSIM_WEBHOOK_BACKOFF_MS,
+    1000,
+    'BANKSIM_WEBHOOK_BACKOFF_MS',
+    10,
+  );
 
   const rawTimezone = (sourceEnv.BANKSIM_DEFAULT_TIMEZONE || 'Asia/Kolkata').trim();
   if (rawTimezone !== 'Asia/Kolkata') {
@@ -172,6 +253,14 @@ export function loadConfig(sourceEnv: NodeJS.ProcessEnv = process.env): BankSimC
     refreshTokenTtlSeconds,
     rateLimitMaxRequests,
     rateLimitWindowMs,
+    webhookAllowlist,
+    webhookWorkerEnabled,
+    webhookWorkerPollMs,
+    webhookWorkerConcurrency,
+    webhookRequestTimeoutMs,
+    webhookLeaseDurationMs,
+    webhookMaxAttempts,
+    webhookBaseBackoffMs,
     timezone: 'Asia/Kolkata',
     currency: 'INR',
   };

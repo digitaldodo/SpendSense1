@@ -45,4 +45,25 @@ export const statementRoutes: FastifyPluginAsync<StatementRoutesOptions> = async
       throw err;
     }
   });
+
+  app.post<{
+    Params: { accountId: string };
+    Body: { from_date?: string; to_date?: string } | undefined;
+  }>('/api/banksim/v1/accounts/:accountId/statements/publish', async (request, reply) => {
+    try {
+      const result = await service.publishStatementAvailability(request.params.accountId, {
+        from_date: request.body?.from_date,
+        to_date: request.body?.to_date,
+      });
+      return reply.status(201).send({
+        simulated: true,
+        ...result,
+      });
+    } catch (err) {
+      if (err instanceof BankSimDomainError) {
+        return reply.status(err.statusCode).send({ error: err.code, message: err.message });
+      }
+      throw err;
+    }
+  });
 };

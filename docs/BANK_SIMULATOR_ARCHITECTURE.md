@@ -110,15 +110,15 @@ bank-simulator/
     ├── database/
     │   ├── pool.ts            # pg.Pool factory + honest SELECT 1 check + URI credential redaction
     │   └── migrate.ts         # Ordered SQL migration file resolver
-    └── modules/               # Boundary interfaces & metadata (Tasks 02–05 implementations)
+    └── modules/               # Modular bounded domains
         ├── index.ts
-        ├── customers/index.ts
-        ├── accounts/index.ts
-        ├── transactions/index.ts
-        ├── statements/index.ts
-        ├── simulation/index.ts
-        ├── consent/index.ts
-        └── webhooks/index.ts
+        ├── customers/         # Synthetic customers CRUD
+        ├── accounts/          # Accounts, product semantics, balance reconciliation
+        ├── transactions/      # Double-entry ledger, holds, reversals & cursor change feed
+        ├── statements/        # Reconciled INR JSON/CSV statements & statement.available publisher
+        ├── simulation/        # Seeded PRNG, personas, scenarios & virtual clock
+        ├── consent/           # Consent artefacts, OAuth2/PKCE & short-lived HS256 JWTs
+        └── webhooks/          # Transactional outbox, HMAC-SHA256 signing, SSRF checks & lease worker
 ```
 
 ---

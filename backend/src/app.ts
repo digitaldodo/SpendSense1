@@ -19,6 +19,12 @@ import type { IDocumentsService } from './modules/documents/documents.service.js
 import { adminRoutes, type AdminRoutesOptions } from './modules/admin/admin.routes.js';
 import { merchantRulesRoutes } from './modules/merchant-rules/merchant-rules.routes.js';
 import type { IMerchantRulesService } from './modules/merchant-rules/merchant-rules.service.js';
+import { goalPlannerRoutes } from './modules/goal-planner/goal-planner.routes.js';
+import type { IGoalPlannerService } from './modules/goal-planner/goal-planner.service.js';
+import {
+  purchaseSimulatorRoutes,
+  type PurchaseSimulatorRoutesOptions,
+} from './modules/purchase-simulator/purchase-simulator.routes.js';
 
 /**
  * Fastify application factory function.
@@ -35,6 +41,8 @@ export async function buildApp(
   customDocumentsService?: IDocumentsService,
   customAdminOptions?: Partial<AdminRoutesOptions>,
   customMerchantRulesService?: IMerchantRulesService,
+  customGoalPlannerService?: IGoalPlannerService,
+  customPurchaseSimulatorOptions?: Partial<PurchaseSimulatorRoutesOptions>,
 ): Promise<FastifyInstance> {
   const config: AppConfig = {
     ...loadConfig(),
@@ -83,6 +91,15 @@ export async function buildApp(
   await app.register(merchantRulesRoutes, {
     config,
     service: customMerchantRulesService,
+  });
+  await app.register(goalPlannerRoutes, {
+    config,
+    service: customGoalPlannerService,
+  });
+  await app.register(purchaseSimulatorRoutes, {
+    config,
+    goalService: customGoalPlannerService,
+    ...customPurchaseSimulatorOptions,
   });
   return app;
 }

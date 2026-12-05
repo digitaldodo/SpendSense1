@@ -1,4 +1,4 @@
-import { Pool } from 'pg';
+import { Pool, type PoolClient } from 'pg';
 
 export interface DatabaseCheckResult {
   status: 'ok' | 'unconfigured' | 'error';
@@ -18,6 +18,31 @@ export function createDatabasePool(connectionString: string): Pool {
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 3_000,
   });
+}
+
+/**
+ * Executes a callback inside an explicit ACID PostgreSQL transaction (`BEGIN` ... `COMMIT`/`ROLLBACK`).
+ */
+export async function withTransaction<T>(
+  pool: Pool,
+  fn: (client: PoolClient) => Promise<T>,
+): Promise<T> {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await fn(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (err) {
+    try {
+      await client.query('ROLLBACK');
+    } catch {
+      // Ignore secondary rollback errors so the original root cause propagates.
+    }
+    throw err;
+  } finally {
+    client.release();
+  }
 }
 
 function sanitizeDbError(err: unknown): string {

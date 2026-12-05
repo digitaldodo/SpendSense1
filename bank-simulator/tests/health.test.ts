@@ -106,8 +106,27 @@ describe('BankSim Health, Readiness & Shutdown', () => {
     assert.equal(result.detail.includes('[REDACTED_POSTGRES_URI]'), true);
   });
 
-  test('migration list includes initial 0001_init_banksim_meta.sql', () => {
+  test('migration list includes all sequential BankSim SQL migrations', () => {
     const files = listMigrationFiles();
-    assert.deepEqual(files, ['0001_init_banksim_meta.sql']);
+    assert.deepEqual(files, [
+      '0001_init_banksim_meta.sql',
+      '0002_core_banking_schema.sql',
+      '0003_seed_system_clearing_accounts.sql',
+    ]);
+  });
+
+  test('banking API endpoints fail closed with 503 when database is unconfigured', async () => {
+    const app = await buildApp({ config: testConfig, pool: null });
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/banksim/v1/customers',
+      payload: {},
+    });
+    assert.equal(res.statusCode, 503);
+    const body = JSON.parse(res.body);
+    assert.equal(body.error, 'DATABASE_NOT_CONFIGURED');
+
+    await app.close();
   });
 });

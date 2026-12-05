@@ -1,7 +1,7 @@
 export interface BankSimModuleDescriptor {
   readonly name: string;
   readonly targetPhase: string;
-  readonly status: 'planned_foundation';
+  readonly status: 'active_task_02' | 'planned_foundation';
   readonly responsibility: string;
 }
 

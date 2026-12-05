@@ -1,15 +1,13 @@
 import type { BankSimModuleDescriptor } from '../index.js';
 
-/** Append-only simulated posting and cursor pagination boundary (Task 02+). */
-export interface SimulatedPostingCursorPage {
-  readonly cursor: string | null;
-  readonly nextCursor: string | null;
-  readonly hasMore: boolean;
-}
+export * from './identifiers.js';
+export * from './ledger-core.js';
+export * from './ledger.service.js';
+export * from './transaction.routes.js';
 
 export const TRANSACTIONS_MODULE: BankSimModuleDescriptor = {
   name: 'transactions',
   targetPhase: 'Task 02',
-  status: 'planned_foundation',
-  responsibility: 'Append-only ledger postings (reversals via offsetting entries), UTR/reference IDs, and cursor polling.',
+  status: 'active_task_02',
+  responsibility: 'Append-only double-entry ledger postings, reversals, UTR/RRN generation, and cursor polling.',
 };

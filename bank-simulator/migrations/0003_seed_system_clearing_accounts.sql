@@ -1,0 +1,81 @@
+-- Migration 0003: Idempotent seed of BankSim internal system clearing & control accounts
+-- Used exclusively for double-entry balancing of external inflows, outflows, fees, and interest.
+
+INSERT INTO public.bank_accounts (
+  id,
+  customer_id,
+  is_system_account,
+  system_account_code,
+  account_number,
+  account_number_masked,
+  ifsc_code,
+  institution_name,
+  product_type,
+  balance_semantics,
+  currency,
+  ledger_balance_paise,
+  available_balance_paise,
+  pending_hold_paise,
+  overdraft_limit_paise,
+  credit_limit_paise,
+  status
+)
+VALUES
+  (
+    '00000000-0000-7000-8000-000000000001',
+    NULL,
+    TRUE,
+    'EXTERNAL_SETTLEMENT_CLEARING',
+    'BSIM-SYS-CLR-0001',
+    'SYS-CLR-0001',
+    'BSIM0000001',
+    'BankSim Synthetic Bank',
+    'SYSTEM_CLEARING',
+    'SYSTEM_CONTROL',
+    'INR',
+    0,
+    0,
+    0,
+    0,
+    NULL,
+    'ACTIVE'
+  ),
+  (
+    '00000000-0000-7000-8000-000000000002',
+    NULL,
+    TRUE,
+    'FEE_REVENUE_CONTROL',
+    'BSIM-SYS-FEE-0002',
+    'SYS-FEE-0002',
+    'BSIM0000001',
+    'BankSim Synthetic Bank',
+    'SYSTEM_CLEARING',
+    'SYSTEM_CONTROL',
+    'INR',
+    0,
+    0,
+    0,
+    0,
+    NULL,
+    'ACTIVE'
+  ),
+  (
+    '00000000-0000-7000-8000-000000000003',
+    NULL,
+    TRUE,
+    'INTEREST_EXPENSE_CONTROL',
+    'BSIM-SYS-INT-0003',
+    'SYS-INT-0003',
+    'BSIM0000001',
+    'BankSim Synthetic Bank',
+    'SYSTEM_CLEARING',
+    'SYSTEM_CONTROL',
+    'INR',
+    0,
+    0,
+    0,
+    0,
+    NULL,
+    'ACTIVE'
+  )
+ON CONFLICT (system_account_code) DO NOTHING;

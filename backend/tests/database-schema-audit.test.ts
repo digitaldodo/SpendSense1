@@ -53,7 +53,10 @@ describe('Database Schema & Migration Integrity Audit', () => {
       '0038_payment_method_upi.sql',
       '0039_consolidated_ledger_balances.sql',
       '0040_admin_portal.sql',
-      '0041_merchant_rules_and_personalization.sql'
+      '0041_merchant_rules_and_personalization.sql',
+      // Slot 0042 is reserved for Module C (loan_obligations) per team/development-workflow.md;
+      // registered here without inventing 0042 on Module D's branch (must merge after 0042).
+      '0043_goal_planning.sql'
     ];
 
     assert.deepEqual(files, expectedFiles, 'Migrations must strictly follow documented numbered sequence');
@@ -436,5 +439,22 @@ describe('Database Schema & Migration Integrity Audit', () => {
     assert.ok(sql.includes('GRANT EXECUTE ON FUNCTION public.fn_account_balances() TO authenticated;'), 'Must grant execute to authenticated');
     assert.ok(sql.includes('REVOKE ALL ON FUNCTION public.fn_account_balances() FROM PUBLIC;'), 'Must revoke from PUBLIC');
     assert.ok(sql.includes('SECURITY INVOKER'), 'Functions must use SECURITY INVOKER');
+  });
+
+  test('0043_goal_planning.sql enforces least-privilege RLS, BIGINT paise, soft-delete grants, and atomic RPCs', () => {
+    const sql = fs.readFileSync(path.join(migrationsDir, '0043_goal_planning.sql'), 'utf-8');
+    assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS public.financial_goals'), 'Must declare financial_goals');
+    assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS public.goal_contributions'), 'Must declare goal_contributions');
+    assert.ok(sql.includes('target_amount_paise        BIGINT NOT NULL CHECK (target_amount_paise > 0)'), 'Target amount must be positive BIGINT paise');
+    assert.ok(sql.includes('current_saved_paise        BIGINT NOT NULL DEFAULT 0 CHECK (current_saved_paise >= 0)'), 'Saved balance must be non-negative BIGINT paise');
+    assert.ok(sql.includes("substring(id::text FROM 15 FOR 1) = '7'"), 'IDs must enforce UUID v7 format');
+    assert.ok(sql.includes('ALTER TABLE public.financial_goals ENABLE ROW LEVEL SECURITY;'), 'Must enable RLS on financial_goals');
+    assert.ok(sql.includes('ALTER TABLE public.goal_contributions ENABLE ROW LEVEL SECURITY;'), 'Must enable RLS on goal_contributions');
+    assert.ok(sql.includes('REVOKE ALL ON public.goal_contributions FROM PUBLIC, anon, authenticated;'), 'Must revoke direct authenticated writes on goal_contributions');
+    assert.ok(sql.includes('deleted_at\n) ON public.financial_goals TO authenticated;'), 'Must grant column-level authenticated UPDATE for soft delete');
+    assert.ok(sql.includes('CREATE OR REPLACE FUNCTION public.fn_record_goal_contribution'), 'Must define atomic contribution RPC');
+    assert.ok(sql.includes('CREATE OR REPLACE FUNCTION public.fn_create_financial_goal'), 'Must define atomic goal creation RPC');
+    assert.ok(sql.includes("NOTIFY pgrst, 'reload schema';"), 'Must reload PostgREST schema cache');
+    assert.ok(!/DROP\s+(TABLE|COLUMN)\b|TRUNCATE/i.test(sql), 'Migration must be additive and non-destructive');
   });
 });

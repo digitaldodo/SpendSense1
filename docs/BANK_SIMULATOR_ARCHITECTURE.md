@@ -67,6 +67,28 @@ flowchart LR
 
 ---
 
+## 3A. Task 02–04 Authorization, Consent & Change-Feed Cursor Architecture
+
+### OAuth2 / PKCE Read-Only Consent Flow
+
+1. **Client Provisioning (`/api/banksim/v1/simulator/clients`):** Registered consumers (such as `spendsense-sandbox`) are provisioned under guarded simulator controls with `scryptSync` secret hashes, allowlisted `redirect_uris`, and database-enforced `can_initiate_payments = FALSE` plus `allowed_scopes <@ ['accounts:read', 'balances:read', 'transactions:read', 'statements:read']`.
+2. **Consent Request (`POST /v1/consents`):** Authenticated client supplies `customer_id`, `account_ids`, `scopes`, `[data_from_date, data_to_date]`, `expires_in_seconds`, and PKCE `S256` `code_challenge`. BankSim verifies every `account_id` belongs to `customer_id` (`ACCOUNT_OWNERSHIP_VIOLATION` otherwise) and issues `PENDING_AUTHORIZATION`.
+3. **Customer Approval (`POST /v1/consents/:consentId/authorize`):** Synthetic customer confirms approval (optionally narrowing accounts), transitioning `PENDING_AUTHORIZATION -> ACTIVE` and minting a 120s single-use authorization code bound to `redirect_uri`, `state`, and `code_challenge`.
+4. **Short-Lived `jose` JWT + Rotating Refresh Token (`POST /v1/oauth/token`):** Exchanges PKCE `code_verifier` (`S256`) for a `15m` (`900s`) `HS256` JWT (`iss: 'spendsense-banksim-sandbox'`, `aud: 'banksim-external-v1'`) and a rotating single-use refresh token. Replaying a consumed authorization code or rotated refresh token immediately revokes the refresh token family.
+5. **Live Consent & Scope Enforcement (`/v1/accounts*`):** Every request checks JWT signature/claims **and** live PostgreSQL `consents` status (`ACTIVE`, unrevoked, unexpired), scope membership, account membership, and `[data_from_date, data_to_date]` bounds. `DELETE /v1/consents/:consentId` takes effect instantaneously.
+
+### Monotonic Change-Feed Cursor (`transaction_change_feed`)
+
+Instead of paginating on `transaction_date` or `created_at` timestamps (which drop same-millisecond concurrent inserts, late backdated arrivals, and later `PENDING -> BOOKED` or `BOOKED -> REVERSED` state updates), PostgreSQL trigger `trg_bank_transactions_emit_change_feed` appends an immutable row to `transaction_change_feed(change_seq)` on every `INSERT` and `UPDATE OF status`. External polling (`GET /v1/accounts/:accountId/transactions`) reads sequentially by `change_seq > cursor` and returns `{ items, next_cursor, has_more, sync_watermark }`.
+
+### API Security & Sandbox Boundary
+
+- **Rate Limiting & Payload Bounds:** `/v1/*` enforces sliding-window rate limiting (`429 RATE_LIMIT_EXCEEDED` + `Retry-After` / `X-RateLimit-*`) and `64 KiB` JSON `bodyLimit`.
+- **Sanitized Logging & Explicit Sandbox Identity:** Pino redacts authorization headers, client secrets, refresh tokens, and PKCE verifiers; every response emits `X-Request-Id`, `X-BankSim-Environment: sandbox`, and `X-BankSim-Simulated-Data: true`.
+- Full API reference and examples: [`./BANK_SIMULATOR_API.md`](./BANK_SIMULATOR_API.md) (live OpenAPI 3.1 JSON served at `GET /v1/openapi.json`).
+
+---
+
 ## 4. Workspace Structure (`bank-simulator/`)
 
 ```text

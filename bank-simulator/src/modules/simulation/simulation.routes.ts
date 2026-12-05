@@ -2,12 +2,14 @@ import { timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance, FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import type { BankSimConfig } from '../../config/index.js';
 import { BankSimDomainError } from '../../shared/errors.js';
+import type { BankConsentService } from '../consent/consent.service.js';
 import type { ClockMode } from './clock.service.js';
 import { BankSimulationService } from './simulation.service.js';
 
 export interface SimulationRoutesOptions {
   config: BankSimConfig;
   service: BankSimulationService;
+  consentService?: BankConsentService;
 }
 
 function constantTimeMatch(provided: string, expected: string): boolean {
@@ -55,11 +57,26 @@ function verifySimulatorControlAccess(
 
 export const simulationRoutes: FastifyPluginAsync<SimulationRoutesOptions> = async (
   app: FastifyInstance,
-  { config, service },
+  { config, service, consentService },
 ) => {
   app.addHook('preHandler', async (request, reply) => {
     if (!verifySimulatorControlAccess(config, request, reply)) {
       return reply;
+    }
+  });
+
+  app.post('/api/banksim/v1/simulator/clients', async (request, reply) => {
+    try {
+      if (!consentService) {
+        return reply.status(503).send({ error: 'SERVICE_UNAVAILABLE', message: 'Consent service unavailable.' });
+      }
+      const res = await consentService.registerClient(request.body as never);
+      return reply.status(201).send(res);
+    } catch (err) {
+      if (err instanceof BankSimDomainError) {
+        return reply.status(err.statusCode).send({ error: err.code, message: err.message });
+      }
+      throw err;
     }
   });
 

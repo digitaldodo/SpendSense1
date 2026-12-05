@@ -3,6 +3,7 @@ import type { BankSimModuleDescriptor } from '../index.js';
 export * from './identifiers.js';
 export * from './ledger-core.js';
 export * from './ledger.service.js';
+export * from './change-feed.js';
 export * from './transaction.routes.js';
 
 export const TRANSACTIONS_MODULE: BankSimModuleDescriptor = {

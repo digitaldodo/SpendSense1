@@ -11,8 +11,20 @@ export class BankSimDomainError extends Error {
 }
 
 export class ValidationError extends BankSimDomainError {
-  constructor(message: string) {
-    super(400, 'VALIDATION_ERROR', message);
+  constructor(message: string, code = 'VALIDATION_ERROR') {
+    super(400, code, message);
+  }
+}
+
+export class UnauthorizedError extends BankSimDomainError {
+  constructor(message = 'Authentication is required.', code = 'UNAUTHORIZED') {
+    super(401, code, message);
+  }
+}
+
+export class ForbiddenError extends BankSimDomainError {
+  constructor(message = 'Access denied.', code = 'FORBIDDEN') {
+    super(403, code, message);
   }
 }
 
@@ -62,5 +74,18 @@ export class UnsupportedProductError extends BankSimDomainError {
       'UNSUPPORTED_PRODUCT_OPERATION',
       `Product type "${productType}" is structurally registered for future phases and does not support deposit-account ledger operations.`,
     );
+  }
+}
+
+export class RateLimitExceededError extends BankSimDomainError {
+  public readonly retryAfterSeconds: number;
+
+  constructor(retryAfterSeconds: number) {
+    super(
+      429,
+      'RATE_LIMIT_EXCEEDED',
+      `Rate limit exceeded. Retry after ${retryAfterSeconds} seconds.`,
+    );
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }

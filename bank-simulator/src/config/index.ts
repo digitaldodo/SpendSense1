@@ -7,6 +7,10 @@ export interface BankSimConfig {
   jwtSecret?: string;
   webhookSigningSecret?: string;
   simulatorAdminToken?: string;
+  accessTokenTtlSeconds: number;
+  refreshTokenTtlSeconds: number;
+  rateLimitMaxRequests: number;
+  rateLimitWindowMs: number;
   timezone: 'Asia/Kolkata';
   currency: 'INR';
 }
@@ -64,6 +68,25 @@ function validateDatabaseUrl(rawUrl: string | undefined, env: BankSimConfig['env
   return trimmed;
 }
 
+function parsePositiveInt(
+  rawValue: string | undefined,
+  defaultValue: number,
+  fieldName: string,
+  minValue: number = 1,
+): number {
+  if (rawValue === undefined || rawValue.trim() === '') {
+    return defaultValue;
+  }
+  if (!/^\d+$/.test(rawValue.trim())) {
+    throw new ConfigValidationError(`Invalid ${fieldName} "${rawValue}". Must be a positive integer.`);
+  }
+  const parsed = Number.parseInt(rawValue.trim(), 10);
+  if (!Number.isInteger(parsed) || parsed < minValue) {
+    throw new ConfigValidationError(`Invalid ${fieldName} "${rawValue}". Must be >= ${minValue}.`);
+  }
+  return parsed;
+}
+
 function parseCorsOrigin(rawCors: string | undefined): string | string[] {
   const value = (rawCors || 'http://localhost:3000,http://localhost:3001').trim();
   if (!value.includes(',')) {
@@ -101,6 +124,30 @@ export function loadConfig(sourceEnv: NodeJS.ProcessEnv = process.env): BankSimC
   }
 
   const simulatorAdminToken = sourceEnv.BANKSIM_SIMULATOR_ADMIN_TOKEN?.trim() || undefined;
+  const accessTokenTtlSeconds = parsePositiveInt(
+    sourceEnv.BANKSIM_ACCESS_TOKEN_TTL_SECONDS,
+    900,
+    'BANKSIM_ACCESS_TOKEN_TTL_SECONDS',
+    30,
+  );
+  const refreshTokenTtlSeconds = parsePositiveInt(
+    sourceEnv.BANKSIM_REFRESH_TOKEN_TTL_SECONDS,
+    604_800,
+    'BANKSIM_REFRESH_TOKEN_TTL_SECONDS',
+    60,
+  );
+  const rateLimitMaxRequests = parsePositiveInt(
+    sourceEnv.BANKSIM_RATE_LIMIT_MAX,
+    120,
+    'BANKSIM_RATE_LIMIT_MAX',
+    1,
+  );
+  const rateLimitWindowMs = parsePositiveInt(
+    sourceEnv.BANKSIM_RATE_LIMIT_WINDOW_MS,
+    60_000,
+    'BANKSIM_RATE_LIMIT_WINDOW_MS',
+    1000,
+  );
 
   const rawTimezone = (sourceEnv.BANKSIM_DEFAULT_TIMEZONE || 'Asia/Kolkata').trim();
   if (rawTimezone !== 'Asia/Kolkata') {
@@ -121,6 +168,10 @@ export function loadConfig(sourceEnv: NodeJS.ProcessEnv = process.env): BankSimC
     jwtSecret,
     webhookSigningSecret,
     simulatorAdminToken,
+    accessTokenTtlSeconds,
+    refreshTokenTtlSeconds,
+    rateLimitMaxRequests,
+    rateLimitWindowMs,
     timezone: 'Asia/Kolkata',
     currency: 'INR',
   };

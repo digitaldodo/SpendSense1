@@ -15,11 +15,28 @@ describe('BankSim Health, Readiness & Shutdown', () => {
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
     assert.equal(body.success, true);
+    assert.equal(body.simulated, true);
     assert.equal(body.service, 'bank-simulator');
     assert.equal(body.port, 3003);
     assert.equal(body.currency, 'INR');
     assert.equal(body.timezone, 'Asia/Kolkata');
     assert.equal(body.modules.length, 7);
+    assert.equal(res.headers['x-banksim-environment'], 'sandbox');
+    assert.equal(res.headers['x-banksim-simulated-data'], 'true');
+    assert.ok(res.headers['x-request-id']);
+
+    await app.close();
+  });
+
+  test('GET /v1/openapi.json serves OpenAPI 3.1.0 specification', async () => {
+    const app = await buildApp({ config: testConfig, pool: null });
+
+    const res = await app.inject({ method: 'GET', url: '/v1/openapi.json' });
+    assert.equal(res.statusCode, 200);
+    const spec = JSON.parse(res.body);
+    assert.equal(spec.openapi, '3.1.0');
+    assert.ok(spec.paths['/v1/accounts']);
+    assert.ok(spec.paths['/v1/consents']);
 
     await app.close();
   });
@@ -113,6 +130,7 @@ describe('BankSim Health, Readiness & Shutdown', () => {
       '0002_core_banking_schema.sql',
       '0003_seed_system_clearing_accounts.sql',
       '0004_simulation_clock_and_runs.sql',
+      '0005_consent_oauth_and_change_feed.sql',
     ]);
   });
 
@@ -125,8 +143,14 @@ describe('BankSim Health, Readiness & Shutdown', () => {
       payload: {},
     });
     assert.equal(res.statusCode, 503);
-    const body = JSON.parse(res.body);
-    assert.equal(body.error, 'DATABASE_NOT_CONFIGURED');
+    assert.equal(JSON.parse(res.body).error, 'DATABASE_NOT_CONFIGURED');
+
+    const extRes = await app.inject({
+      method: 'GET',
+      url: '/v1/accounts',
+    });
+    assert.equal(extRes.statusCode, 503);
+    assert.equal(JSON.parse(extRes.body).error, 'DATABASE_NOT_CONFIGURED');
 
     await app.close();
   });

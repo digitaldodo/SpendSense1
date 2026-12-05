@@ -1,15 +1,12 @@
 import type { BankSimModuleDescriptor } from '../index.js';
 
-/** Account-Aggregator-style scoped consent grant/revocation boundary (Task 03+). */
-export interface ConsentArtifactScope {
-  readonly consentId: string;
-  readonly scopes: readonly ('ACCOUNTS_READ' | 'TRANSACTIONS_READ' | 'STATEMENTS_READ' | 'WEBHOOKS_SUBSCRIBE')[];
-  readonly expiresAt: string;
-}
+export * from './consent.crypto.js';
+export * from './consent.service.js';
+export * from './consent.routes.js';
 
 export const CONSENT_MODULE: BankSimModuleDescriptor = {
   name: 'consent',
-  targetPhase: 'Task 03',
-  status: 'planned_foundation',
-  responsibility: 'Time-bounded, revocable, consent-scoped authorization artefacts gating BankSim data endpoints.',
+  targetPhase: 'Task 04',
+  status: 'active_task_04',
+  responsibility: 'Read-only OAuth2/PKCE consent grant/revocation lifecycle and short-lived HS256 JWT enforcement.',
 };

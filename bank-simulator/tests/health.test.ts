@@ -112,6 +112,7 @@ describe('BankSim Health, Readiness & Shutdown', () => {
       '0001_init_banksim_meta.sql',
       '0002_core_banking_schema.sql',
       '0003_seed_system_clearing_accounts.sql',
+      '0004_simulation_clock_and_runs.sql',
     ]);
   });
 

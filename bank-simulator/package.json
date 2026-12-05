@@ -8,6 +8,7 @@
     "dev": "tsx watch --env-file-if-exists=.env src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
+    "sim": "tsx --env-file-if-exists=.env src/cli/sim-cli.ts",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/**/*.test.ts"
   },

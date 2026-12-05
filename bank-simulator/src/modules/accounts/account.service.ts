@@ -8,7 +8,7 @@ import {
   ValidationError,
 } from '../../shared/errors.js';
 import { executeIdempotentTransaction, parseOptionalIdempotencyKey } from '../../shared/idempotency.js';
-import { parseCalendarDate, toIstDateString } from '../../shared/ist-date.js';
+import { formatDbCalendarDate, parseCalendarDate, toIstDateString } from '../../shared/ist-date.js';
 import {
   formatPaiseToDecimalINR,
   parseNonNegativePaise,
@@ -123,10 +123,7 @@ export function mapAccountRow(row: Record<string, unknown>): BankAccountDTO {
     formatted_ledger_inr: formatPaiseToDecimalINR(ledger),
     formatted_available_inr: formatPaiseToDecimalINR(available),
     status: String(row.status) as BankAccountDTO['status'],
-    opened_business_date:
-      row.opened_business_date instanceof Date
-        ? row.opened_business_date.toISOString().slice(0, 10)
-        : String(row.opened_business_date).slice(0, 10),
+    opened_business_date: formatDbCalendarDate(row.opened_business_date as string | Date),
     created_at: new Date(String(row.created_at)).toISOString(),
     updated_at: new Date(String(row.updated_at)).toISOString(),
   };
@@ -420,10 +417,7 @@ export class BankAccountService {
     return {
       id: String(row.id),
       account_id: String(row.account_id),
-      snapshot_date:
-        row.snapshot_date instanceof Date
-          ? row.snapshot_date.toISOString().slice(0, 10)
-          : String(row.snapshot_date).slice(0, 10),
+      snapshot_date: formatDbCalendarDate(row.snapshot_date as string | Date),
       snapshot_type: String(row.snapshot_type) as BalanceSnapshotDTO['snapshot_type'],
       ledger_balance_paise: serializePaise(
         parseSignedPaiseFromDb(row.ledger_balance_paise, 'ledger_balance_paise'),

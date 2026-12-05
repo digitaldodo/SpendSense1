@@ -12,6 +12,8 @@ import { BankAccountService } from './modules/accounts/account.service.js';
 import { customerRoutes } from './modules/customers/customer.routes.js';
 import { BankCustomerService } from './modules/customers/customer.service.js';
 import { BANK_SIMULATOR_MODULES } from './modules/index.js';
+import { BankSimulationService } from './modules/simulation/simulation.service.js';
+import { simulationRoutes } from './modules/simulation/simulation.routes.js';
 import { statementRoutes } from './modules/statements/statement.routes.js';
 import { BankStatementService } from './modules/statements/statement.service.js';
 import { BankLedgerService } from './modules/transactions/ledger.service.js';
@@ -72,6 +74,8 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
         '/api/banksim/v1/transactions',
         '/api/banksim/v1/transfers/internal',
         '/api/banksim/v1/accounts/:accountId/statements',
+        '/api/banksim/v1/simulator/catalog',
+        '/api/banksim/v1/simulator/scenarios/run',
       ],
     });
   });
@@ -109,11 +113,18 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     const accountService = new BankAccountService(pool);
     const ledgerService = new BankLedgerService(pool);
     const statementService = new BankStatementService(pool);
+    const simulationService = new BankSimulationService(
+      pool,
+      customerService,
+      accountService,
+      ledgerService,
+    );
 
     await app.register(customerRoutes, { service: customerService });
     await app.register(accountRoutes, { service: accountService });
     await app.register(transactionRoutes, { service: ledgerService });
     await app.register(statementRoutes, { service: statementService });
+    await app.register(simulationRoutes, { config, service: simulationService });
 
     app.addHook('onClose', async () => {
       await pool.end();

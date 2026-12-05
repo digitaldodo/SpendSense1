@@ -1,4 +1,7 @@
-import { Pool, type PoolClient } from 'pg';
+import pg, { Pool, type PoolClient } from 'pg';
+
+// Keep PostgreSQL DATE (OID 1082) as raw YYYY-MM-DD strings without local-TZ Date conversion.
+pg.types.setTypeParser(1082, (value: string) => value);
 
 export interface DatabaseCheckResult {
   status: 'ok' | 'unconfigured' | 'error';

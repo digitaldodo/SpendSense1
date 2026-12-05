@@ -1,6 +1,6 @@
 import type { Pool } from 'pg';
 import { NotFoundError, UnsupportedProductError, ValidationError } from '../../shared/errors.js';
-import { parseCalendarDate, toIstDateString, validateDateRange } from '../../shared/ist-date.js';
+import { formatDbCalendarDate, parseCalendarDate, toIstDateString, validateDateRange } from '../../shared/ist-date.js';
 import {
   formatPaiseToDecimalINR,
   parseSignedPaiseFromDb,
@@ -225,10 +225,7 @@ export class BankStatementService {
         debitCount++;
       }
 
-      const txnDate =
-        row.value_date instanceof Date
-          ? row.value_date.toISOString().slice(0, 10)
-          : String(row.value_date).slice(0, 10);
+      const txnDate = formatDbCalendarDate(row.value_date);
 
       return {
         transaction_id: row.id,

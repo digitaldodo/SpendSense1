@@ -6,6 +6,7 @@ export interface BankSimConfig {
   databaseUrl?: string;
   jwtSecret?: string;
   webhookSigningSecret?: string;
+  simulatorAdminToken?: string;
   timezone: 'Asia/Kolkata';
   currency: 'INR';
 }
@@ -99,6 +100,8 @@ export function loadConfig(sourceEnv: NodeJS.ProcessEnv = process.env): BankSimC
     throw new ConfigValidationError('BANKSIM_WEBHOOK_SIGNING_SECRET must be at least 32 characters in production.');
   }
 
+  const simulatorAdminToken = sourceEnv.BANKSIM_SIMULATOR_ADMIN_TOKEN?.trim() || undefined;
+
   const rawTimezone = (sourceEnv.BANKSIM_DEFAULT_TIMEZONE || 'Asia/Kolkata').trim();
   if (rawTimezone !== 'Asia/Kolkata') {
     throw new ConfigValidationError(`Unsupported BANKSIM_DEFAULT_TIMEZONE "${rawTimezone}". Only Asia/Kolkata is allowed.`);
@@ -117,6 +120,7 @@ export function loadConfig(sourceEnv: NodeJS.ProcessEnv = process.env): BankSimC
     databaseUrl,
     jwtSecret,
     webhookSigningSecret,
+    simulatorAdminToken,
     timezone: 'Asia/Kolkata',
     currency: 'INR',
   };

@@ -7,7 +7,7 @@ import {
   ValidationError,
 } from '../../shared/errors.js';
 import { executeIdempotentTransaction, parseOptionalIdempotencyKey } from '../../shared/idempotency.js';
-import { parseCalendarDate, toIstDateString } from '../../shared/ist-date.js';
+import { formatDbCalendarDate, parseCalendarDate, toIstDateString } from '../../shared/ist-date.js';
 import {
   formatPaiseToDecimalINR,
   parsePositivePaise,
@@ -116,10 +116,7 @@ function mapTransactionRow(row: Record<string, unknown>): BankTransactionDTO {
     failure_reason: row.failure_reason ? String(row.failure_reason) : null,
     reference_value: row.reference_value ? String(row.reference_value) : null,
     reference_type: row.reference_type ? (String(row.reference_type) as ReferenceType) : null,
-    value_date:
-      row.value_date instanceof Date
-        ? row.value_date.toISOString().slice(0, 10)
-        : String(row.value_date).slice(0, 10),
+    value_date: formatDbCalendarDate(row.value_date as string | Date),
     booked_at: row.booked_at ? new Date(String(row.booked_at)).toISOString() : null,
     running_balance_after_paise: runningAfter,
     created_at: new Date(String(row.created_at)).toISOString(),
@@ -634,10 +631,7 @@ export class BankLedgerService {
         const accountId = String(txn.account_id);
         const amountPaise = parseSignedPaiseFromDb(txn.amount_paise, 'amount_paise');
         const direction = String(txn.direction) as 'DEBIT' | 'CREDIT';
-        const valueDate =
-          txn.value_date instanceof Date
-            ? txn.value_date.toISOString().slice(0, 10)
-            : String(txn.value_date).slice(0, 10);
+        const valueDate = formatDbCalendarDate(txn.value_date as string | Date);
 
         const lockedMap = await lockAccountsOrdered(client, [accountId, spec.controlAccountId]);
         const account = lockedMap.get(accountId)!;

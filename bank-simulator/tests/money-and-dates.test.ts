@@ -9,13 +9,18 @@ import {
   serializePaise,
 } from '../src/shared/money.js';
 import {
+  addDaysIst,
+  addMonthsIst,
+  addWeeksIst,
+  daysBetweenIst,
   parseCalendarDate,
   toIstDateString,
   validateDateRange,
 } from '../src/shared/ist-date.js';
 import { formatStatementCsv, type AccountStatementDTO } from '../src/modules/statements/statement.service.js';
+import { SeededPrng } from '../src/modules/simulation/prng.js';
 
-describe('BankSim Exact Paise Math & Asia/Kolkata Calendar Semantics', () => {
+describe('BankSim Exact Paise Math, IST Calendar Semantics & Deterministic PRNG', () => {
   test('parses positive & zero decimal integer strings into exact bigint beyond Number.MAX_SAFE_INTEGER', () => {
     assert.equal(parsePositivePaise('1'), 1n);
     assert.equal(parseNonNegativePaise('0'), 0n);
@@ -40,15 +45,36 @@ describe('BankSim Exact Paise Math & Asia/Kolkata Calendar Semantics', () => {
     assert.throws(() => parseSignedPaiseFromDb(42 as unknown));
   });
 
-  test('resolves Asia/Kolkata calendar dates deterministically across UTC midnight boundary', () => {
+  test('resolves Asia/Kolkata calendar dates and stepping deterministically across month lengths', () => {
     // 2026-12-04T19:00:00Z == 2026-12-05T00:30:00+05:30 (already next day in IST)
     const utcEvening = new Date('2026-12-04T19:00:00.000Z');
     assert.equal(toIstDateString(utcEvening), '2026-12-05');
+
+    assert.equal(addDaysIst('2026-12-31', 1), '2027-01-01');
+    assert.equal(addWeeksIst('2026-12-01', 1), '2026-12-08');
+    // Clamps month-end safely rather than overflowing Jan 31 -> Mar 03
+    assert.equal(addMonthsIst('2026-01-31', 1), '2026-02-28');
+    assert.equal(addMonthsIst('2024-01-31', 1), '2024-02-29');
+    assert.equal(daysBetweenIst('2026-12-01', '2026-12-31'), 30);
 
     assert.equal(parseCalendarDate('2026-02-28'), '2026-02-28');
     assert.throws(() => parseCalendarDate('2026-02-31'));
     assert.throws(() => parseCalendarDate('2026-04-31'));
     assert.throws(() => validateDateRange('2026-12-10', '2026-12-01'));
+  });
+
+  test('SeededPrng produces identical sequences and forks across independent runs', () => {
+    const a = SeededPrng.fromSeed('spendsense-demo|2026-12-01');
+    const b = SeededPrng.fromSeed('spendsense-demo|2026-12-01');
+    const c = SeededPrng.fromSeed('spendsense-demo|2026-12-02');
+
+    const seqA = Array.from({ length: 10 }, () => a.paiseInRange(10000n, 90000n, 100n));
+    const seqB = Array.from({ length: 10 }, () => b.paiseInRange(10000n, 90000n, 100n));
+    const seqC = Array.from({ length: 10 }, () => c.paiseInRange(10000n, 90000n, 100n));
+
+    assert.deepEqual(seqA, seqB);
+    assert.notDeepEqual(seqA, seqC);
+    assert.equal(a.fork('upi').int(1, 100000), b.fork('upi').int(1, 100000));
   });
 
   test('formats CSV statements with CRLF lines and CWE-1236 formula neutralization', () => {

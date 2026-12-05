@@ -9,3 +9,8 @@ export * from './balances.js';
 export * from './admin.js';
 export * from './merchant-rules.js';
 export * from './categorization-model.js';
+export * from './bank-sync.js';
+export * from './categorization/upi-parser.js';
+export * from './categorization/category-resolver.js';
+export * from './categorization/pipeline-pure.js';
+export * from './categorization/hybrid-engine.js';

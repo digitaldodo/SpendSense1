@@ -11,6 +11,8 @@ export const financialModuleFlags = {
   taxCalculation: false,
   behavioralInsights: false,
   accountAggregator: false,
+  bankSync: false,
+  bankSimProvider: false,
 } as const;
 
 export type FinancialModuleFlag = keyof typeof financialModuleFlags;

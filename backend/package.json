@@ -6,6 +6,7 @@
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=.env src/server.ts",
+    "sync:worker": "tsx --env-file-if-exists=.env src/modules/bank-sync/bank-sync.scheduler.ts",
     "build": "tsc",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
@@ -17,10 +18,12 @@
     "@supabase/supabase-js": "^2.118.0",
     "fastify": "^5.2.1",
     "jose": "^6.2.13",
+    "pg": "^8.13.3",
     "uuid": "^14.0.3"
   },
   "devDependencies": {
     "@types/node": "^22.13.0",
+    "@types/pg": "^8.11.11",
     "@types/uuid": "^11.0.0",
     "tsx": "^4.19.3",
     "typescript": "^5.7.3"

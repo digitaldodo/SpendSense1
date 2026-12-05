@@ -19,6 +19,10 @@ import type { IDocumentsService } from './modules/documents/documents.service.js
 import { adminRoutes, type AdminRoutesOptions } from './modules/admin/admin.routes.js';
 import { merchantRulesRoutes } from './modules/merchant-rules/merchant-rules.routes.js';
 import type { IMerchantRulesService } from './modules/merchant-rules/merchant-rules.service.js';
+import { financialAccountsRoutes } from './modules/financial-imports/financial-accounts.routes.js';
+import { bankSyncRoutes } from './modules/bank-sync/bank-sync.routes.js';
+import type { BankSyncService } from './modules/bank-sync/bank-sync.service.js';
+import type { BankSyncPollingWorker } from './modules/bank-sync/bank-sync.worker.js';
 
 /**
  * Fastify application factory function.
@@ -35,10 +39,16 @@ export async function buildApp(
   customDocumentsService?: IDocumentsService,
   customAdminOptions?: Partial<AdminRoutesOptions>,
   customMerchantRulesService?: IMerchantRulesService,
+  customBankSync?: { service?: BankSyncService; worker?: BankSyncPollingWorker },
 ): Promise<FastifyInstance> {
+  const defaults = loadConfig();
   const config: AppConfig = {
-    ...loadConfig(),
+    ...defaults,
     ...customConfig,
+    bankSync: {
+      ...(defaults.bankSync!),
+      ...(customConfig?.bankSync ?? {}),
+    },
   };
 
   const app = Fastify({
@@ -84,6 +94,12 @@ export async function buildApp(
   await app.register(merchantRulesRoutes, {
     config,
     service: customMerchantRulesService,
+  });
+  await app.register(financialAccountsRoutes, { config });
+  await app.register(bankSyncRoutes, {
+    config,
+    service: customBankSync?.service,
+    worker: customBankSync?.worker,
   });
   return app;
 }

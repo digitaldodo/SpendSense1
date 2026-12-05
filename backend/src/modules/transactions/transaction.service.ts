@@ -36,7 +36,8 @@ export interface StoredTransactionRecord {
   account_id?: string | null;
   import_batch_id?: string | null;
   statement_reference?: string | null;
-  ingestion_source?: 'manual' | 'bank_statement' | 'sms' | 'notification' | 'message_share' | 'message' | 'account_aggregator';
+  ingestion_source?: 'manual' | 'bank_statement' | 'sms' | 'notification' | 'message_share' | 'message' | 'account_aggregator' | 'mock_bank_api';
+  is_simulated?: boolean;
   parser_version?: string | null;
   categorization_model_version?: string | null;
   category_verified?: boolean;
@@ -144,6 +145,7 @@ function mapToTransactionDTO(
     ...(rec.import_batch_id ? { import_batch_id: rec.import_batch_id } : {}),
     ...(rec.statement_reference ? { statement_reference: rec.statement_reference } : {}),
     ingestion_source: rec.ingestion_source || 'manual',
+    ...(rec.is_simulated !== undefined ? { is_simulated: rec.is_simulated } : {}),
     ...(rec.parser_version ? { parser_version: rec.parser_version } : {}),
     ...(rec.categorization_model_version ? { categorization_model_version: rec.categorization_model_version } : {}),
     category_verified: rec.category_verified ?? false,

@@ -2,7 +2,7 @@ import type { TransactionType } from './categories.js';
 
 export type PaymentMethod = 'online' | 'cash' | 'upi';
 export type NecessityClass = 'essential' | 'optional' | 'luxury';
-export type TransactionIngestionSource = 'manual' | 'bank_statement' | 'sms' | 'notification' | 'message_share' | 'message' | 'account_aggregator';
+export type TransactionIngestionSource = 'manual' | 'bank_statement' | 'sms' | 'notification' | 'message_share' | 'message' | 'account_aggregator' | 'mock_bank_api';
 export type CategorizationMethod =
   | 'weak_supervision'
   | 'anchored_fasttext'
@@ -28,6 +28,7 @@ export interface CreateTransactionRequest {
   import_batch_id?: string | null;
   statement_reference?: string | null;
   ingestion_source?: TransactionIngestionSource;
+  is_simulated?: boolean;
   parser_version?: string | null;
   categorization_model_version?: string | null;
   category_verified?: boolean;
@@ -56,6 +57,7 @@ export interface TransactionDTO {
   import_batch_id?: string | null;
   statement_reference?: string | null;
   ingestion_source?: TransactionIngestionSource;
+  is_simulated?: boolean;
   parser_version?: string | null;
   categorization_model_version?: string | null;
   category_verified?: boolean;

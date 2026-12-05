@@ -1,6 +1,20 @@
 /**
  * Backend environment configuration and validation.
  */
+export interface BankSyncRuntimeConfig {
+  enabled: boolean;
+  bankSimProviderEnabled: boolean;
+  allowedUserIds: string[];
+  tokenEncryptionKey?: string;
+  bankSimBaseUrl?: string;
+  bankSimClientId?: string;
+  bankSimClientSecret?: string;
+  defaultBackfillDays: number;
+  defaultPollIntervalSeconds: number;
+  schedulerSecret?: string;
+  databaseUrl?: string;
+}
+
 export interface AppConfig {
   env: 'development' | 'production' | 'test';
   port: number;
@@ -11,6 +25,19 @@ export interface AppConfig {
   supabaseJwtSecret?: string;
   jwtAudience: string;
   jwtIssuer?: string;
+  bankSync?: BankSyncRuntimeConfig;
+}
+
+function parseBooleanFlag(raw: string | undefined, defaultValue: boolean): boolean {
+  if (!raw || raw.trim() === '') return defaultValue;
+  return raw.trim().toLowerCase() === 'true' || raw.trim() === '1';
+}
+
+function parsePositiveInt(raw: string | undefined, defaultValue: number, min: number, max: number): number {
+  if (!raw || raw.trim() === '') return defaultValue;
+  const n = Number.parseInt(raw.trim(), 10);
+  if (!Number.isInteger(n) || n < min || n > max) return defaultValue;
+  return n;
 }
 
 export function loadConfig(): AppConfig {
@@ -30,6 +57,13 @@ export function loadConfig(): AppConfig {
     process.env.JWT_ISSUER ||
     (supabaseUrl ? `${supabaseUrl.replace(/\/$/, '')}/auth/v1` : undefined);
 
+  const bankSyncEnabled = parseBooleanFlag(process.env.BANKSYNC_ENABLED, false);
+  const bankSimProviderEnabled = parseBooleanFlag(process.env.BANKSYNC_BANKSIM_ENABLED, bankSyncEnabled);
+  const rawDemoUsers = process.env.BANKSYNC_DEMO_USER_IDS?.trim() || '';
+  const allowedUserIds = rawDemoUsers
+    ? rawDemoUsers.split(',').map((u) => u.trim()).filter(Boolean)
+    : [];
+
   return {
     env,
     port: isNaN(port) ? 3001 : port,
@@ -40,5 +74,18 @@ export function loadConfig(): AppConfig {
     supabaseJwtSecret,
     jwtAudience,
     jwtIssuer,
+    bankSync: {
+      enabled: bankSyncEnabled,
+      bankSimProviderEnabled,
+      allowedUserIds,
+      tokenEncryptionKey: process.env.BANKSYNC_TOKEN_ENCRYPTION_KEY?.trim() || undefined,
+      bankSimBaseUrl: process.env.BANKSIM_BASE_URL?.trim() || undefined,
+      bankSimClientId: process.env.BANKSIM_CLIENT_ID?.trim() || undefined,
+      bankSimClientSecret: process.env.BANKSIM_CLIENT_SECRET?.trim() || undefined,
+      defaultBackfillDays: parsePositiveInt(process.env.BANKSYNC_DEFAULT_BACKFILL_DAYS, 90, 1, 365),
+      defaultPollIntervalSeconds: parsePositiveInt(process.env.BANKSYNC_POLL_INTERVAL_SECONDS, 900, 60, 86400),
+      schedulerSecret: process.env.BANKSYNC_SCHEDULER_TOKEN?.trim() || undefined,
+      databaseUrl: process.env.BANKSYNC_DATABASE_URL?.trim() || process.env.DATABASE_URL?.trim() || undefined,
+    },
   };
 }

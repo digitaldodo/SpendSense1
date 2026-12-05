@@ -54,7 +54,8 @@ describe('Database Schema & Migration Integrity Audit', () => {
       '0039_consolidated_ledger_balances.sql',
       '0040_admin_portal.sql',
       '0041_merchant_rules_and_personalization.sql',
-      '0042_secure_account_deletion_and_reauth.sql'
+      '0042_secure_account_deletion_and_reauth.sql',
+      '0043_bank_sync_and_ledger_hardening.sql'
     ];
 
     assert.deepEqual(files, expectedFiles, 'Migrations must strictly follow documented numbered sequence');
@@ -452,5 +453,24 @@ describe('Database Schema & Migration Integrity Audit', () => {
     assert.ok(sql.includes('DELETE FROM public.merchant_rules'));
     assert.ok(sql.includes('CREATE OR REPLACE FUNCTION public.fn_delete_own_account()'));
     assert.ok(sql.includes('GRANT EXECUTE ON FUNCTION public.fn_delete_own_account() TO authenticated'));
+  });
+
+  test('0043_bank_sync_and_ledger_hardening.sql fixes balance/dashboard regressions, adds BankSync RLS tables & least-privilege worker RPCs', () => {
+    const sql = fs.readFileSync(path.join(migrationsDir, '0043_bank_sync_and_ledger_hardening.sql'), 'utf-8');
+    assert.ok(sql.includes("'mock_bank_api'"));
+    assert.ok(sql.includes('is_simulated BOOLEAN NOT NULL DEFAULT FALSE'));
+    assert.ok(sql.includes('AND account_id IS NULL'));
+    assert.ok(sql.includes('AND is_simulated = FALSE'));
+    assert.ok(sql.includes("l.relationship IN ('transfer_pair', 'card_settlement', 'reversal_of')"));
+    assert.ok(sql.includes('CREATE TABLE public.bank_connections'));
+    assert.ok(sql.includes('CREATE TABLE public.bank_external_accounts'));
+    assert.ok(sql.includes('CREATE TABLE public.bank_sync_cursors'));
+    assert.ok(sql.includes('CREATE TABLE public.bank_sync_jobs'));
+    assert.ok(sql.includes('CREATE TABLE public.bank_external_transactions'));
+    assert.ok(sql.includes('UNIQUE (user_id, provider_instance_id, external_account_id, external_transaction_id)'));
+    assert.ok(sql.includes('CREATE TABLE public.bank_reconciliation_reviews'));
+    assert.ok(sql.includes('fn_banksync_claim_next_jobs'));
+    assert.ok(sql.includes('fn_banksync_complete_job'));
+    assert.ok(sql.includes('ENABLE ROW LEVEL SECURITY'));
   });
 });

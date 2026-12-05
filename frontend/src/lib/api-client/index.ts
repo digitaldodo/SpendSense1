@@ -777,3 +777,18 @@ export async function deleteMerchantRuleRemote(ruleId: string): Promise<DeleteMe
   }
   return data;
 }
+
+export {
+  PlanningApiError,
+  buildPlanningApiError,
+  fetchGoals,
+  createGoal,
+  fetchGoalDetail,
+  updateGoal,
+  softDeleteGoal,
+  recordGoalContribution,
+  fetchGoalContributions,
+  simulatePurchase,
+  type PlanningRequestOptions,
+  type RecordContributionRequestOptions,
+} from './planning';
